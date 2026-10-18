@@ -20,9 +20,6 @@ gradle.ext.asm_version = asm_version
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     rulesMode = RulesMode.FAIL_ON_PROJECT_RULES
-    repositories {
-        mavenCentral()
-    }
 }
 
 if (rootProject.name.toLowerCase(Locale.ROOT) == "neoforge") {

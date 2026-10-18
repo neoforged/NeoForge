@@ -4,10 +4,10 @@
              CauldronInteractions.bootStrap();
              BuiltInRegistries.bootStrap();
              CreativeModeTabs.validate();
-+            if (false) // Neo: skip validation until after param event
++            if (false) // Neo: skip validation until after param event /*immaculate:ignore*/
              LootContextParamSets.validate();
 +            net.neoforged.neoforge.registries.RegistryManager.takeVanillaSnapshot();
-+            if (false) // Neo: skip wrapStreams(), we already redirect stdout and stderr output to log so that they print with more context
++            if (false) // Neo: skip wrapStreams(), we already redirect stdout and stderr output to log so that they print with more context /*immaculate:ignore*/
              wrapStreams();
              bootstrapDuration.set(Duration.between(start, Instant.now()).toMillis());
          }

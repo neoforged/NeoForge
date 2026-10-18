@@ -105,9 +105,9 @@
 -                    if (equippable != null && equippable.slot() == slot && equippable.cameraOverlay().isPresent()) {
 +                    // Neo: allow custom overlay rendering on equippables without a static camera overlay
 +                    if (equippable != null && equippable.slot() == slot) {
-+                        if (equippable.cameraOverlay().isPresent()) {
++                        if (equippable.cameraOverlay().isPresent()) {  /*immaculate:ignore*/
                          this.extractTextureOverlay(graphics, equippable.cameraOverlay().get().withPath(p -> "textures/" + p + ".png"), 1.0F);
-+                        }
++                        }  /*immaculate:ignore*/
 +
 +                        net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(item).renderFirstPersonOverlay(item, slot, player, graphics);
                      }

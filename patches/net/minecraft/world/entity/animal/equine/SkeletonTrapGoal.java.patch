@@ -16,7 +16,7 @@
                  }
              }
          }
-+        }));
++        }));  /*immaculate:ignore*/
      }
  
      private @Nullable AbstractHorse createHorse(DifficultyInstance difficulty) {

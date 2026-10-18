@@ -33,6 +33,12 @@ license {
     include '**/*.java'
 }
 
+immaculate {
+    workflows.named("java") {
+        java()
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }

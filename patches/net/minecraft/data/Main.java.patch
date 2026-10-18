@@ -39,12 +39,12 @@
 +            DataGenerator generator = uncached ? new DataGenerator.Uncached(outputPath) : new DataGenerator.Cached(outputPath, SharedConstants.getCurrentVersion(), true);
 +            var existingPacks = optionSet.valuesOf(existingOption).stream().map(Paths::get).toList();
 +            // Neo: only run vanilla generators if explicitly specified or no mods are declared
-+            if (mods.contains("minecraft") || mods.isEmpty()) {
++            if (mods.contains("minecraft") || mods.isEmpty()) { /*immaculate:ignore*/
              addServerDefinitionProviders(generator, server, reports);
              addServerConverters(generator, input, server, dev);
 -            generator.run();
              Util.shutdownExecutors();
-+            }
++            } /*immaculate:ignore*/
 +            net.neoforged.neoforge.data.loading.DatagenModLoader.beginServer(mods, output, input, existingPacks, dev, reports, validate, flat, uncached, generator);
          } else {
              parser.printHelpOn(System.out);

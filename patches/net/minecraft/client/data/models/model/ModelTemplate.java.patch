@@ -9,7 +9,7 @@
 +        return target;
 +    }
 +
-+    /// Neo: extract serialization from [#create(Identifier, TextureMapping, BiConsumer)] to allow overriding in custom template implementations
++    /// Neo: extract serialization from [#create(Identifier, TextureMapping, BiConsumer)] to allow overriding in custom template implementations /*immaculate:patch:ignore indentation */
 +    public JsonObject createBaseTemplate(Identifier target, Map<TextureSlot, Material> slots) {
              JsonObject result = new JsonObject();
              this.model.ifPresent(m -> result.addProperty("parent", m.toString()));

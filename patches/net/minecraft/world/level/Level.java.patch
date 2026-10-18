@@ -165,7 +165,7 @@
                  }
              }
  
-+            if (false) // Neo: disable dragon-specific handling, part entities are handled below
++            if (false) // Neo: disable dragon-specific handling, part entities are handled below /*immaculate:ignore*/
              if (e instanceof EnderDragon enderDragon) {
                  for (EnderDragonPart subEntity : enderDragon.getSubEntities()) {
                      T castSubPart = type.tryCast(subEntity);
@@ -190,7 +190,7 @@
                  return Continuation.ABORT;
              }
  
-+            if (false) // Neo: disable dragon-specific handling, part entities are handled below
++            if (false) // Neo: disable dragon-specific handling, part entities are handled below /*immaculate:ignore*/
              if (e instanceof EnderDragon enderDragon) {
                  for (EnderDragonPart subEntity : enderDragon.getSubEntities()) {
                      T castSubPart = type.tryCast(subEntity);

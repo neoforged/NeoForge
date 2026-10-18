@@ -28,15 +28,15 @@
              this.clearEntries();
 +            // Neo: Custom entry appending logic to better handle searching, categories and sorting
 +            net.neoforged.neoforge.client.ClientHooks.updateDebugScreenEntriesForSearch(value, category -> addEntry(new CategoryEntry(category.label())), holder -> addEntry(new OptionEntry(holder.key())));
-+            if (false) {
++            if (false) { /*immaculate:ignore*/
              List<Holder.Reference<DebugScreenEntry>> all = BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.listElements().sorted(COMPARATOR).toList();
              DebugEntryCategory currentCategory = null;
  
-@@ -309,6 +_,7 @@
- 
+@@ -310,6 +_,7 @@
                      this.addEntry(DebugOptionsScreen.this.new OptionEntry(holder.key()));
                  }
-+            }
              }
++            } /*immaculate:ignore*/
  
              this.notifyListUpdated();
+         }

@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket.java
 +++ b/net/minecraft/network/protocol/common/ServerboundCustomPayloadPacket.java
-@@ -18,6 +_,20 @@
+@@ -18,6 +_,21 @@
                  types.add(new CustomPacketPayload.TypeAndCodec<>(BrandPayload.TYPE, BrandPayload.STREAM_CODEC));
                  types.add(new CustomPacketPayload.TypeAndCodec<>(ModListPayload.TYPE, ModListPayload.STREAM_CODEC));
              })
@@ -10,6 +10,7 @@
 +        )
 +        .map(ServerboundCustomPayloadPacket::new, ServerboundCustomPayloadPacket::payload);
 +    /// Neo: dedicated codec for the configuration phase
++    /* immaculate:patch:ignore the combination of the earlier addition with parentheses continuation changes would cause this declaration to be indented */
 +    public static final StreamCodec<FriendlyByteBuf, ServerboundCustomPayloadPacket> CONFIG_STREAM_CODEC = CustomPacketPayload.<FriendlyByteBuf>codec(
 +            id -> DiscardedPayload.codec(id, MAX_PAYLOAD_SIZE),
 +            Util.make(new ArrayList<>(), types -> {

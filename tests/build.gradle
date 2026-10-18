@@ -138,3 +138,9 @@ license {
     skipExistingHeaders = true
     include '**/*.java'
 }
+
+immaculate {
+    workflows.named("java") {
+        java()
+    }
+}
