@@ -1,0 +1,11 @@
+--- a/net/minecraft/commands/arguments/ScoreHolderArgument.java
++++ b/net/minecraft/commands/arguments/ScoreHolderArgument.java
+@@ -46,7 +_,7 @@
+             StringReader reader = new StringReader(builder.getInput());
+             reader.setCursor(builder.getStart());
+             EntitySelectorParser parser = new EntitySelectorParser(
+-                reader, context.getSource().permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS)
++                reader, net.neoforged.neoforge.common.CommonHooks.canUseEntitySelectors(context.getSource())
+             );
+ 
+             try {
