@@ -1,0 +1,11 @@
+--- a/net/minecraft/commands/ParseContext.java
++++ b/net/minecraft/commands/ParseContext.java
+@@ -14,7 +_,7 @@
+ 
+ public interface ParseContext extends PermissionSetSupplier {
+     default boolean allowsSelectors() {
+-        return this.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
++        return net.neoforged.neoforge.common.CommonHooks.canUseEntitySelectors(this);
+     }
+ 
+     HolderGetter.Provider holderGetters();
