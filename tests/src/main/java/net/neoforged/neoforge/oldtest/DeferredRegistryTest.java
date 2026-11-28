@@ -71,8 +71,8 @@ public class DeferredRegistryTest {
 
 //    private static final TagKey<Custom> CUSTOM_TAG_KEY = CUSTOMS.createOptionalTagKey("test_tag", Set.of(CUSTOM));
     private static final Registry<Custom> CUSTOM_REG = new RegistryBuilder<>(CUSTOM_REGISTRY_KEY)
-        .onAdd((owner, id, key, obj) -> LOGGER.info("Custom Added: {} {}", id, obj.foo()))
-        .create();
+            .onAdd((owner, id, key, obj) -> LOGGER.info("Custom Added: {} {}", id, obj.foo()))
+            .create();
 
     public DeferredRegistryTest(IEventBus modBus) {
         BLOCKS.register(modBus);
