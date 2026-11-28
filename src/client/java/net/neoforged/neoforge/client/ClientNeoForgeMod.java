@@ -27,7 +27,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.util.InclusiveRange;
-import net.minecraft.world.level.material.Fluid;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -284,14 +283,8 @@ public class ClientNeoForgeMod {
 
     @SubscribeEvent
     static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
-        NeoForgeMod.MILK_TYPE.asOptional().ifPresent(_ -> {
-            Fluid stillFluid = NeoForgeMod.MILK.value();
-            Fluid flowingFluid = NeoForgeMod.FLOWING_MILK.value();
-            event.register(new FluidModel.Unbaked(
-                    new Material(neoForgeId("block/milk_still")),
-                    new Material(neoForgeId("block/milk_flowing")),
-                    null,
-                    null), stillFluid, flowingFluid);
+        NeoForgeMod.MILK.asOptional().ifPresent(milk -> {
+            event.register(milk, new FluidModel.Unbaked(new Material(neoForgeId("block/milk_still")), new Material(neoForgeId("block/milk_flowing")), null, null));
         });
     }
 }

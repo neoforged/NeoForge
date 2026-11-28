@@ -20,7 +20,7 @@ import org.jetbrains.annotations.ApiStatus;
 ///
 /// This event is fired on a worker thread during model loading. It is used to register custom fluid models.
 ///
-/// This event is fired on the mod-specific event bus, only on the [logical client][LogicalSide#Client]
+/// This event is fired on the mod-specific event bus, only on the [logical client][LogicalSide#CLIENT]
 public final class RegisterFluidModelsEvent extends Event implements IModBusEvent {
     private final Map<Fluid, FluidModel> models;
     private final MaterialBaker materials;
@@ -32,29 +32,14 @@ public final class RegisterFluidModelsEvent extends Event implements IModBusEven
     }
 
     /// Register the given [FluidModel.Unbaked] for the given [Fluid]
-    public void register(FluidModel.Unbaked model, Supplier<? extends Fluid> fluid) {
-        this.register(model, fluid.get());
+    public void register(Supplier<? extends Fluid> fluid, FluidModel.Unbaked model) {
+        this.register(fluid.get(), model);
     }
 
     /// Register the given [FluidModel.Unbaked] for the given [Fluid]
-    public void register(FluidModel.Unbaked model, Fluid fluid) {
-        this.register(fluid, model.bake(materials, fluid::toString));
-    }
-
-    /// Register the given [FluidModel.Unbaked] for the two given [Fluid]s
-    public void register(FluidModel.Unbaked model, Supplier<? extends Fluid> stillFluid, Supplier<? extends Fluid> flowingFluid) {
-        this.register(model, stillFluid.get(), flowingFluid.get());
-    }
-
-    /// Register the given [FluidModel.Unbaked] for the two given [Fluid]s
-    public void register(FluidModel.Unbaked model, Fluid stillFluid, Fluid flowingFluid) {
-        FluidModel baked = model.bake(materials, stillFluid::toString);
-        this.register(stillFluid, baked);
-        this.register(flowingFluid, baked);
-    }
-
-    private void register(Fluid fluid, FluidModel model) {
-        FluidModel prevModel = this.models.putIfAbsent(fluid, model);
+    public void register(Fluid fluid, FluidModel.Unbaked model) {
+        FluidModel baked = model.bake(materials, fluid::toString);
+        FluidModel prevModel = this.models.putIfAbsent(fluid, baked);
         if (prevModel != null) {
             throw new IllegalStateException(String.format(
                     Locale.ROOT,
