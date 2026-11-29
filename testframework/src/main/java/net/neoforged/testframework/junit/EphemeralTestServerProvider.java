@@ -241,7 +241,7 @@ public class EphemeralTestServerProvider implements ParameterResolver, Extension
         public void stopServer() {
             LOGGER.info("Stopping server");
             this.getConnection().stop();
-            getPlayerList().removeAll();
+            getPlayerList().removeAllForShutdown();
 
             try {
                 storageSource.deleteLevel();
