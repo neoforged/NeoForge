@@ -17,7 +17,6 @@ import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.cuboid.CuboidFace;
 import net.minecraft.client.resources.model.cuboid.CuboidModelElement;
 import net.minecraft.client.resources.model.cuboid.FaceBakery;
-import net.minecraft.client.resources.model.cuboid.ItemModelGenerator;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -61,9 +60,6 @@ public final class UnbakedElementsHelper {
         ModelBaker.Interner interner = baker.interner();
         QuadCollection.Builder builder = new QuadCollection.Builder();
         BakedQuad.MaterialInfo maskMaterialInfo = interner.materialInfo(BakedQuad.MaterialInfo.of(maskMaterial, maskMaterial.sprite().transparency(), -1, null, 0, true));
-
-        // TODO 26.1: why are the side faces included at all?
-        ItemModelGenerator.bakeSideFaces(builder, interner, modelState, maskMaterialInfo, faceData);
 
         SpriteContents spriteContents = maskMaterialInfo.sprite().contents();
         int width = spriteContents.width();
