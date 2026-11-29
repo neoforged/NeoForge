@@ -39,14 +39,19 @@ public class ModsButton extends SpriteIconButton {
             ScaledWidgetSprites sprites,
             Button.OnPress onPress,
             Tooltip tooltip,
-            Button.@Nullable CreateNarration narration,
+            Button.CreateNarration narration,
             boolean switchToLoadingAfterPress) {
         super(0, 0, width, height, message, sprites, DisplayState.ICON_ONLY, onPress, tooltip, narration, switchToLoadingAfterPress);
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor guiGraphics) {
-        super.extractContents(guiGraphics);
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        extractDefaultSprite(graphics);
+
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0, -1);
+        sprite.extractCenteredSprite(this, graphics);
+        graphics.pose().popMatrix();
 
         if (!hasCheckedForUpdates) {
             showNotification = ClientModLoader.checkForUpdates();
@@ -62,7 +67,7 @@ public class ModsButton extends SpriteIconButton {
         int w = getWidth();
         int h = getHeight();
 
-        guiGraphics.blitSprite(GuiPipeline.TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 UPDATE_INDICATOR_ICON,
                 x + (w / 2) + 5,
                 y + (h / 2) - 13,
@@ -80,7 +85,7 @@ public class ModsButton extends SpriteIconButton {
                 new ScaledWidgetSprites(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "icon/neo_logo"), 15, 15),
                 _ -> Minecraft.getInstance().gui.setScreen(ModListScreen.create(parentScreen)),
                 Tooltip.create(Component.translatable("fml.menu.mods")),
-                null,
+                DEFAULT_NARRATION,
                 false);
     }
 }
