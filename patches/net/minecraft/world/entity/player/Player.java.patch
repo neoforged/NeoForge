@@ -170,6 +170,29 @@
          }
      }
  
+@@ -833,6 +_,11 @@
+                 return InteractionResult.PASS;
+             }
+ 
++            InteractionResult cancelResult = net.neoforged.neoforge.common.CommonHooks.onInteractEntity(this, entity, hand, location);
++            if (cancelResult != null) {
++                return cancelResult;
++            }
++
+             ItemStack itemStackClone = itemStack.copy();
+             InteractionResult interact = entity.interact(this, hand, location);
+             if (interact.consumesAction()) {
+@@ -840,6 +_,10 @@
+                     itemStack.setCount(itemStackClone.getCount());
+                 }
+ 
++                if (!this.hasInfiniteMaterials() && itemStack.isEmpty()) {
++                    net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem(this, itemStackClone, hand);
++                }
++
+                 return interact instanceof InteractionResult.Success success
+                     ? itemStack.transformAfterSuccessfulInteraction(success, this, itemStackClone)
+                     : interact;
 @@ -853,6 +_,7 @@
                      if (interactionResult.consumesAction()) {
                          this.level().gameEvent(GameEvent.ENTITY_INTERACT, entity.position(), GameEvent.Context.of(this));

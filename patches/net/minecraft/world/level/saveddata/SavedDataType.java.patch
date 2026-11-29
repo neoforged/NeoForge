@@ -1,13 +1,50 @@
 --- a/net/minecraft/world/level/saveddata/SavedDataType.java
 +++ b/net/minecraft/world/level/saveddata/SavedDataType.java
-@@ -21,4 +_,10 @@
+@@ -6,7 +_,34 @@
+ import net.minecraft.util.datafix.DataFixTypes;
+ import org.jspecify.annotations.Nullable;
+ 
+-public record SavedDataType<T extends SavedData>(Identifier id, Supplier<T> constructor, Codec<T> codec, DataFixTypes dataFixType) {
++// Neo: make the data fix type nullable as mods can't provide one and reintroduce support for level-dependent codec and constructor
++public record SavedDataType<T extends SavedData>(Identifier id, Factory<T> factory, Factory<Codec<T>> codecFactory, @Nullable DataFixTypes dataFixType) {
++    public SavedDataType(Identifier id, Supplier<T> constructor, Codec<T> codec, @Nullable DataFixTypes dataFixType) {
++        this(id, ignored -> constructor.get(), _ -> codec, dataFixType);
++    }
++
++    public SavedDataType(Identifier id, Supplier<T> constructor, Codec<T> codec) {
++        this(id, ignored -> constructor.get(), _ -> codec, null);
++    }
++
++    public SavedDataType(Identifier id, Factory<T> constructor, Factory<Codec<T>> codec) {
++        this(id, constructor, codec, null);
++    }
++
++    // Patched in as replacement for the synthetic record component getter
++    /// @deprecated Neo: Use [#factory()] instead
++    @Deprecated
++    public Supplier<T> constructor() {
++        return () -> this.factory.create(null);
++    }
++
++    // Patched in as replacement for the synthetic record component getter
++    /// @deprecated Neo: Use [#codecFactory()] instead
++    @Deprecated
++    public Codec<T> codec() {
++        return this.codecFactory.create(null);
++    }
++
+     @Override
+     public boolean equals(@Nullable Object obj) {
+         return obj instanceof SavedDataType<?> type && this.id.equals(type.id);
+@@ -20,5 +_,11 @@
+     @Override
      public String toString() {
          return "SavedDataType[" + this.id + "]";
-     }
++    }
 +
 +    /// Neo: functional interface representing a level-dependent [SavedData] or codec factory
 +    @FunctionalInterface
 +    public interface Factory<T> {
-+        T create(net.minecraft.server.level.@org.jspecify.annotations.Nullable ServerLevel level);
-+    }
++        T create(net.minecraft.server.level.@Nullable ServerLevel level);
+     }
  }
