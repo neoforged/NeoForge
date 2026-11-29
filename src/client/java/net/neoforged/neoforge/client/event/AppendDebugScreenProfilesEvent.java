@@ -10,80 +10,53 @@ import com.mojang.logging.LogUtils;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-import net.minecraft.client.gui.components.debug.DebugEntrySystemSpecs;
-import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
-import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.debug.DebugScreenProfile;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.Event;
+import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
-/**
- * Event fired when debug entries are registered.
- * <p>
- * This event is fired during the {@link DebugScreenEntries} initialization to allow registration of custom entries.
- * <p>
- * Existing entries cannot be modified or amended directly. However new lines can be appended to existing groups,
- * such as the {@link DebugEntrySystemSpecs#GROUP "System Specs"}, by using {@link DebugScreenDisplayer#addToGroup(Identifier, java.lang.String)}.
- * <p>
- * This event is fired on the mod event bus.
- */
-public final class RegisterDebugEntriesEvent extends Event implements IModBusEvent {
-    private final Map<Identifier, DebugScreenEntry> entries;
-    private final Map<Identifier, DebugScreenEntryStatus> defaultProfile;
-    private final Map<Identifier, DebugScreenEntryStatus> performanceProfile;
+/// Event fired during [DebugScreenEntryList] initialization to allow appending modded debug entries
+/// to [DebugScreenProfile]s.
+///
+/// This event is fired on the mod-specific event bus, only on the [logical client][LogicalSide#CLIENT].
+public final class AppendDebugScreenProfilesEvent extends Event implements IModBusEvent {
+    private final Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus> defaultProfile;
+    private final Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus> performanceProfile;
 
     @ApiStatus.Internal
-    public RegisterDebugEntriesEvent(Map<Identifier, DebugScreenEntry> entries, Map<DebugScreenProfile, Map<Identifier, DebugScreenEntryStatus>> profiles) {
-        this.entries = entries;
+    public AppendDebugScreenProfilesEvent(Map<DebugScreenProfile, Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus>> profiles) {
         // These are immutable in vanilla, we make them mutable to allow custom entry inclusion
         this.defaultProfile = new HashMap<>(profiles.get(DebugScreenProfile.DEFAULT));
         this.performanceProfile = new HashMap<>(profiles.get(DebugScreenProfile.PERFORMANCE));
     }
 
-    /**
-     * Registers a new {@link DebugScreenEntry} to allow it to be used for debug rendering and state toggling.
-     *
-     * @param id    Registration ID for this entry.
-     * @param entry Screen entry to be registered.
-     */
-    public void register(Identifier id, DebugScreenEntry entry) {
-        if (entries.putIfAbsent(id, entry) != null)
-            throw new IllegalStateException("Duplicate DebugScreenEntry registration: " + id);
-    }
-
-    /**
-     * {@return true if the given entry id has been registered}
-     */
-    public boolean isRegistered(Identifier id) {
-        return entries.containsKey(id);
-    }
-
-    /**
-     * Includes the entry into the given profile.
-     *
-     * @param id            Registration ID for this entry.
-     * @param profile       Debug profile this entry will be included with.
-     * @param profileStatus Status this entry will be set to when the profile is enabled.
-     */
-    public void includeInProfile(Identifier id, DebugScreenProfile profile, DebugScreenEntryStatus profileStatus) {
-        if (getProfileMap(profile).putIfAbsent(id, profileStatus) != null)
+    /// Includes the given entry into the given profile.
+    ///
+    /// @param id            Registration ID for this entry.
+    /// @param profile       Debug profile this entry will be included with.
+    /// @param profileStatus Status this entry will be set to when the profile is enabled.
+    public void includeInProfile(ResourceKey<DebugScreenEntry> id, DebugScreenProfile profile, DebugScreenEntryStatus profileStatus) {
+        if (getProfileMap(profile).putIfAbsent(id, profileStatus) != null) {
             throw new IllegalStateException("Duplicate DebugScreenEntry " + profile.getSerializedName() + "-profile inclusion: " + id);
+        }
     }
 
-    /**
-     * {@return true if the entry is included into the given profile}
-     */
-    public boolean isIncludedInProfile(Identifier id, DebugScreenProfile profile) {
+    /// {@return whether the given entry is included in the given profile}
+    public boolean isIncludedInProfile(ResourceKey<DebugScreenEntry> id, DebugScreenProfile profile) {
         return getProfileMap(profile).containsKey(id);
     }
 
-    private Map<Identifier, DebugScreenEntryStatus> getProfileMap(DebugScreenProfile profile) {
+    private Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus> getProfileMap(DebugScreenProfile profile) {
         return switch (profile) {
             case DEFAULT -> defaultProfile;
             case PERFORMANCE -> performanceProfile;
@@ -91,7 +64,7 @@ public final class RegisterDebugEntriesEvent extends Event implements IModBusEve
     }
 
     @ApiStatus.Internal
-    public Map<DebugScreenProfile, Map<Identifier, DebugScreenEntryStatus>> validateProfiles() {
+    public Map<DebugScreenProfile, Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus>> validateProfiles() {
         // we delegate validation to its own method to allow people to call 'includeInProfile' before 'register'
         var defaultError = validateProfile(DebugScreenProfile.DEFAULT);
         var performanceError = validateProfile(DebugScreenProfile.PERFORMANCE);
@@ -118,17 +91,18 @@ public final class RegisterDebugEntriesEvent extends Event implements IModBusEve
     @Nullable
     private IllegalStateException validateProfile(DebugScreenProfile profile) {
         var profileMap = getProfileMap(profile);
-        var invalidIds = Sets.difference(profileMap.keySet(), entries.keySet());
+        var invalidIds = Sets.difference(profileMap.keySet(), BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.registryKeySet());
 
         if (!invalidIds.isEmpty()) {
-            var logger = LogUtils.getLogger();
+            Logger logger = LogUtils.getLogger();
 
             logger.error("Found {} unregistered debug entries in profile: {}", invalidIds.size(), profile.getSerializedName());
-            logger.error("Unregistered debug entries: {}", invalidIds.stream().map(Identifier::toString).collect(Collectors.joining(",", "[", "]")));
+            logger.error("Unregistered debug entries: {}", invalidIds.stream().map(ResourceKey::identifier).map(Identifier::toString).collect(Collectors.joining(",", "[", "]")));
 
             // throw in dev to ensure people are correctly registering their entries when including them in profiles
-            if (!FMLEnvironment.isProduction())
+            if (!FMLEnvironment.isProduction()) {
                 return new IllegalStateException("Fatal error occurred while validating DebugScreenProfile: " + profile.getSerializedName());
+            }
         }
 
         return null;
