@@ -228,4 +228,12 @@ public enum KeyModifier {
     public abstract Component getCombinedName(InputConstants.Key key, Supplier<Component> defaultLogic);
 
     public abstract InputConstants.Key[] codes();
+
+    public String getCombinedSaveString(Supplier<String> defaultLogic) {
+        String value = defaultLogic.get();
+        if (this != NONE) {
+            value += ":" + this;
+        }
+        return value;
+    }
 }

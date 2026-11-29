@@ -154,7 +154,7 @@
          return this.key.equals(that.key);
      }
  
-@@ -181,11 +_,15 @@
+@@ -181,15 +_,25 @@
      }
  
      public Component getTranslatedKeyMessage() {
@@ -165,12 +165,21 @@
      }
  
      public boolean isDefault() {
--        return this.key.equals(this.defaultKey);
 +        // Neo: check key modifier
-+        return this.key.equals(this.defaultKey) && this.getKeyModifier() == this.getDefaultKeyModifier();
++        if (this.getKeyModifier() != this.getDefaultKeyModifier()) {
++            return false;
++        }
+         return this.key.equals(this.defaultKey);
      }
  
      public String saveString() {
++        // Neo: include modifier in save string
++        return this.getKeyModifier().getCombinedSaveString(() -> {
+         return this.key.getName();
++        });
+     }
+ 
+     public void setDown(boolean down) {
 @@ -197,7 +_,8 @@
      }
  

@@ -27,12 +27,7 @@
          this.load();
      }
  
-@@ -1698,11 +_,16 @@
-         access.process("musicFrequency", this.musicFrequency);
- 
-         for (KeyMapping keyMapping : this.keyMappings) {
--            String currentValue = keyMapping.saveString();
-+            String currentValue = keyMapping.saveString() + (keyMapping.getKeyModifier() != net.neoforged.neoforge.client.settings.KeyModifier.NONE ? ":" + keyMapping.getKeyModifier() : "");
+@@ -1702,7 +_,12 @@
              String newValue = access.process("key_" + keyMapping.getName(), currentValue);
              if (!currentValue.equals(newValue)) {
                  try {
