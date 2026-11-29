@@ -1,5 +1,16 @@
 --- a/net/minecraft/core/dispenser/ShearDispenseBehavior.java
 +++ b/net/minecraft/core/dispenser/ShearDispenseBehavior.java
+@@ -28,6 +_,10 @@
+     public DispenseBehavior.DispenseResult execute(BlockSource source, ItemStack dispensed) {
+         ServerLevel level = source.level();
+         BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
++        if (net.neoforged.neoforge.common.CommonHooks.tryDispenseShearsHarvestBlock(source, dispensed, level, pos)) {
++            dispensed.hurtAndBreak(1, level, null, _ -> {});
++            return DispenseBehavior.DispenseResult.success(dispensed);
++        }
+         if (!tryShearBeehive(level, dispensed, pos) && !tryShearEntity(level, pos, dispensed)) {
+             return DispenseBehavior.DispenseResult.failure();
+         }
 @@ -58,8 +_,8 @@
                  return true;
              }

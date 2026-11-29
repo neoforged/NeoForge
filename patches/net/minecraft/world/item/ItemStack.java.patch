@@ -28,6 +28,15 @@
          Player player = context.getPlayer();
          BlockPos pos = context.getClickedPos();
          if (player != null && !player.getAbilities().mayBuild && !this.canPlaceOnBlockInAdventureMode(new BlockInWorld(context.getLevel(), pos, false))) {
+@@ -369,7 +_,7 @@
+         } else {
+             ItemStack stackBeforeUse = this.copy();
+             Item usedItem = this.getItem();
+-            InteractionResult result = usedItem.useOn(context);
++            InteractionResult result = callback.apply(context);
+             if (player != null && result instanceof InteractionResult.Success success && success.wasItemInteraction()) {
+                 player.awardStat(Stats.ITEM_USED.get(usedItem));
+                 return this.transformAfterSuccessfulInteraction(success, player, stackBeforeUse);
 @@ -429,19 +_,23 @@
      }
  

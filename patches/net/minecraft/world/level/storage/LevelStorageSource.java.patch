@@ -1,5 +1,20 @@
 --- a/net/minecraft/world/level/storage/LevelStorageSource.java
 +++ b/net/minecraft/world/level/storage/LevelStorageSource.java
+@@ -181,7 +_,13 @@
+         }
+ 
+         int dataVersion = NbtUtils.getDataVersion(fileContents, 1343);
+-        CompoundTag fixedContents = savedDataType.dataFixType().updateToCurrentVersion(DataFixers.getDataFixer(), fileContents, dataVersion);
++        // Neo: guard against null datafix types on modded SavedDataTypes
++        CompoundTag fixedContents;
++        if (savedDataType.dataFixType() != null) {
++            fixedContents = savedDataType.dataFixType().updateToCurrentVersion(DataFixers.getDataFixer(), fileContents, dataVersion);
++        } else {
++            fixedContents = fileContents;
++        }
+         return savedDataType.codec().parse(registryAccess.createSerializationContext(NbtOps.INSTANCE), fixedContents.getCompoundOrEmpty("data"));
+     }
+ 
 @@ -518,6 +_,20 @@
              }
          }

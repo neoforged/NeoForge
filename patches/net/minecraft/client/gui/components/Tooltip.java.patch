@@ -1,0 +1,26 @@
+--- a/net/minecraft/client/gui/components/Tooltip.java
++++ b/net/minecraft/client/gui/components/Tooltip.java
+@@ -77,11 +_,22 @@
+     }
+ 
+     public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item) {
++        return createForItem(lines, narration, item, item.getTooltipImage());
++    }
++
++    /// Neo: overload of [#createForItem(List, ItemStack)] allowing the tooltip image to be overriden
++    public static Tooltip createForItem(List<Component> lines, ItemStack item, Optional<TooltipComponent> tooltipImage) {
++        Component narration = lines.size() > 1 ? CommonComponents.joinLines(lines.subList(1, lines.size())) : null;
++        return createForItem(lines, narration, item, tooltipImage);
++    }
++
++    /// Neo: overload of [#createForItem(List, Component, ItemStack)] allowing the tooltip image to be overriden
++    public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item, Optional<TooltipComponent> tooltipImage) {
+         Component title = lines.isEmpty() ? null : lines.getFirst();
+         List<Component> messages = lines.isEmpty() ? List.of() : lines.subList(1, lines.size());
+         Identifier tooltipStyle = item.get(DataComponents.TOOLTIP_STYLE);
+         TooltipDisplay tooltipDisplay = item.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+-        return new Tooltip(title, messages, narration, item.getTooltipImage(), tooltipStyle, true, true, tooltipDisplay.splitLines());
++        return new Tooltip(title, messages, narration, tooltipImage, tooltipStyle, true, true, tooltipDisplay.splitLines());
+     }
+ 
+     public Optional<TooltipComponent> component() {

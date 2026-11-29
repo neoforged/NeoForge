@@ -11,3 +11,12 @@
              BlockPos relativePos = pos.relative(context.getClickedFace());
              if (BaseFireBlock.canBePlacedAt(level, relativePos, context.getHorizontalDirection())) {
                  BlockState fireState = BaseFireBlock.getState(level, relativePos);
+@@ -50,7 +_,7 @@
+                 playSound(level, pos, player != null ? player.getSoundSource() : SoundSource.BLOCKS);
+             }
+ 
+-            level.setBlock(pos, state.setValue(BlockStateProperties.LIT, true), 11);
++            level.setBlock(pos, modifiedState, 11);
+             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+             if (player != null) {
+                 context.getItemInHand().hurtAndBreak(1, player, context.getHand().asEquipmentSlot());
