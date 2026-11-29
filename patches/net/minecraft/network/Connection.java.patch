@@ -70,7 +70,7 @@
          }
      }
  
-@@ -430,6 +_,7 @@
+@@ -441,6 +_,7 @@
      }
  
      public static ChannelFuture connect(InetSocketAddress address, EventLoopGroupHolder eventLoopGroupHolder, Connection connection) {
@@ -78,7 +78,7 @@
          return new Bootstrap().group(eventLoopGroupHolder.eventLoopGroup()).handler(new ChannelInitializer<Channel>() {
              @Override
              protected void initChannel(Channel channel) {
-@@ -611,6 +_,21 @@
+@@ -630,6 +_,21 @@
  
      public void setBandwidthLogger(LocalSampleLogger bandwidthLogger) {
          this.bandwidthDebugMonitor = new BandwidthDebugMonitor(bandwidthLogger);

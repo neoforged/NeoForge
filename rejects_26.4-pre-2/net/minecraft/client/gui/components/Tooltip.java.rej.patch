@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/components/Tooltip.java
 +++ b/net/minecraft/client/gui/components/Tooltip.java
-@@ -68,7 +_,18 @@
+@@ -68,7 +68,18 @@
      }
  
      public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item) {

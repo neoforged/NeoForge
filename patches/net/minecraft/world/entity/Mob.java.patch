@@ -14,7 +14,7 @@
  
      protected Mob(EntityType<? extends Mob> type, Level level) {
          super(type, level);
-@@ -260,7 +_,11 @@
+@@ -266,7 +_,11 @@
      }
  
      public void setTarget(@Nullable LivingEntity target) {
@@ -27,7 +27,7 @@
      }
  
      @Override
-@@ -357,6 +_,14 @@
+@@ -363,6 +_,14 @@
              this.updateControlFlags();
          }
  
@@ -42,7 +42,7 @@
          this.overrideLookControl = false;
      }
  
-@@ -401,6 +_,9 @@
+@@ -407,6 +_,9 @@
          if (this.isNoAi()) {
              output.putBoolean("NoAI", this.isNoAi());
          }
@@ -52,7 +52,7 @@
      }
  
      @Override
-@@ -419,6 +_,14 @@
+@@ -425,6 +_,14 @@
          this.lootTable = input.read("DeathLootTable", LootTable.KEY_CODEC);
          this.lootTableSeed = input.getLongOr("DeathLootTableSeed", 0L);
          this.setNoAi(input.getBooleanOr("NoAI", false));
@@ -67,7 +67,7 @@
      }
  
      @Override
-@@ -477,7 +_,7 @@
+@@ -483,7 +_,7 @@
              && this.canPickUpLoot()
              && this.isAlive()
              && !this.dead
@@ -76,7 +76,7 @@
              Vec3i pickupReach = this.getPickupReach();
  
              for (ItemEntity entity : this.level()
-@@ -654,6 +_,8 @@
+@@ -660,6 +_,8 @@
      private double getApproximateAttributeWith(ItemStack itemStack, Holder<Attribute> attribute, EquipmentSlot slot) {
          double baseValue = this.getAttributes().hasAttribute(attribute) ? this.getAttributeBaseValue(attribute) : 0.0;
          ItemAttributeModifiers attributeModifiers = itemStack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
@@ -85,7 +85,7 @@
          return attributeModifiers.compute(attribute, baseValue, slot);
      }
  
-@@ -693,6 +_,9 @@
+@@ -699,6 +_,9 @@
  
      @Override
      public void checkDespawn() {
@@ -95,7 +95,7 @@
          if (this.level().getDifficulty() == Difficulty.PEACEFUL && !this.getType().isAllowedInPeaceful()) {
              this.discard();
          } else {
-@@ -910,7 +_,8 @@
+@@ -916,7 +_,8 @@
              if (dropChance != 0.0F) {
                  boolean preserve = this.dropChances.isPreserved(slot);
                  if (source.getEntity() instanceof LivingEntity livingSource && this.level() instanceof ServerLevel serverLevel) {
@@ -105,7 +105,7 @@
                  }
  
                  if (!itemStack.isEmpty()
-@@ -1092,6 +_,8 @@
+@@ -1098,6 +_,8 @@
          }
      }
  
@@ -114,7 +114,7 @@
      public @Nullable SpawnGroupData finalizeSpawn(
          ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData groupData
      ) {
-@@ -1104,6 +_,7 @@
+@@ -1110,6 +_,7 @@
          }
  
          this.setLeftHanded(random.nextFloat() < 0.05F);
@@ -122,7 +122,7 @@
          return groupData;
      }
  
-@@ -1252,6 +_,7 @@
+@@ -1258,6 +_,7 @@
  
          params.type().convert(this, newMob, params);
          afterConversion.finalizeConversion(newMob);
@@ -130,7 +130,7 @@
          if (this.level() instanceof ServerLevel serverLevel) {
              serverLevel.addFreshEntity(newMob);
          }
-@@ -1500,5 +_,36 @@
+@@ -1506,5 +_,36 @@
  
      public void swing(InteractionHand hand, SwingAnimation animation) {
          this.swing(hand, animation, false);

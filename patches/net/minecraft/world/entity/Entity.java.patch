@@ -85,7 +85,7 @@
      private double getBlockBounciness(Block onBlock) {
          float blockBounciness = onBlock.getBounceRestitution();
          if (!(this instanceof LivingEntity)) {
-@@ -1082,9 +_,8 @@
+@@ -1084,9 +_,8 @@
              }
  
              BlockState belowState = this.level().getBlockState(getOnPos);
@@ -97,7 +97,7 @@
                  ? getOnPos.atY(Mth.floor(this.position.y - offset))
                  : getOnPos;
          } else {
-@@ -1461,22 +_,22 @@
+@@ -1463,22 +_,22 @@
          return !aboveState.is(BlockTags.INSIDE_STEP_SOUND_BLOCKS) && !aboveState.is(BlockTags.COMBINATION_STEP_SOUND_BLOCKS) ? affectingPos : abovePos;
      }
  
@@ -131,7 +131,7 @@
      }
  
      private boolean shouldPlayAmethystStepSound(BlockState affectingState) {
-@@ -1758,6 +_,10 @@
+@@ -1762,6 +_,10 @@
      protected void spawnSprintParticle() {
          BlockPos pos = this.getOnPosLegacy();
          BlockState blockState = this.level().getBlockState(pos);
@@ -142,7 +142,7 @@
          if (blockState.getRenderShape() != RenderShape.INVISIBLE) {
              Vec3 movement = this.getDeltaMovement();
              BlockPos entityPosition = this.blockPosition();
-@@ -1772,7 +_,7 @@
+@@ -1776,7 +_,7 @@
              }
  
              this.level()
@@ -151,7 +151,7 @@
          }
      }
  
-@@ -2161,6 +_,13 @@
+@@ -2169,6 +_,13 @@
                  output.store("data", CustomData.CODEC, this.customData);
              }
  
@@ -165,7 +165,7 @@
              this.addAdditionalSaveData(output);
              if (this.isVehicle()) {
                  ValueOutput.ValueOutputList passengersList = output.childrenList("Passengers");
-@@ -2226,6 +_,8 @@
+@@ -2234,6 +_,8 @@
                  this.setTicksFrozen(input.getIntOr("TicksFrozen", 0));
                  this.hasVisualFire = input.getBooleanOr("HasVisualFire", false);
                  this.customData = input.read("data", CustomData.CODEC).orElse(CustomData.EMPTY);
@@ -174,7 +174,7 @@
                  this.tags.clear();
                  input.read("Tags", TAG_LIST_CODEC).ifPresent(this.tags::addAll);
                  input.getString("Team").ifPresent(teamName -> {
-@@ -2283,6 +_,10 @@
+@@ -2291,6 +_,10 @@
          if (!itemStack.isEmpty() && !itemStack.isBroken()) {
              ItemEntity entity = new ItemEntity(level, this.getX() + offset.x, this.getY() + offset.y, this.getZ() + offset.z, itemStack);
              entity.setDefaultPickUpDelay();
@@ -185,7 +185,7 @@
              level.addFreshEntity(entity);
              return entity;
          } else {
-@@ -2343,11 +_,11 @@
+@@ -2351,11 +_,11 @@
          }
  
          ItemStack heldItem = player.getItemInHand(hand);
@@ -199,7 +199,7 @@
              && target.canShearEquipment(player)
              && !player.isSecondaryUseActive()
              && target.attemptToShearEquipment(player, hand, heldItem)) {
-@@ -2433,7 +_,11 @@
+@@ -2439,7 +_,11 @@
  
      public void rideTick() {
          this.setDeltaMovement(Vec3.ZERO);
@@ -212,7 +212,7 @@
          if (this.isPassenger()) {
              this.getVehicle().positionRider(this);
          }
-@@ -2498,6 +_,9 @@
+@@ -2504,6 +_,9 @@
              }
          }
  
@@ -222,7 +222,7 @@
          if (force || this.canRide(entityToRide) && entityToRide.canAddPassenger(this)) {
              if (this.isPassenger()) {
                  this.stopRiding();
-@@ -2542,6 +_,9 @@
+@@ -2548,6 +_,9 @@
      public void removeVehicle() {
          if (this.vehicle != null) {
              Entity oldVehicle = this.vehicle;
@@ -232,7 +232,7 @@
              this.vehicle = null;
              oldVehicle.removePassenger(this);
              Entity.RemovalReason removalReason = this.getRemovalReason();
-@@ -2753,6 +_,8 @@
+@@ -2759,6 +_,8 @@
          return !this.passengers.isEmpty();
      }
  
@@ -241,7 +241,7 @@
      public boolean dismountsUnderwater() {
          return this.is(EntityTypeTags.DISMOUNTS_UNDERWATER);
      }
-@@ -2928,7 +_,8 @@
+@@ -2934,7 +_,8 @@
              this.igniteForSeconds(8.0F);
          }
  
@@ -251,7 +251,7 @@
      }
  
      public void onAboveBubbleColumn(boolean dragDown, BlockPos pos) {
-@@ -3108,10 +_,11 @@
+@@ -3114,10 +_,11 @@
      }
  
      protected final boolean isInvulnerableToBase(DamageSource source) {
@@ -264,7 +264,7 @@
      }
  
      public boolean isInvulnerable() {
-@@ -3150,6 +_,9 @@
+@@ -3156,6 +_,9 @@
      }
  
      public @Nullable Entity teleport(TeleportTransition transition) {
@@ -274,7 +274,7 @@
          if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
              ServerLevel newLevel = transition.newLevel();
              boolean otherDimension = newLevel.dimension() != serverLevel.dimension();
-@@ -3382,6 +_,8 @@
+@@ -3388,6 +_,8 @@
          return this.stringUUID;
      }
  
@@ -283,7 +283,7 @@
      public boolean isPushedByFluid() {
          return true;
      }
-@@ -3497,6 +_,7 @@
+@@ -3503,6 +_,7 @@
          EntityDimensions oldDim = this.dimensions;
          Pose pose = this.getPose();
          EntityDimensions newDim = this.getDimensions(pose);
@@ -291,7 +291,7 @@
          this.dimensions = newDim;
          this.eyeHeight = newDim.eyeHeight();
          this.reapplyPosition();
-@@ -3966,6 +_,10 @@
+@@ -3972,6 +_,10 @@
                  }
              }
          }
@@ -302,7 +302,7 @@
      }
  
      public void checkDespawn() {
-@@ -4241,6 +_,97 @@
+@@ -4247,6 +_,97 @@
  
      protected @Nullable AABB modifyPassengerFluidInteractionBox(AABB passengerBox) {
          return passengerBox;

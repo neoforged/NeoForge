@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/level/ServerExplosion.java
++++ b/net/minecraft/world/level/ServerExplosion.java
+@@ -196,6 +204,7 @@
+                                 : 0.0;
+                             double knockbackPower = (1.0 - dist) * exposure * knockbackMultiplier * (1.0 - knockbackResistance);
+                             Vec3 knockback = direction.scale(knockbackPower);
++                            knockback = net.neoforged.neoforge.event.EventHooks.getExplosionKnockback(this.level, this, entity, knockback, blocks);
+                             if (entity.getControllingPassengerOrSelf() instanceof ServerPlayer serverPlayer) {
+                                 serverPlayer.connection.send(new ClientboundAddEntityMotionPacket(entity.getId(), knockback));
+                             } else {

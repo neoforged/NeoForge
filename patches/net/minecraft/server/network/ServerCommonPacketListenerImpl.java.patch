@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-@@ -52,6 +_,8 @@
+@@ -55,6 +_,8 @@
      private int latency;
      private volatile boolean suspendFlushingOnServerThread = false;
      private final ClientDebugInfo debugInfo;
@@ -9,7 +9,7 @@
  
      public ServerCommonPacketListenerImpl(MinecraftServer server, Connection connection, CommonListenerCookie cookie) {
          this.server = server;
-@@ -60,6 +_,8 @@
+@@ -63,6 +_,8 @@
          this.latency = cookie.latency();
          this.transferred = cookie.transferred();
          this.debugInfo = cookie.debugInfo();
@@ -18,7 +18,7 @@
      }
  
      private void close() {
-@@ -101,6 +_,33 @@
+@@ -104,6 +_,33 @@
  
      @Override
      public void handleCustomPayload(ServerboundCustomPayloadPacket packet) {
@@ -52,7 +52,7 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
          switch (packet.payload()) {
              case BrandPayload(String brand):
-@@ -116,7 +_,8 @@
+@@ -119,7 +_,8 @@
      @Override
      public void handleCustomClickAction(ServerboundCustomClickActionPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
@@ -62,7 +62,7 @@
      }
  
      @Override
-@@ -175,7 +_,10 @@
+@@ -178,7 +_,10 @@
          this.send(packet, null);
      }
  
@@ -73,7 +73,7 @@
          if (packet.isTerminal()) {
              this.close();
          }
-@@ -220,7 +_,33 @@
+@@ -229,7 +_,33 @@
          return this.debugInfo;
      }
  

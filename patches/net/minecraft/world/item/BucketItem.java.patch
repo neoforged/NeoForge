@@ -12,16 +12,6 @@
                  this.checkExtraContent(player, level, itemStack, placePos);
                  if (player instanceof ServerPlayer serverPlayer && this.content != Fluids.EMPTY) {
                      CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, placePos, itemStack);
-@@ -74,7 +_,8 @@
-                         ItemStack taken = bucketPickupBlock.pickupBlock(player, level, pos, blockState);
-                         if (!taken.isEmpty()) {
-                             player.awardStat(Stats.ITEM_USED.get(this));
--                            bucketPickupBlock.getPickupSound().ifPresent(soundEvent -> player.playSound(soundEvent, 1.0F, 1.0F));
-+                            // Neo: use state-sensitive pickup sound getter
-+                            bucketPickupBlock.getPickupSound(blockState).ifPresent(soundEvent -> player.playSound(soundEvent, 1.0F, 1.0F));
-                             level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
-                             ItemStack result = ItemUtils.createFilledResult(itemStack, player, taken);
-                             if (!level.isClientSide()) {
 @@ -105,8 +_,15 @@
      public void checkExtraContent(@Nullable LivingEntity user, Level level, ItemStack itemStack, BlockPos pos) {
      }
@@ -38,33 +28,7 @@
          if (!(this.content instanceof FlowingFluid flowingFluid)) {
              return false;
          } else {
-@@ -116,8 +_,16 @@
-             boolean shiftKeyDown = user != null && user.isShiftKeyDown();
-             boolean placeLiquid = mayReplace
-                 || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, this.content.defaultFluidState());
-+            // TODO: The stack is only used as a parameter in the vaporization check. What if the fluidType is different? And should the rest of the method be made stack-aware as well?
-+            var containedFluidStack = containerItem != null ? net.neoforged.neoforge.transfer.fluid.FluidUtil.getFirstStackContained(containerItem) : net.neoforged.neoforge.fluids.FluidStack.EMPTY;
-             boolean canPlaceFluidInsideBlock = blockState.isAir() || placeLiquid && (!shiftKeyDown || hitResult == null);
-             if (canPlaceFluidInsideBlock) {
-+                // Neo: let the fluid type decide whether it is vaporized on placement
-+                if (!containedFluidStack.isEmpty() && this.content.getFluidType().isVaporizedOnPlacement(level, pos, containedFluidStack)) {
-+                    this.content.getFluidType().onVaporize(user, level, pos, containedFluidStack);
-+                    return true;
-+                }
-+
-                 if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && this.content == Fluids.WATER) {
-                     int x = pos.getX();
-                     int y = pos.getY();
-@@ -131,7 +_,7 @@
-                     }
- 
-                     return true;
--                } else if (block instanceof LiquidBlockContainer container && this.content == Fluids.WATER) {
-+                } else if (block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, this.content.defaultFluidState())) { // Neo: let the block decide whether the fluid can be placed in it
-                     container.placeLiquid(level, pos, blockState, flowingFluid.getSource());
-                     this.playEmptySound(user, level, pos);
-                     return true;
-@@ -148,13 +_,23 @@
+@@ -154,13 +_,23 @@
                      return true;
                  }
              } else {

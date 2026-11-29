@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/SculkBlock.java
 +++ b/net/minecraft/world/level/block/SculkBlock.java
-@@ -35,7 +_,8 @@
+@@ -35,7 +35,8 @@
                  if (random.nextInt(xpPerGrowthSpawn) < charge) {
                      BlockPos growthPlacement = chargePos.above();
                      BlockState growthState = this.getRandomGrowthState(level, growthPlacement, random, spreader);

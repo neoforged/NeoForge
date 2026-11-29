@@ -91,7 +91,7 @@
      }
  
      public void removeEntity(int id, Entity.RemovalReason reason) {
-@@ -676,6 +_,15 @@
+@@ -675,6 +_,15 @@
      public void playSeededSound(
          @Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed
      ) {
@@ -107,7 +107,7 @@
          if (except == this.minecraft.player) {
              this.playSound(x, y, z, sound.value(), source, volume, pitch, false, seed);
          }
-@@ -685,6 +_,14 @@
+@@ -684,6 +_,14 @@
      public void playSeededSound(
          @Nullable Entity except, Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed
      ) {
@@ -122,7 +122,7 @@
          if (except == this.minecraft.player) {
              this.minecraft.getSoundManager().play(new EntityBoundSoundInstance(sound.value(), source, volume, pitch, sourceEntity, seed));
          }
-@@ -919,7 +_,9 @@
+@@ -918,7 +_,9 @@
          return this.players;
      }
  
@@ -133,7 +133,7 @@
          return this.dragonParts;
      }
  
-@@ -1014,7 +_,7 @@
+@@ -1013,7 +_,7 @@
  
      @Override
      public void addDestroyBlockEffect(BlockPos pos, BlockState blockState) {
@@ -142,7 +142,7 @@
              VoxelShape shape = blockState.getShape(this, pos);
              double density = 0.25;
              shape.forAllBoxes(
-@@ -1040,7 +_,7 @@
+@@ -1039,7 +_,7 @@
                                      .add(
                                          new TerrainParticle(
                                              this, pos.getX() + x, pos.getY() + y, pos.getZ() + z, relX - 0.5, relY - 0.5, relZ - 0.5, blockState, pos
@@ -151,7 +151,7 @@
                                      );
                              }
                          }
-@@ -1053,11 +_,11 @@
+@@ -1052,11 +_,11 @@
      public void addBreakingBlockEffects(BlockPos pos, Direction direction, boolean playSound) {
          BlockState blockState = this.getBlockState(pos);
          if (!blockState.isAir()) {
@@ -165,7 +165,7 @@
                  this.addBreakingParticles(pos, direction, blockState);
              }
          }
-@@ -1096,11 +_,13 @@
+@@ -1095,11 +_,13 @@
              xp = x + shape.maxX + 0.1F;
          }
  
@@ -181,7 +181,7 @@
          blockSoundSet.hitSound()
              .ifPresent(
                  hitSound -> this.minecraft
-@@ -1224,6 +_,7 @@
+@@ -1223,6 +_,7 @@
          }
  
          public void setDifficulty(Difficulty difficulty) {
@@ -189,7 +189,7 @@
              this.difficulty = difficulty;
          }
  
-@@ -1260,6 +_,10 @@
+@@ -1259,6 +_,10 @@
                      ClientLevel.this.dragonParts.addAll(Arrays.asList(dragon.getSubEntities()));
                      break;
                  default:
@@ -200,7 +200,7 @@
              }
          }
  
-@@ -1273,10 +_,32 @@
+@@ -1272,10 +_,32 @@
                      ClientLevel.this.dragonParts.removeAll(Arrays.asList(dragon.getSubEntities()));
                      break;
                  default:

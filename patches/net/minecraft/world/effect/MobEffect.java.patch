@@ -14,7 +14,7 @@
      public int getBlendInDurationTicks() {
          return this.blendInDurationTicks;
      }
-@@ -139,6 +_,17 @@
+@@ -142,6 +_,17 @@
          return this;
      }
  
@@ -32,7 +32,7 @@
      public MobEffect setBlendDuration(int ticks) {
          return this.setBlendDuration(ticks, ticks, ticks);
      }
-@@ -196,8 +_,16 @@
+@@ -199,8 +_,16 @@
          return this.requiredFeatures;
      }
  

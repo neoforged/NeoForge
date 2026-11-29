@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/screens/inventory/MerchantScreen.java
 +++ b/net/minecraft/client/gui/screens/inventory/MerchantScreen.java
-@@ -279,7 +_,10 @@
+@@ -291,7 +_,10 @@
                  graphics.itemDecorations(MerchantScreen.this.font, costA, sellItem1X, decorHeight);
              } else {
                  graphics.itemDecorations(MerchantScreen.this.font, baseCostA, sellItem1X, decorHeight, baseCostA.getCount() == 1 ? "1" : null);

@@ -83,7 +83,7 @@
      }
  
      private void submitBlitFromItemAtlas(GuiItemRenderState itemState, GuiItemAtlas.SlotView slotView) {
-@@ -420,7 +_,7 @@
+@@ -429,7 +_,7 @@
              this.itemAtlas = null;
          }
  

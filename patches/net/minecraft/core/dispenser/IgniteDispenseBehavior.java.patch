@@ -1,6 +1,6 @@
 --- a/net/minecraft/core/dispenser/IgniteDispenseBehavior.java
 +++ b/net/minecraft/core/dispenser/IgniteDispenseBehavior.java
-@@ -48,11 +_,14 @@
+@@ -53,11 +_,14 @@
              level.setBlockAndUpdate(targetPos, BaseFireBlock.getState(level, targetPos));
              level.gameEvent(null, GameEvent.BLOCK_PLACE, targetPos);
              return true;
