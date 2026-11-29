@@ -1,20 +1,6 @@
 --- a/net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen.java
 +++ b/net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen.java
-@@ -119,10 +_,11 @@
-         ItemStack item = slot.getItem();
-         boolean isCreativeSlot = slot instanceof CreativeModeInventoryScreen.CustomCreativeSlot;
-         boolean isSingleCategoryTab = selectedTab.getType() == CreativeModeTab.Type.CATEGORY;
--        boolean isSearchTab = selectedTab.getType() == CreativeModeTab.Type.SEARCH;
-+        // Neo: add support for search bars in "standard" creative tabs
-+        boolean isSearchTab = selectedTab.hasSearchBar();
-         TooltipFlag.Default originalTooltipStyle = this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
-         TooltipFlag tooltipStyle = isCreativeSlot ? originalTooltipStyle.asCreative() : originalTooltipStyle;
--        List<Component> originalLines = item.getTooltipLines(Item.TooltipContext.of(this.minecraft.level), this.minecraft.player, tooltipStyle);
-+        List<Component> originalLines = item.getTooltipLines(Item.TooltipContext.of(this.minecraft.level, this.minecraft.player), this.minecraft.player, net.neoforged.neoforge.client.ClientTooltipFlag.of(tooltipStyle));
-         if (!originalLines.isEmpty() && (!isSingleCategoryTab || !isCreativeSlot)) {
-             List<Component> linesToDisplay = new ArrayList<>(originalLines);
-             if (isSearchTab && isCreativeSlot) {
-@@ -136,7 +_,8 @@
+@@ -134,7 +_,8 @@
              int i = 1;
  
              for (CreativeModeTab tab : CreativeModeTabs.tabs()) {
@@ -24,7 +10,7 @@
                      linesToDisplay.add(i++, tab.getDisplayName().copy().withStyle(ChatFormatting.BLUE));
                  }
              }
-@@ -146,6 +_,7 @@
+@@ -144,6 +_,7 @@
              return Tooltip.createForItem(originalLines, item);
          }
      };
@@ -32,7 +18,7 @@
  
      public CreativeModeInventoryScreen(LocalPlayer player, FeatureFlagSet enabledFeatures, boolean displayOperatorCreativeTab) {
          super(new CreativeModeInventoryScreen.ItemPickerMenu(player), player.getInventory(), TITLE, 195, 136);
-@@ -153,6 +_,8 @@
+@@ -151,6 +_,8 @@
          this.displayOperatorCreativeTab = displayOperatorCreativeTab;
          this.tryRebuildTabContents(player.connection.searchTrees(), enabledFeatures, this.hasPermissions(player), player.level().registryAccess());
          this.effects = new EffectsInInventory(this);
@@ -41,7 +27,7 @@
      }
  
      @Override
-@@ -172,9 +_,12 @@
+@@ -170,9 +_,12 @@
                  .spacing(1)
                  .name(BOTTOM_TAB_BAR_NAME);
  
@@ -57,7 +43,7 @@
                  String row = isTop ? "top" : "bottom";
                  WidgetSprites tabSprite = new WidgetSprites(
                      Identifier.withDefaultNamespace("container/creative_inventory/tab_" + row + "_unselected_" + index),
-@@ -201,7 +_,8 @@
+@@ -199,7 +_,8 @@
              this.searchBox.setTextColor(-1);
              this.searchBox.setInvertHighlightedTextColor(false);
              this.searchBox.setResponder(value -> {
@@ -67,7 +53,7 @@
                      this.refreshSearchResults();
                  }
              });
-@@ -245,18 +_,26 @@
+@@ -243,18 +_,26 @@
          }
  
          if (searchTrees != null) {
@@ -98,7 +84,7 @@
              this.refreshSearchResults();
          } else {
              this.menu.items.addAll(displayList);
-@@ -450,7 +_,8 @@
+@@ -448,7 +_,8 @@
          if (this.ignoreTextInput) {
              return false;
          } else {
@@ -108,7 +94,7 @@
          }
      }
  
-@@ -459,7 +_,8 @@
+@@ -457,7 +_,8 @@
          if (this.ignoreTextInput) {
              return false;
          } else {
@@ -118,7 +104,7 @@
          }
      }
  
-@@ -470,7 +_,8 @@
+@@ -468,7 +_,8 @@
              return true;
          }
  
@@ -128,18 +114,7 @@
              if (this.minecraft.options.keyChat.matches(event)) {
                  this.ignoreTextInput = true;
                  this.selectTab(CreativeModeTabs.searchTab());
-@@ -525,6 +_,10 @@
-     }
- 
-     private void refreshSearchResults() {
-+        // Neo: add support for search bars in "standard" creative tabs
-+        if (!selectedTab.hasSearchBar()) {
-+            return;
-+        }
-         this.menu.items.clear();
-         this.visibleTags.clear();
-         String searchTerm = this.searchBox.getValue();
-@@ -537,10 +_,12 @@
+@@ -535,10 +_,12 @@
                  SearchTree<ItemStack> tree;
                  if (searchTerm.startsWith("#")) {
                      searchTerm = searchTerm.substring(1);
@@ -153,8 +128,8 @@
 +                    tree = searchTrees.creativeNameSearch(net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getNameSearchKey(selectedTab));
                  }
  
-                 this.menu.items.addAll(tree.search(searchTerm.toLowerCase(Locale.ROOT)));
-@@ -568,7 +_,8 @@
+                 this.menu.items.addAll(tree.search(searchTerm));
+@@ -566,7 +_,8 @@
      @Override
      protected void extractLabels(GuiGraphicsExtractor graphics) {
          if (selectedTab.showTitle()) {
@@ -164,7 +139,7 @@
          }
      }
  
-@@ -668,7 +_,11 @@
+@@ -666,7 +_,11 @@
              this.menu.slots.add(this.destroyItemSlot);
          }
  
@@ -177,7 +152,7 @@
              this.searchBox.setVisible(true);
              this.searchBox.setValue("");
          } else {
-@@ -718,7 +_,8 @@
+@@ -716,7 +_,8 @@
  
      @Override
      protected void setInitialFocus() {
@@ -187,7 +162,7 @@
              this.setInitialFocus(this.searchBox);
          } else {
              super.setInitialFocus();
-@@ -774,6 +_,12 @@
+@@ -772,6 +_,12 @@
      public void extractRenderState(GuiGraphicsExtractor graphics) {
          this.effects.extractRenderState(graphics);
          super.extractRenderState(graphics);
@@ -200,7 +175,7 @@
      }
  
      @Override
-@@ -800,11 +_,13 @@
+@@ -798,11 +_,13 @@
          int yscr = this.topPos + 18;
          int yscr2 = yscr + 112;
          if (selectedTab.canScroll()) {
@@ -216,7 +191,7 @@
          if (selectedTabButton != null) {
              selectedTabButton.extractRenderState(graphics);
          }
-@@ -1137,6 +_,22 @@
+@@ -1133,6 +_,22 @@
          @Override
          public boolean mayPickup(Player player) {
              return this.target.mayPickup(player);

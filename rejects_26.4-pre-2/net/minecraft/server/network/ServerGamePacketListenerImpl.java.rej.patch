@@ -1,0 +1,18 @@
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -1353,9 +1378,12 @@
+                     }
+                 case SWAP_ITEM_WITH_OFFHAND:
+                     if (!this.player.isSpectator()) {
+-                        ItemStack swap = this.player.getItemInHand(InteractionHand.OFF_HAND);
+-                        this.player.setItemInHand(InteractionHand.OFF_HAND, this.player.getItemInHand(InteractionHand.MAIN_HAND));
+-                        this.player.setItemInHand(InteractionHand.MAIN_HAND, swap);
++                        var event = net.neoforged.neoforge.common.CommonHooks.onLivingSwapHandItems(this.player);
++                        if (event.isCanceled()) {
++                            return;
++                        }
++                        this.player.setItemInHand(InteractionHand.OFF_HAND, event.getItemSwappedToOffHand());
++                        this.player.setItemInHand(InteractionHand.MAIN_HAND, event.getItemSwappedToMainHand());
+                         this.player.stopUsingItem();
+                     }
+ 

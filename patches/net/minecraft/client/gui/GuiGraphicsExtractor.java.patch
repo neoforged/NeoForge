@@ -17,75 +17,7 @@
          }
      }
  
-@@ -1030,15 +_,46 @@
-     }
- 
-     public void setTooltipForNextFrame(Font font, ItemStack itemStack, int xo, int yo) {
-+        // Neo: capture source stack
-+        this.tooltipStack = itemStack;
-         this.setTooltipForNextFrame(
-             font, Screen.getTooltipFromItem(this.minecraft, itemStack), itemStack.getTooltipImage(), xo, yo, itemStack.get(DataComponents.TOOLTIP_STYLE), true
-         );
-+        // Neo: release source stack
-+        this.tooltipStack = ItemStack.EMPTY;
-+    }
-+
-+    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, int, int)] with stack context
-+    public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, ItemStack stack, int mouseX, int mouseY) {
-+        this.setTooltipForNextFrame(font, texts, optionalImage, stack, mouseX, mouseY, null);
-+    }
-+
-+    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, int, int, Identifier)] with stack context
-+    public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, ItemStack stack, int mouseX, int mouseY, @Nullable Identifier style) {
-+        this.setTooltipForNextFrame(font, texts, optionalImage, stack, mouseX, mouseY, style, false);
-+    }
-+
-+    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, int, int, Identifier, boolean)] with stack context
-+    public void setTooltipForNextFrame(
-+        Font font,
-+        List<Component> texts,
-+        Optional<TooltipComponent> optionalImage,
-+        ItemStack stack,
-+        int mouseX,
-+        int mouseY,
-+        @Nullable Identifier style,
-+        boolean extraSpaceAfterFirstLine
-+    ) {
-+        this.tooltipStack = stack;
-+        this.setTooltipForNextFrame(font, texts, optionalImage, mouseX, mouseY, style, extraSpaceAfterFirstLine);
-+        this.tooltipStack = ItemStack.EMPTY;
-     }
- 
-     public void setTooltipForNextFrame(Font font, ItemStack itemStack, ClientTooltipPositioner positioner, int xo, int yo) {
-         this.setTooltipForNextFrameInternal(
-             font,
--            createTooltipComponents(Screen.getTooltipFromItem(this.minecraft, itemStack), itemStack.getTooltipImage()),
-+            // Neo: improve line wrapping
-+            createTooltipComponents(Screen.getTooltipFromItem(this.minecraft, itemStack), itemStack.getTooltipImage(), xo, font),
-             xo,
-             yo,
-             positioner,
-@@ -1066,10 +_,18 @@
-         boolean extraSpaceAfterFirstLine
-     ) {
-         this.setTooltipForNextFrameInternal(
--            font, createTooltipComponents(texts, optionalImage), xo, yo, DefaultTooltipPositioner.INSTANCE, style, false, extraSpaceAfterFirstLine
-+            // Neo: improve line wrapping
-+            font, createTooltipComponents(texts, optionalImage, xo, font), xo, yo, DefaultTooltipPositioner.INSTANCE, style, false, extraSpaceAfterFirstLine
-         );
-     }
- 
-+    /// Neo: overload of [#createTooltipComponents(List, Optional)] with improved line wrapping
-+    private List<ClientTooltipComponent> createTooltipComponents(List<Component> texts, Optional<TooltipComponent> optionalImage, int xo, Font font) {
-+        return net.neoforged.neoforge.client.ClientHooks.gatherTooltipComponents(this.tooltipStack, texts, optionalImage, xo, this.guiWidth(), this.guiHeight(), font);
-+    }
-+
-+    /// @deprecated Neo: use [#createTooltipComponents(List, Optional, int, Font)] instead
-+    @Deprecated
-     private static List<ClientTooltipComponent> createTooltipComponents(List<Component> texts, Optional<TooltipComponent> optionalImage) {
-         List<ClientTooltipComponent> components = texts.stream()
-             .map(Component::getVisualOrderText)
-@@ -1117,13 +_,14 @@
+@@ -1114,13 +_,14 @@
      }
  
      public void setComponentTooltipForNextFrame(Font font, List<Component> lines, int xo, int yo) {
@@ -102,7 +34,7 @@
              xo,
              yo,
              DefaultTooltipPositioner.INSTANCE,
-@@ -1132,6 +_,32 @@
+@@ -1129,6 +_,32 @@
          );
      }
  
@@ -135,48 +67,18 @@
      public void setTooltipForNextFrame(Font font, List<? extends FormattedCharSequence> lines, int xo, int yo) {
          this.setTooltipForNextFrame(font, lines, xo, yo, null);
      }
-@@ -1168,7 +_,9 @@
+@@ -1165,7 +_,9 @@
      ) {
          if (!lines.isEmpty()) {
              if (this.deferredTooltip == null || replaceExisting) {
--                this.deferredTooltip = () -> this.tooltip(font, lines, xo, yo, positioner, style, extraSpaceAfterFirstLine);
+-                this.deferredTooltip = () -> this.tooltip(font, lines, xo, yo, positioner, style, linesBeforeExtraSpace);
 +                // Neo: forward captured tooltip source stack
 +                ItemStack capturedTooltipStack = this.tooltipStack;
 +                this.deferredTooltip = () -> this.tooltip(font, lines, xo, yo, positioner, style, extraSpaceAfterFirstLine, capturedTooltipStack);
              }
          }
      }
-@@ -1182,6 +_,29 @@
-         @Nullable Identifier style,
-         boolean extraSpaceAfterFirstLine
-     ) {
-+        this.tooltip(font, lines, xo, yo, positioner, style, extraSpaceAfterFirstLine, ItemStack.EMPTY);
-+    }
-+
-+    /// Neo: overload of [#tooltip(Font, List, int, int, ClientTooltipPositioner, Identifier, boolean)] with source stack context
-+    public void tooltip(
-+        Font font,
-+        List<ClientTooltipComponent> lines,
-+        int xo,
-+        int yo,
-+        ClientTooltipPositioner positioner,
-+        @Nullable Identifier style,
-+        boolean extraSpaceAfterFirstLine,
-+        ItemStack tooltipStack
-+    ) {
-+        var preEvent = net.neoforged.neoforge.client.ClientHooks.onRenderTooltipPre(tooltipStack, this, xo, yo, this.guiWidth(), this.guiHeight(), lines, font, positioner);
-+        if (preEvent.isCanceled()) {
-+            return;
-+        }
-+
-+        font = preEvent.getFont();
-+        xo = preEvent.getX();
-+        yo = preEvent.getY();
-+
-         int textWidth = 0;
-         int tempHeight = extraSpaceAfterFirstLine && lines.size() != 1 ? 0 : -2;
- 
-@@ -1200,6 +_,7 @@
+@@ -1199,6 +_,7 @@
          int x = positionedTooltip.x();
          int y = positionedTooltip.y();
          this.pose.pushMatrix();
@@ -184,7 +86,7 @@
          TooltipRenderUtil.extractTooltipBackground(this, x, y, w, h, style);
          int localY = y;
  
-@@ -1262,6 +_,25 @@
+@@ -1261,6 +_,25 @@
                  default:
              }
          }

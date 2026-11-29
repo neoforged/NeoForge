@@ -1,6 +1,6 @@
 --- a/net/minecraft/resources/RegistryOps.java
 +++ b/net/minecraft/resources/RegistryOps.java
-@@ -28,6 +_,12 @@
+@@ -29,6 +_,12 @@
          this.getterProvider = getterProvider;
      }
  

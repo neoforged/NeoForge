@@ -41,7 +41,7 @@
                      )
                  )
              );
-@@ -1250,7 +_,8 @@
+@@ -1254,7 +_,8 @@
          }
  
          this.setClientLoaded(false);
@@ -51,7 +51,7 @@
          newPlayer.setId(oldPlayer.getId());
          this.minecraft.player = newPlayer;
          if (dimensionChanged) {
-@@ -1278,6 +_,7 @@
+@@ -1282,6 +_,7 @@
              newPlayer.getAttributes().assignBaseValues(oldPlayer.getAttributes());
          }
  
@@ -59,7 +59,7 @@
          this.level.addEntity(newPlayer);
          newPlayer.input = new KeyboardInput(this.minecraft.options);
          this.minecraft.gameMode.adjustPlayer(newPlayer);
-@@ -1434,7 +_,8 @@
+@@ -1438,7 +_,8 @@
              ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(blockEntity.problemPath(), LOGGER);
  
              try {
@@ -69,7 +69,7 @@
              } catch (Throwable t$) {
                  try {
                      reporter.close();
-@@ -1583,7 +_,14 @@
+@@ -1587,7 +_,14 @@
              );
      }
  
@@ -84,7 +84,7 @@
          if (this.levelLoadTracker == null) {
              this.levelLoadTracker = new LevelLoadTracker();
          }
-@@ -1593,7 +_,7 @@
+@@ -1597,7 +_,7 @@
              loadingScreen.update(this.levelLoadTracker, reason);
          } else {
              this.minecraft.gui.hud.getChat().preserveCurrentChatScreen();
@@ -93,7 +93,7 @@
          }
      }
  
-@@ -1655,6 +_,8 @@
+@@ -1659,6 +_,8 @@
      public void handleUpdateRecipes(ClientboundUpdateRecipesPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
          this.recipes = new ClientRecipeContainer(packet.itemSets(), packet.stonecutterRecipes());
@@ -102,7 +102,7 @@
      }
  
      @Override
-@@ -1775,8 +_,12 @@
+@@ -1779,8 +_,12 @@
              pendingTags.forEach(Registry.PendingTags::apply);
          }
  
@@ -117,7 +117,7 @@
      }
  
      @Override
-@@ -2599,6 +_,10 @@
+@@ -2603,6 +_,10 @@
      }
  
      public void sendChat(String content) {
@@ -128,7 +128,7 @@
          Instant timeStamp = Instant.now();
          long salt = SigningCryptoUtils.SaltSupplier.getLong();
          LastSeenMessagesTracker.Update lastSeenUpdate = this.lastSeenMessages.generateAndApplyUpdate();
-@@ -2607,6 +_,11 @@
+@@ -2611,6 +_,11 @@
      }
  
      public void sendCommand(String command) {
@@ -140,7 +140,7 @@
          SignableCommand<?> signableCommand = this.commandSuggestions.parse(command, this.suggestionsProvider).signables();
          if (signableCommand.arguments().isEmpty()) {
              this.send(new ServerboundChatCommandPacket(command));
-@@ -2623,6 +_,11 @@
+@@ -2627,6 +_,11 @@
      }
  
      public void sendUnattendedCommand(String command, @Nullable Screen screenAfterCommand) {
@@ -152,7 +152,7 @@
          switch (this.commandSuggestions.verifyCommand(command, this.suggestionsProvider, this.restrictedSuggestionsProvider)) {
              case NO_ISSUES:
                  this.send(new ServerboundChatCommandPacket(command));
-@@ -2709,6 +_,8 @@
+@@ -2713,6 +_,8 @@
          }
  
          this.telemetryManager.tick();
@@ -161,7 +161,7 @@
          if (this.levelLoadTracker != null) {
              this.levelLoadTracker.tickClientLoad();
              if (this.levelLoadTracker.isLevelReady()) {
-@@ -2803,5 +_,15 @@
+@@ -2807,5 +_,15 @@
  
      public ClientClockManager clockManager() {
          return this.clockManager;

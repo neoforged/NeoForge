@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java
 +++ b/net/minecraft/world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java
-@@ -71,7 +_,8 @@
+@@ -71,7 +71,8 @@
          if (this.level().isClientSide() || (owner == null || !owner.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
              HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity, this.getClipType());
              Vec3 newPosition;
@@ -10,7 +10,7 @@
                  newPosition = hitResult.getLocation();
              } else {
                  newPosition = this.position().add(this.getDeltaMovement());
-@@ -85,7 +_,7 @@
+@@ -85,7 +86,7 @@
                  this.igniteForSeconds(1.0F);
              }
  

@@ -109,7 +109,7 @@
 +    }
 +
      @Override
-     public boolean equals(Object o) {
+     public boolean equals(@Nullable Object o) {
          if (this == o) {
 @@ -141,7 +_,12 @@
          return this.location.hashCode();

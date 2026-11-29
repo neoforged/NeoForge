@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/animal/fox/Fox.java
 +++ b/net/minecraft/world/entity/animal/fox/Fox.java
-@@ -328,7 +_,8 @@
+@@ -329,7 +_,8 @@
          return baby;
      }
  
@@ -10,7 +10,7 @@
          return level.getBlockState(pos.below()).is(BlockTags.FOXES_SPAWNABLE_ON) && isBrightEnoughToSpawn(level, pos);
      }
  
-@@ -703,13 +_,19 @@
+@@ -705,13 +_,19 @@
  
      @Override
      protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
@@ -31,7 +31,7 @@
      }
  
      public static boolean isPathClear(Fox fox, LivingEntity target) {
-@@ -865,6 +_,16 @@
+@@ -867,6 +_,16 @@
          @Override
          protected void breed() {
              Fox offspring = (Fox)this.animal.getBreedOffspring(this.level, this.partner);
@@ -48,7 +48,7 @@
              if (offspring != null) {
                  ServerPlayer animalLoveCause = this.animal.getLoveCause();
                  ServerPlayer partnerLoveCause = this.partner.getLoveCause();
-@@ -942,7 +_,7 @@
+@@ -944,7 +_,7 @@
          }
  
          protected void onReachedTarget() {

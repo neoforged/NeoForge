@@ -14,7 +14,7 @@
 @@ -185,11 +_,21 @@
      @Override
      public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool) {
-         level.playSound(null, this, SoundEvents.MOOSHROOM_SHEAR, soundSource, 1.0F, 1.0F);
+         level.playSound(null, this, SoundEvents.MOOSHROOM_SHEAR, soundSource);
 +        if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this, EntityTypes.COW, _ -> {})) {
 +            return;
 +        }

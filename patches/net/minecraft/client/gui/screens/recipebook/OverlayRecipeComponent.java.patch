@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent.java
 +++ b/net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent.java
-@@ -65,8 +_,15 @@
+@@ -66,8 +_,15 @@
      private final SlotSelectTime slotSelectTime;
      private final boolean isFurnaceMenu;
      private final RecipeBookComponent.RecipePlacer recipePlacer;
@@ -16,7 +16,7 @@
          super(0, 0, 0, 0, CommonComponents.EMPTY);
          this.slotSelectTime = slotSelectTime;
          this.isFurnaceMenu = isFurnaceMenu;
-@@ -118,6 +_,11 @@
+@@ -119,6 +_,11 @@
              int overlayButtonX = this.getX() + 4 + 25 * (i % maxRow);
              int overlayButtonY = this.getY() + 4 + 1 + 25 * (i / maxRow);
              ItemStack result = recipe.display().result().resolveForFirstStack(context);

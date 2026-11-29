@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/blockentity/DecoratedPotRenderer.java
 +++ b/net/minecraft/client/renderer/blockentity/DecoratedPotRenderer.java
-@@ -215,6 +_,13 @@
+@@ -218,6 +_,13 @@
          this.bottom.getExtentsForGui(poseStack, output);
      }
  

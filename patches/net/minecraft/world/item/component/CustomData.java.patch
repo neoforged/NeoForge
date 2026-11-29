@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/item/component/CustomData.java
 +++ b/net/minecraft/world/item/component/CustomData.java
-@@ -80,4 +_,9 @@
+@@ -81,4 +_,9 @@
      public String toString() {
          return this.tag.toString();
      }

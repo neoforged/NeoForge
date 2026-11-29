@@ -58,7 +58,7 @@
      }
  
      @Override
-@@ -160,7 +_,14 @@
+@@ -161,7 +_,14 @@
      public void handleConfigurationFinished(ServerboundFinishConfigurationPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
          this.finishCurrentTask(JoinWorldTask.TYPE);
@@ -74,7 +74,7 @@
  
          try {
              PlayerList playerList = this.server.getPlayerList();
-@@ -175,7 +_,8 @@
+@@ -176,7 +_,8 @@
                  return;
              }
  

@@ -16,22 +16,6 @@
      }
  
      private synchronized void loadLibrary() {
-@@ -355,6 +_,15 @@
-             return SoundEngine.PlayResult.NOT_STARTED;
-         }
- 
-+        instance = net.neoforged.neoforge.client.ClientHooks.playSound(this, instance);
-+        if (instance == null) {
-+            return PlayResult.NOT_STARTED;
-+        }
-+        return playWithoutEvent(instance);
-+    }
-+
-+    /// Neo: split off of [#play(SoundInstance)] to avoid issues with lambdas capturing the re-assigned sound instance
-+    private SoundEngine.PlayResult playWithoutEvent(SoundInstance instance) {
-         if (!instance.canPlaySound()) {
-             return SoundEngine.PlayResult.NOT_STARTED;
-         }
 @@ -422,11 +_,14 @@
                      this.soundBuffers.getCompleteBuffer(sound.getPath()).thenAccept(soundBuffer -> handle.execute(channel -> {
                          channel.attachStaticBuffer(soundBuffer);

@@ -33,7 +33,7 @@
 -        } else {
 +        // Neo: move screen teardown after ScreenEvent.Opening dispatch
 +        if (!hadScreenOpen) {
-             this.minecraft.setLastInputType(InputType.NONE);
+             this.minecraft.setLastInputType(InputType.MOUSE);
          }
  
 @@ -287,6 +_,23 @@
