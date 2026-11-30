@@ -131,7 +131,7 @@ public class DynamicFluidContainerModel implements ItemModel {
 
         // If the fluid is lighter than air, rotate 180deg to turn it upside down
         ModelState state = BlockModelRotation.IDENTITY;
-        if (unbakedModel.flipGas && fluid != Fluids.EMPTY && fluid.getFluidType().isLighterThanAir()) {
+        if (unbakedModel.flipGas && fluid != Fluids.EMPTY && fluid.isLighterThanAir()) {
             state = new ComposedModelState(state, new Transformation(null, new Quaternionf(0, 0, 1, 0), null, null));
         }
 
@@ -149,7 +149,7 @@ public class DynamicFluidContainerModel implements ItemModel {
             // Fluid layer
             ModelState transformedState = new ComposedModelState(state, FLUID_TRANSFORM);
             boolean opaque = unbakedModel.forceOpaqueFluid;
-            boolean emissive = unbakedModel.applyFluidLuminosity && fluid.getFluidType().getLightLevel() > 0;
+            boolean emissive = unbakedModel.applyFluidLuminosity && fluid.getLightLevel() > 0;
             ModelBaker.Interner interner = baker.interner();
             ItemRenderTypes renderTypes = computeFluidItemRenderType(fluidSprite, opaque, emissive);
             Direction shadeDir = emissive ? Direction.UP : null;

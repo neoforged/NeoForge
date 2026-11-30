@@ -13,6 +13,7 @@ import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.color.item.ItemTintSource;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;
+import net.minecraft.client.renderer.ScreenEffectRenderer;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
@@ -27,6 +28,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.util.InclusiveRange;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -49,7 +51,7 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterFeatureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterRecipeBookSearchCategoriesEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -271,14 +273,12 @@ public class ClientNeoForgeMod {
 
     @SubscribeEvent
     static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(new IClientFluidTypeExtensions() {
-            private static final Identifier UNDERWATER_LOCATION = Identifier.withDefaultNamespace("textures/misc/underwater.png");
-
+        event.registerFluidType(new IClientFluidExtensions() {
             @Override
             public Identifier getRenderOverlayTexture(Minecraft mc) {
-                return UNDERWATER_LOCATION;
+                return ScreenEffectRenderer.UNDERWATER_LOCATION;
             }
-        }, NeoForgeMod.WATER_TYPE.value());
+        }, Fluids.WATER);
     }
 
     @SubscribeEvent

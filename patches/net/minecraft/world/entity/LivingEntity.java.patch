@@ -59,7 +59,7 @@
          }
      }
  
-+    /// @deprecated Neo: use [#canDrownInFluidType] instead
++    /// @deprecated Neo: use [#canDrownInFluid(Fluid)] instead
 +    @Deprecated
      public boolean canBreatheUnderwater() {
          return this.is(EntityTypeTags.CAN_BREATHE_UNDER_WATER);

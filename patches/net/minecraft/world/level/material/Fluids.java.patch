@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/level/material/Fluids.java
++++ b/net/minecraft/world/level/material/Fluids.java
+@@ -48,7 +_,8 @@
+     static {
+         for (Fluid fluid : BuiltInRegistries.FLUID) {
+             for (FluidState state : fluid.getStateDefinition().getPossibleStates()) {
+-                Fluid.FLUID_STATE_REGISTRY.add(state);
++                // Neo: comment out, it's done in NeoForgeRegistryCallbacks
++                //Fluid.FLUID_STATE_REGISTRY.add(state);
+             }
+         }
+     }

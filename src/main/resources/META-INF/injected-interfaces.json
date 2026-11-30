@@ -276,6 +276,9 @@
   "net/minecraft/world/level/material/Fluid": [
     "net/neoforged/neoforge/common/extensions/IFluidExtension"
   ],
+  "net/minecraft/world/level/material/Fluid$Properties": [
+    "net/neoforged/neoforge/common/extensions/FluidPropertiesExtension"
+  ],
   "net/minecraft/world/level/material/FluidState": [
     "net/neoforged/neoforge/common/extensions/IFluidStateExtension"
   ],

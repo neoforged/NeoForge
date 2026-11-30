@@ -1,31 +1,47 @@
 --- a/net/minecraft/world/level/material/Fluid.java
 +++ b/net/minecraft/world/level/material/Fluid.java
-@@ -44,6 +_,8 @@
+@@ -30,7 +_,7 @@
+ import net.neoforged.neoforge.common.extensions.IFluidExtension;
+ 
+ public abstract class Fluid implements IFluidExtension {
+-    public static final IdMapper<FluidState> FLUID_STATE_REGISTRY = new IdMapper<>();
++    public static final IdMapper<FluidState> FLUID_STATE_REGISTRY = net.neoforged.neoforge.registries.RegistryManager.getFluidStateIdMap();
+     protected final StateDefinition<Fluid, FluidState> stateDefinition;
+     private final ResourceKey<Item> bucketItem;
+     private final Optional<SoundEvent> pickupSound;
+@@ -45,6 +_,9 @@
      private final float fallDistanceMultiplier;
      private final OptionalDouble dripstoneTransferProbability;
      private final boolean pathfindable;
 +    /// Neo: holds the default resource of this fluid
 +    private net.neoforged.neoforge.transfer.fluid.@Nullable FluidResource defaultResource;
++    private final net.neoforged.neoforge.fluids.ExtendedFluidProperties extendedProperties;
  
      protected Fluid(Fluid.Properties properties) {
          StateDefinition.Builder<Fluid, FluidState> builder = new StateDefinition.Builder<>(this);
-@@ -100,6 +_,10 @@
+@@ -62,6 +_,7 @@
+         this.fallDistanceMultiplier = properties.fallDistanceMultiplier;
+         this.dripstoneTransferProbability = properties.dripstoneTransferProbability;
+         this.pathfindable = properties.pathfindable;
++        this.extendedProperties = properties.extendedProperties.build(this);
+     }
+ 
+     protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
+@@ -101,6 +_,10 @@
      }
  
      protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
 +        // Neo: apply extinguish effect if the entity can be extinguished by this fluid
-+        if (entity.canFluidExtinguish(this.getFluidType())) {
++        if (entity.canFluidExtinguish(this)) {
 +            effectApplier.apply(net.minecraft.world.entity.InsideBlockEffectType.EXTINGUISH);
 +        }
      }
  
      protected @Nullable ParticleOptions getDripParticle() {
-@@ -178,6 +_,21 @@
- 
-     public boolean isPathfindable() {
+@@ -181,6 +_,27 @@
          return this.pathfindable;
-+    }
-+
+     }
+ 
 +    /// Neo: do not use, use [net.neoforged.neoforge.transfer.fluid.FluidResource#of] instead.
 +    @org.jetbrains.annotations.ApiStatus.Internal
 +    public net.neoforged.neoforge.transfer.fluid.FluidResource computeDefaultResource(java.util.function.Function<Fluid, net.neoforged.neoforge.transfer.fluid.FluidResource> resourceConstructor) {
@@ -35,10 +51,48 @@
 +        return this.defaultResource;
 +    }
 +
++    @Override
++    @org.jetbrains.annotations.ApiStatus.Internal
++    public final net.neoforged.neoforge.fluids.ExtendedFluidProperties getExtendedProperties() {
++        return this.extendedProperties;
++    }
++
 +    /// Neo: Patch in a toString similar to [Item#toString()] so that FluidStack#toString is more readable
 +    @Override
 +    public String toString() {
 +        return BuiltInRegistries.FLUID.wrapAsHolder(this).getRegisteredName();
-     }
++    }
++
+     public static class Properties implements FluidPropertiesExtension {
+         private ResourceKey<Item> bucketItem = BlockItemIds.AIR.item();
+         private Optional<SoundEvent> pickupSound = Optional.empty();
+@@ -193,6 +_,7 @@
+         private float fallDistanceMultiplier;
+         private boolean pathfindable;
+         private OptionalDouble dripstoneTransferProbability = OptionalDouble.empty();
++        private final net.neoforged.neoforge.fluids.ExtendedFluidProperties.Builder extendedProperties = new net.neoforged.neoforge.fluids.ExtendedFluidProperties.Builder();
  
-     public static class Properties {
+         protected Properties() {
+         }
+@@ -246,6 +_,8 @@
+             return this;
+         }
+ 
++        /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.FluidPropertiesExtension#dripstoneTransfer(double, ParticleOptions, net.minecraft.world.level.block.Block, SoundEvent)] instead
++        @Deprecated
+         public Fluid.Properties dripstoneTransferProbability(double dripstoneTransferProbability) {
+             this.dripstoneTransferProbability = OptionalDouble.of(dripstoneTransferProbability);
+             return this;
+@@ -254,6 +_,12 @@
+         public Fluid.Properties pathfindable() {
+             this.pathfindable = true;
+             return this;
++        }
++
++        @Override
++        @org.jetbrains.annotations.ApiStatus.Internal
++        public net.neoforged.neoforge.fluids.ExtendedFluidProperties.Builder getExtendedProperties() {
++            return this.extendedProperties;
+         }
+     }
+ }

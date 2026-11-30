@@ -4,8 +4,8 @@
  
      @Override
      protected void receiveStalactiteDrip(BlockState state, Level level, BlockPos pos, Fluid fluid) {
-+        // Neo: let the fluid type control stalactite drips
-+        if (fluid.getFluidType().handleCauldronDrip(fluid, level, pos)) {
++        // Neo: let the fluid control stalactite drips
++        if (fluid.handleCauldronDrip(fluid, level, pos)) {
 +            return;
 +        }
          if (fluid == Fluids.WATER) {

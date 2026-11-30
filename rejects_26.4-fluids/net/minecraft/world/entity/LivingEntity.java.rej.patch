@@ -19,15 +19,6 @@
      }
  
      protected float getWaterSlowDown() {
-@@ -2442,7 +_,7 @@
-     }
- 
-     protected boolean shouldTravelInFluid(FluidState fluidState) {
--        return this.isInLiquid() && this.isAffectedByFluids() && !this.canStandOnFluid(fluidState);
-+        return (this.isInLiquid() || this.isInFluidType(fluidState)) && this.isAffectedByFluids() && !this.canStandOnFluid(fluidState);
-     }
- 
-     protected void travelFlying(Vec3 input, float speed) {
 @@ -2460,7 +_,8 @@
          BlockPos posBelow = this.getBlockPosBelowThatAffectsMyMovement();
          float blockFriction = this.onGround()
@@ -50,34 +41,3 @@
              this.travelInLava(input, baseGravity, isFalling, oldY);
          }
  
-@@ -3066,6 +3225,10 @@
-         profiler.push("jump");
-         if (this.jumping && this.isAffectedByFluids()) {
-             double fluidHeight;
-+            net.neoforged.neoforge.fluids.FluidType fluidType = this.getFluidInteraction().getMaxHeightFluidType();
-+            if (!fluidType.isAir()) {
-+                fluidHeight = this.getFluidTypeHeight(fluidType);
-+            } else
-             if (this.isInLava()) {
-                 fluidHeight = this.getFluidHeight(FluidTags.LAVA);
-             } else {
-@@ -3076,15 +3239,17 @@
-             double fluidJumpThreshold = this.getFluidJumpThreshold();
-             if (!inWaterAndHasFluidHeight || this.onGround() && !(fluidHeight > fluidJumpThreshold)) {
-                 if (!this.isInLava() || this.onGround() && this.isInShallowFluid(FluidTags.LAVA)) {
-+                    if (fluidType.isAir() || this.onGround() && !(fluidHeight > fluidJumpThreshold)) {
-                     if ((this.onGround() || inWaterAndHasFluidHeight && fluidHeight <= fluidJumpThreshold) && this.noJumpDelay == 0) {
-                         this.jumpFromGround();
-                         this.noJumpDelay = 10;
-                     }
-+                    } else this.jumpInFluid(fluidType);
-                 } else {
--                    this.jumpInLiquid(FluidTags.LAVA);
-+                    this.jumpInFluid(net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value());
-                 }
-             } else {
--                this.jumpInLiquid(FluidTags.WATER);
-+                this.jumpInFluid(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
-             }
-         } else {
-             this.noJumpDelay = 0;

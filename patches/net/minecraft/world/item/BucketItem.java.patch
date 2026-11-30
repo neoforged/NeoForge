@@ -46,9 +46,9 @@
 +            var containedFluidStack = containerItem != null ? net.neoforged.neoforge.transfer.fluid.FluidUtil.getFirstStackContained(containerItem) : net.neoforged.neoforge.fluids.FluidStack.EMPTY;
              boolean canPlaceFluidInsideBlock = blockState.isAir() || placeLiquid && (!shiftKeyDown || hitResult == null);
              if (canPlaceFluidInsideBlock) {
-+                // Neo: let the fluid type decide whether it is vaporized on placement
-+                if (!containedFluidStack.isEmpty() && this.content.getFluidType().isVaporizedOnPlacement(level, pos, containedFluidStack)) {
-+                    this.content.getFluidType().onVaporize(user, level, pos, containedFluidStack);
++                // Neo: let the fluid decide whether it is vaporized on placement
++                if (!containedFluidStack.isEmpty() && this.content.isVaporizedOnPlacement(level, pos, containedFluidStack)) {
++                    this.content.onVaporize(user, level, pos, containedFluidStack);
 +                    return true;
 +                }
                  if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && this.content == Fluids.WATER) {
@@ -81,8 +81,8 @@
  
      protected void playEmptySound(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos) {
 -        SoundEvent soundEvent = this.content == Fluids.LAVA ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
-+        // Neo: let the fluid type control its bucket emptying sound
-+        SoundEvent soundEvent = this.content.getFluidType().getSound(user, level, pos, net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY);
++        // Neo: let the fluid control its bucket emptying sound
++        SoundEvent soundEvent = this.content.getSound(user, level, pos, net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY);
 +        if (soundEvent == null) {
 +            soundEvent = this.content == Fluids.LAVA ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
 +        }

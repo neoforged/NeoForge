@@ -23,7 +23,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidStackTemplate;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.resource.DataComponentHolderResource;
 import org.jspecify.annotations.Nullable;
@@ -43,7 +42,7 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
      * Same format as {@link FluidStack#fixedAmountCodec}.
      * Does <b>not</b> accept empty resources.
      */
-    public static final Codec<FluidResource> CODEC = FluidStack.fixedAmountCodec(FluidType.BUCKET_VOLUME).xmap(FluidResource::of, resource -> resource.toStack(FluidType.BUCKET_VOLUME));
+    public static final Codec<FluidResource> CODEC = FluidStack.fixedAmountCodec(FluidInstance.BUCKET_VOLUME).xmap(FluidResource::of, resource -> resource.toStack(FluidInstance.BUCKET_VOLUME));
 
     /**
      * Codec for a fluid resource. Same format as {@link #CODEC}, and also accepts empty resources.
@@ -70,7 +69,7 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
         if (stack.isEmpty() || stack.isComponentsPatchEmpty()) {
             return of(stack.getFluid());
         }
-        return new FluidResource(stack.copyWithAmount(FluidType.BUCKET_VOLUME));
+        return new FluidResource(stack.copyWithAmount(FluidInstance.BUCKET_VOLUME));
     }
 
     /// Creates a FluidResource using the default or copy of the passed in fluid stack. Note the amount is lost.
@@ -87,7 +86,7 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
         }
 
         var stack = template.create();
-        stack.setAmount(FluidType.BUCKET_VOLUME);
+        stack.setAmount(FluidInstance.BUCKET_VOLUME);
         return new FluidResource(stack);
     }
 
@@ -99,7 +98,7 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
      */
     public static FluidResource of(Fluid fluid) {
         if (fluid == Fluids.EMPTY) return EMPTY;
-        return fluid.computeDefaultResource(f -> new FluidResource(new FluidStack(f, FluidType.BUCKET_VOLUME)));
+        return fluid.computeDefaultResource(f -> new FluidResource(new FluidStack(f, FluidInstance.BUCKET_VOLUME)));
     }
 
     /**
@@ -138,7 +137,7 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
         if (holder.value() == Fluids.EMPTY || patch.isEmpty()) {
             return of(holder.value());
         }
-        return new FluidResource(new FluidStack(holder, FluidType.BUCKET_VOLUME, patch));
+        return new FluidResource(new FluidStack(holder, FluidInstance.BUCKET_VOLUME, patch));
     }
 
     /**
@@ -169,13 +168,6 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
     @Override
     public Holder<Fluid> typeHolder() {
         return innerStack.typeHolder();
-    }
-
-    /**
-     * @return the fluid type of this resource
-     */
-    public FluidType getFluidType() {
-        return innerStack.getFluidType();
     }
 
     /**
@@ -258,14 +250,6 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
     }
 
     /**
-     * @param fluidType Fluid type to check
-     * @return {@code true} if the inner stack's fluid type is the same as the specified fluid type.
-     */
-    public boolean is(FluidType fluidType) {
-        return innerStack.is(fluidType);
-    }
-
-    /**
      * {@return true if this resource matches the fluid and components of the passed stack}
      *
      * @param stack the fluid stack to check
@@ -313,7 +297,7 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
 
     @Override
     public String toString() {
-        //Fluid type string with patch count
-        return getFluidType() + " [" + getComponentsPatch().size() + "]";
+        // Fluid string with patch count
+        return getFluid() + " [" + getComponentsPatch().size() + "]";
     }
 }
