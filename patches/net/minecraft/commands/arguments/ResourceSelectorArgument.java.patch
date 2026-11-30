@@ -1,0 +1,29 @@
+--- a/net/minecraft/commands/arguments/ResourceSelectorArgument.java
++++ b/net/minecraft/commands/arguments/ResourceSelectorArgument.java
+@@ -38,7 +_,8 @@
+     }
+ 
+     public Collection<Holder.Reference<T>> parse(StringReader reader) throws CommandSyntaxException {
+-        String pattern = ensureNamespaced(readPattern(reader));
++        // Neo: special case '*' to capture all entries
++        String pattern = extractPattern(reader);
+         List<Holder.Reference<T>> results = this.registryLookup.listElements().filter(element -> matches(pattern, element.key().identifier())).toList();
+         if (results.isEmpty()) {
+             throw ERROR_NO_MATCHES.createWithContext(reader, pattern, this.registryKey.identifier());
+@@ -48,8 +_,15 @@
+     }
+ 
+     public static <T> Collection<Holder.Reference<T>> parse(StringReader reader, HolderLookup<T> registry) {
+-        String pattern = ensureNamespaced(readPattern(reader));
++        // Neo: special case '*' to capture all entries
++        String pattern = extractPattern(reader);
+         return registry.listElements().filter(element -> matches(pattern, element.key().identifier())).toList();
++    }
++
++    /// Neo: {@return the extracted pattern, special casing '*' to capture all instead of only vanilla entries}
++    private static String extractPattern(StringReader reader) {
++        String pattern = readPattern(reader);
++        return pattern.equals("*") ? pattern : ensureNamespaced(pattern);
+     }
+ 
+     private static String readPattern(StringReader reader) {
