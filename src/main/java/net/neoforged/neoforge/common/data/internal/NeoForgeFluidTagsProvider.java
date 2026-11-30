@@ -22,7 +22,7 @@ public final class NeoForgeFluidTagsProvider extends FluidTagsProvider {
     public void addTags(HolderLookup.Provider lookupProvider) {
         tag(Fluids.WATER).add(FluidIds.WATER);
         tag(Fluids.LAVA).add(FluidIds.LAVA);
-        tag(Fluids.MILK).addOptional(NeoForgeMod.MILK.key()).addOptional(NeoForgeMod.FLOWING_MILK.key());
+        tag(Fluids.MILK).addOptional(NeoForgeMod.MILK.key());
         tag(Fluids.GASEOUS);
         tag(Fluids.HONEY);
         tag(Fluids.EXPERIENCE);

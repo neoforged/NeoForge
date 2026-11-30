@@ -21,15 +21,13 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.attachment.AttachmentInternals;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import net.neoforged.neoforge.entity.PartEntity;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.InFluidPredicate;
 import net.neoforged.neoforge.network.payload.AdvancedAddEntityPayload;
 import org.jspecify.annotations.Nullable;
 
@@ -73,13 +71,13 @@ public interface IEntityExtension {
     /**
      * Returns whether the entity can ride in this vehicle under the fluid.
      *
-     * @param type  the type of the fluid
+     * @param fluid  the type of the fluid
      * @param rider the entity riding the vehicle
      * @return {@code true} if the vehicle can be ridden in under this fluid,
      *         {@code false} otherwise
      */
-    default boolean canBeRiddenUnderFluidType(FluidType type, Entity rider) {
-        return type.canRideVehicleUnder(self(), rider);
+    default boolean canBeRiddenUnderFluid(Fluid fluid, Entity rider) {
+        return fluid.canRideVehicleUnder(self(), rider);
     }
 
     /**
@@ -156,6 +154,7 @@ public interface IEntityExtension {
         return null;
     }
 
+    /*
     /// Returns the height of the fluid type in relation to the bounding box of
     /// the entity. If the entity is not in the fluid type, then `0`
     /// is returned.
@@ -228,47 +227,48 @@ public interface IEntityExtension {
         return self().getFluidInteraction().isEyeInFluidMatching(self(), (entity, type, _) -> {
             return entity.canSwimInFluidType(type) && entity.canSwimInFluidType(entity.level().getFluidState(entity.blockPosition()).getFluidType());
         });
-    }
+    }*/
 
     /**
      * Returns how much the velocity of the fluid should be scaled by
      * when applied to an entity.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return a scalar to multiply to the fluid velocity
      */
-    default double getFluidMotionScale(FluidType type) {
-        return type.motionScale(self());
+    default double getFluidMotionScale(Fluid fluid) {
+        return fluid.getFlowScale(self());
     }
 
     /**
      * Returns whether the fluid can push an entity.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return {@code true} if the entity can be pushed by the fluid, {@code false} otherwise
      */
-    default boolean isPushedByFluid(FluidType type) {
-        return self().isPushedByFluid() && type.canPushEntity(self());
+    @SuppressWarnings("deprecation")
+    default boolean isPushedByFluid(Fluid fluid) {
+        return self().isPushedByFluid() && fluid.canPushEntity(self());
     }
 
     /**
      * Returns whether the entity can swim in the fluid.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return {@code true} if the entity can swim in the fluid, {@code false} otherwise
      */
-    default boolean canSwimInFluidType(FluidType type) {
-        return type.canSwim(self());
+    default boolean canSwimInFluidType(Fluid fluid) {
+        return fluid.canSwim(self());
     }
 
     /**
      * Returns whether the entity can be extinguished by this fluid.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return {@code true} if the entity can be extinguished, {@code false} otherwise
      */
-    default boolean canFluidExtinguish(FluidType type) {
-        return type.canExtinguish(self());
+    default boolean canFluidExtinguish(Fluid fluid) {
+        return fluid.canExtinguish(self());
     }
 
     /**
@@ -278,11 +278,11 @@ public interface IEntityExtension {
      * <p>Implementation: If the entity is in many fluids, the smallest modifier
      * is applied.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return a scalar to multiply to the fall damage
      */
-    default float getFluidFallDistanceModifier(FluidType type) {
-        return type.getFallDistanceModifier(self());
+    default float getFluidFallDistanceModifier(Fluid fluid) {
+        return fluid.getFallDistanceMultiplier(self());
     }
 
     /**
@@ -290,12 +290,12 @@ public interface IEntityExtension {
      *
      * <p>Hydration is an arbitrary word which depends on the entity.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return {@code true} if the entity can be hydrated, {@code false}
      *         otherwise
      */
-    default boolean canHydrateInFluidType(FluidType type) {
-        return type.canHydrate(self());
+    default boolean canHydrateInFluidType(Fluid fluid) {
+        return fluid.canHydrate(self());
     }
 
     /**
@@ -303,13 +303,13 @@ public interface IEntityExtension {
      * entity in the fluid. If no sound is present, then the sound will be
      * {@code null}.
      *
-     * @param type   the type of the fluid
+     * @param fluid   the type of the fluid
      * @param action the action being performed
      * @return the sound to play when performing the action
      */
     @Nullable
-    default SoundEvent getSoundFromFluidType(FluidType type, SoundAction action) {
-        return type.getSound(self(), action);
+    default SoundEvent getSoundFromFluid(Fluid fluid, SoundAction action) {
+        return fluid.getSound(self(), action);
     }
 
     /**

@@ -70,7 +70,6 @@ public class NeoForgeRegistriesSetup {
         event.register(NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS);
         event.register(NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS);
         event.register(NeoForgeRegistries.STRUCTURE_MODIFIER_SERIALIZERS);
-        event.register(NeoForgeRegistries.FLUID_TYPES);
         event.register(NeoForgeRegistries.HOLDER_SET_TYPES);
         event.register(NeoForgeRegistries.INGREDIENT_TYPES);
         event.register(NeoForgeRegistries.FLUID_INGREDIENT_TYPES);
@@ -88,6 +87,7 @@ public class NeoForgeRegistriesSetup {
         BuiltInRegistries.ITEM.addCallback(NeoForgeRegistryCallbacks.ItemCallbacks.INSTANCE);
         BuiltInRegistries.ATTRIBUTE.addCallback(NeoForgeRegistryCallbacks.AttributeCallbacks.INSTANCE);
         BuiltInRegistries.POINT_OF_INTEREST_TYPE.addCallback(NeoForgeRegistryCallbacks.PoiTypeCallbacks.INSTANCE);
+        BuiltInRegistries.FLUID.addCallback(NeoForgeRegistryCallbacks.FluidCallbacks.INSTANCE);
         NeoForgeRegistries.ATTACHMENT_TYPES.addCallback(AttachmentSync.ATTACHMENT_TYPE_ADD_CALLBACK);
     }
 }
