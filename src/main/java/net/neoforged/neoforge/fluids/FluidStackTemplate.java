@@ -31,7 +31,7 @@ public record FluidStackTemplate(Holder<Fluid> fluid, int amount, DataComponentP
             ExtraCodecs.POSITIVE_INT.fieldOf(FIELD_AMOUNT).forGetter(FluidStackTemplate::amount),
             DataComponentPatch.CODEC.optionalFieldOf(FIELD_COMPONENTS, DataComponentPatch.EMPTY).forGetter(FluidStackTemplate::components)).apply(i, FluidStackTemplate::new));
 
-    public static final Codec<FluidStackTemplate> CODEC = Codec.withAlternative(MAP_CODEC.codec(), FLUID_HOLDER_CODEC, fluid -> new FluidStackTemplate(fluid.value(), FluidType.BUCKET_VOLUME));
+    public static final Codec<FluidStackTemplate> CODEC = Codec.withAlternative(MAP_CODEC.codec(), FLUID_HOLDER_CODEC, fluid -> new FluidStackTemplate(fluid.value(), FluidInstance.BUCKET_VOLUME));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FluidStackTemplate> STREAM_CODEC = StreamCodec.composite(
             FLUID_HOLDER_STREAM_CODEC, FluidStackTemplate::fluid,

@@ -1,0 +1,27 @@
+--- a/net/minecraft/world/entity/EntityFluidInteraction.java
++++ b/net/minecraft/world/entity/EntityFluidInteraction.java
+@@ -26,6 +_,11 @@
+     private final List<EntityFluidInteraction.Tracker> fluidTrackers = new ArrayList<>();
+ 
+     public boolean update(Entity entity, boolean ignoreCurrent) {
++        return this.update(entity, _ -> !ignoreCurrent);
++    }
++
++    /// Neo: overload of [#update(Entity, boolean)] supporting per-fluid sensitivity for fluid pushing
++    public boolean update(Entity entity, java.util.function.Predicate<Fluid> fluidPushPredicate) {
+         this.fluidTrackers.removeIf(EntityFluidInteraction.Tracker::reset);
+         AABB box = entity.getFluidInteractionBox();
+         if (box == null) {
+@@ -65,8 +_,11 @@
+                             if (fluidType != lastFluidType) {
+                                 lastFluidType = fluidType;
+                                 tracker = this.getOrCreateTrackerFor(fluidType);
+-                                if (!ignoreCurrent) {
++                                // Neo: check fluid-specific sensitivity to fluid pushing
++                                if (fluidPushPredicate.test(lastFluidType.value())) {
+                                     current = tracker.getOrCreateCurrentAccumulator();
++                                } else {
++                                    current = null;
+                                 }
+                             }
+ 

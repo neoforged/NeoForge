@@ -9,7 +9,7 @@ import java.util.Objects;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForgeMod;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ItemAccessResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -37,24 +37,24 @@ public final class BucketResourceHandler extends ItemAccessResourceHandler<Fluid
     @Override
     protected int getAmountFrom(ItemResource accessResource, int index) {
         var resource = getResourceFrom(accessResource, index);
-        return resource.isEmpty() ? 0 : FluidType.BUCKET_VOLUME;
+        return resource.isEmpty() ? 0 : FluidInstance.BUCKET_VOLUME;
     }
 
     @Override
     protected ItemResource update(ItemResource accessResource, int index, FluidResource newResource, int newAmount) {
         if (newAmount == 0) {
             return ItemResource.of(Items.BUCKET);
-        } else if (newAmount != FluidType.BUCKET_VOLUME) {
+        } else if (newAmount != FluidInstance.BUCKET_VOLUME) {
             return ItemResource.EMPTY;
         } else {
             var newStack = newResource.toStack(newAmount);
-            return ItemResource.of(newStack.getFluidType().getBucket(newStack));
+            return ItemResource.of(newStack.getFluid().getBucket(newStack));
         }
     }
 
     @Override
     protected int getCapacity(int index, FluidResource resource) {
         Objects.checkIndex(index, size());
-        return FluidType.BUCKET_VOLUME;
+        return FluidInstance.BUCKET_VOLUME;
     }
 }
