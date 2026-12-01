@@ -94,7 +94,7 @@ public final class FluidInteractionRegistry {
          * Constructor which checks the surroundings fluids for a specific type
          * and then transforms the source state into a block.
          *
-         * @param fluid  the type of the fluid that must be surrounding the source
+         * @param fluid the type of the fluid that must be surrounding the source
          * @param state the state of the block replacing the source
          */
         public InteractionInformation(Fluid fluid, BlockState state) {
@@ -115,7 +115,7 @@ public final class FluidInteractionRegistry {
          * Constructor which checks the surroundings fluids for a specific type
          * and then transforms the source state into a block.
          *
-         * @param fluid     the type of the fluid that must be surrounding the source
+         * @param fluid    the type of the fluid that must be surrounding the source
          * @param getState a function to transform the source fluid into a block state
          */
         public InteractionInformation(Fluid fluid, Function<FluidState, BlockState> getState) {

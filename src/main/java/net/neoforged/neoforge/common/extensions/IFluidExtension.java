@@ -368,9 +368,9 @@ public interface IFluidExtension {
     ///
     /// If this returns `true`, this method will also do 3 things:
     ///
-    ///   - Set the cauldron below to the proper filled state as defined by the FluidType's [DripstoneDripInfo]
-    ///   - Send the BLOCK\_CHANGE [GameEvent]
-    ///   - Play a sound as defined by the FluidType's [DripstoneDripInfo]
+    /// - Set the cauldron below to the proper filled state as defined by the FluidType's [DripstoneDripInfo]
+    /// - Send the BLOCK\_CHANGE [GameEvent]
+    /// - Play a sound as defined by the FluidType's [DripstoneDripInfo]
     ///
     /// @param fluid       the fluid that is dripping from a stalactite
     /// @param level       the level the fluid is being placed in
@@ -397,7 +397,7 @@ public interface IFluidExtension {
     /// @param level       the level which contains this fluid
     /// @param pos         the position of the fluid
     /// @param mob         the mob currently pathfinding, may be `null`
-    /// @param canFluidLog`true` if the path is being applied for fluids that can log blocks,
+    /// @param canFluidLog `true` if the path is being applied for fluids that can log blocks,
     ///                    should be checked against if the fluid can log a block
     /// @return the path type of this fluid
     @Nullable
@@ -449,9 +449,9 @@ public interface IFluidExtension {
     ///
     /// Hydration is an arbitrary word which depends on the block.
     ///
-    ///   - A farmland has moisture
-    ///   - A sponge can soak up the liquid
-    ///   - A coral can live
+    /// - A farmland has moisture
+    /// - A sponge can soak up the liquid
+    /// - A coral can live
     ///
     /// @param state     the state of the fluid
     /// @param getter    the getter which can get the fluid
