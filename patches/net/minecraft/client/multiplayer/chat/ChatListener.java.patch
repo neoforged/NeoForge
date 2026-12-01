@@ -11,7 +11,7 @@
                  this.minecraft.gui.hud.getChat().addPlayerMessage(decoratedMessage, null, GuiMessageTag.system());
                  this.narrateChatMessage(boundChatType, message);
                  this.logSystemMessage(decoratedMessage, received);
-@@ -168,12 +_,20 @@
+@@ -169,12 +_,20 @@
                  MessageSignature signature = message.signature();
                  FilterMask filterMask = message.filterMask();
                  if (filterMask.isEmpty()) {
@@ -20,7 +20,7 @@
 +                        return false;
 +                    }
                      this.minecraft.gui.hud.getChat().addPlayerMessage(decoratedMessage, signature, tag);
-                     this.narrateChatMessage(boundChatType, message.decoratedContent());
+                     this.narrateChatMessage(boundChatType, displayedContent);
                  } else {
                      Component filteredContent = filterMask.applyWithFormatting(message.signedContent());
                      if (filteredContent != null) {
@@ -33,7 +33,7 @@
                          this.narrateChatMessage(boundChatType, filteredContent);
                      }
                  }
-@@ -210,6 +_,10 @@
+@@ -211,6 +_,10 @@
      public void handleSystemMessage(Component message, boolean remote) {
          UUID guessedUUID = this.guessChatUUID(message);
          if (!this.minecraft.options.hideMatchedNames().get() || !this.minecraft.isBlocked(guessedUUID)) {
@@ -44,7 +44,7 @@
              if (guessedUUID == Util.NIL_UUID || !this.minecraft.isFriendOnlyRestricted(guessedUUID)) {
                  LocalPlayer receiver = this.minecraft.player;
                  if (receiver != null && receiver.chatAbilities().canReceiveSystemMessages()) {
-@@ -227,6 +_,10 @@
+@@ -228,6 +_,10 @@
      }
  
      public void handleOverlay(Component message) {

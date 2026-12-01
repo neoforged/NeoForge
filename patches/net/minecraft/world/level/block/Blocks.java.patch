@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/Blocks.java
 +++ b/net/minecraft/world/level/block/Blocks.java
-@@ -850,7 +_,8 @@
+@@ -854,7 +_,8 @@
              .pushReaction(PushReaction.POPPED)
      );
      public static final Block POWERED_RAIL = register(
@@ -10,7 +10,7 @@
      );
      public static final Block DETECTOR_RAIL = register(
          BlockItemIds.DETECTOR_RAIL, DetectorRailBlock::new, BlockBehaviour.Properties.of().noCollision().strength(0.7F).sound(BlockSoundSets.METAL)
-@@ -5886,7 +_,8 @@
+@@ -5897,7 +_,8 @@
          SolidDebugger.runAndDump(() -> {
              for (Block block : BuiltInRegistries.BLOCK) {
                  for (BlockState state : block.getStateDefinition().getPossibleStates()) {
