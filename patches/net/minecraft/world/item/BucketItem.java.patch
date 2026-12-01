@@ -84,7 +84,7 @@
 +        // Neo: let the fluid control its bucket emptying sound
 +        SoundEvent soundEvent = this.content.getSound(user, level, pos, net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY);
 +        if (soundEvent == null) {
-+            soundEvent = this.content == Fluids.LAVA ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
++            soundEvent = SoundEvents.BUCKET_EMPTY;
 +        }
          level.playSound(user, pos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
          level.gameEvent(user, GameEvent.FLUID_PLACE, pos);

@@ -78,7 +78,7 @@
              return this;
          }
  
-+        /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.FluidPropertiesExtension#dripstoneTransfer(double, ParticleOptions, net.minecraft.world.level.block.Block, SoundEvent)] instead
++        /// @deprecated Neo: use [#dripstoneTransfer(double, ParticleOptions, net.minecraft.world.level.block.Block, SoundEvent)] instead
 +        @Deprecated
          public Fluid.Properties dripstoneTransferProbability(double dripstoneTransferProbability) {
              this.dripstoneTransferProbability = OptionalDouble.of(dripstoneTransferProbability);
