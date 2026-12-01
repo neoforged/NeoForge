@@ -1,13 +1,19 @@
 package net.neoforged.neoforge.common.extensions;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CauldronBlock;
+import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.neoforged.neoforge.common.SoundAction;
+import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.ExtendedFluidProperties;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
@@ -162,9 +168,64 @@ public interface FluidPropertiesExtension {
     /// @param action the action being performed
     /// @param sound  the sound to play when performing the action
     /// @return the property holder instance
+    default Fluid.Properties sound(SoundAction action, Holder<SoundEvent> sound) {
+        return sound(action, sound.value());
+    }
+
+    /// Sets a sound to play when a certain action is performed.
+    ///
+    /// @param action the action being performed
+    /// @param sound  the sound to play when performing the action
+    /// @return the property holder instance
     default Fluid.Properties sound(SoundAction action, SoundEvent sound) {
         getExtendedProperties().sound(action, sound);
         return self();
+    }
+
+    @ApiStatus.Internal
+    default Fluid.Properties applyExtendedEmptyProperties() {
+        return descriptionId("block.minecraft.air")
+                .canPushEntity(false)
+                .canDrown(false)
+                .pathType(null)
+                .adjacentPathType(null)
+                .density(0)
+                .temperature(0)
+                .viscosity(0);
+    }
+
+    @ApiStatus.Internal
+    default Fluid.Properties applyExtendedWaterProperties() {
+        return descriptionId("block.minecraft.water")
+                .canExtinguish(true)
+                .supportsBoating(true)
+                .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
+                .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)
+                .canHydrate(true)
+                .dripstoneTransfer(
+                        PointedDripstoneBlock.MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK,
+                        ParticleTypes.DRIPPING_DRIPSTONE_WATER,
+                        Blocks.WATER_CAULDRON,
+                        SoundEvents.POINTED_DRIPSTONE_DRIP_WATER_INTO_CAULDRON);
+    }
+
+    @ApiStatus.Internal
+    default Fluid.Properties applyExtendedLavaProperties() {
+        return descriptionId("block.minecraft.lava")
+                .canDrown(false)
+                .pathType(PathType.LAVA)
+                .adjacentPathType(null)
+                .itemMovementMultiplier(.95)
+                .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA)
+                .lightLevel(15)
+                .density(3000)
+                .viscosity(6000)
+                .temperature(1300)
+                .dripstoneTransfer(
+                        PointedDripstoneBlock.MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK / 3F,
+                        ParticleTypes.DRIPPING_DRIPSTONE_LAVA,
+                        Blocks.LAVA_CAULDRON,
+                        SoundEvents.POINTED_DRIPSTONE_DRIP_LAVA_INTO_CAULDRON);
     }
 
     @ApiStatus.Internal
