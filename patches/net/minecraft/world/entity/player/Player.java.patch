@@ -190,10 +190,10 @@
 +                    net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem(this, itemStackClone, hand);
 +                }
 +
-                 return interact instanceof InteractionResult.Success success
-                     ? itemStack.transformAfterSuccessfulInteraction(success, this, itemStackClone)
-                     : interact;
-@@ -853,6 +_,7 @@
+                 return interact;
+             } else {
+                 if (!itemStack.isEmpty() && entity instanceof LivingEntity livingEntity) {
+@@ -851,6 +_,7 @@
                      if (interactionResult.consumesAction()) {
                          this.level().gameEvent(GameEvent.ENTITY_INTERACT, entity.position(), GameEvent.Context.of(this));
                          if (itemStack.isEmpty() && !this.hasInfiniteMaterials()) {
@@ -201,7 +201,7 @@
                              this.setItemInHand(hand, ItemStack.EMPTY);
                          }
  
-@@ -954,6 +_,9 @@
+@@ -952,6 +_,9 @@
      }
  
      public void attack(Entity entity) {
@@ -211,7 +211,7 @@
          if (!this.cannotAttack(entity)) {
              float baseDamage = this.isAutoSpinAttack() ? this.autoSpinAttackDmg : (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE);
              ItemStack attackingItemStack = this.getWeaponItem();
-@@ -961,7 +_,6 @@
+@@ -959,7 +_,6 @@
              float attackStrengthScale = this.getAttackStrengthScale(0.5F);
              float magicBoost = attackStrengthScale * (this.getEnchantedDamage(entity, baseDamage, damageSource) - baseDamage);
              baseDamage *= this.baseDamageScaleFactor();
@@ -219,7 +219,7 @@
              if (!this.deflectProjectile(entity)) {
                  if (baseDamage > 0.0F || magicBoost > 0.0F) {
                      boolean fullStrengthAttack = attackStrengthScale > 0.9F;
-@@ -975,12 +_,22 @@
+@@ -973,12 +_,22 @@
  
                      baseDamage += attackingItemStack.getItem().getAttackDamageBonus(entity, baseDamage, damageSource);
                      boolean criticalAttack = fullStrengthAttack && this.canCriticalAttack(entity);
@@ -244,7 +244,7 @@
                      float oldLivingEntityHealth = 0.0F;
                      if (entity instanceof LivingEntity livingTarget) {
                          oldLivingEntityHealth = livingTarget.getHealth();
-@@ -993,7 +_,8 @@
+@@ -991,7 +_,8 @@
                              entity, this.getKnockback(entity, damageSource) + (knockbackAttack ? 0.5F : 0.0F), oldMovement, damageSource, totalDamage, true
                          );
                          if (sweepAttack) {
@@ -254,7 +254,7 @@
                          }
  
                          this.attackVisualEffects(entity, criticalAttack, sweepAttack, fullStrengthAttack, false, magicBoost);
-@@ -1008,6 +_,8 @@
+@@ -1006,6 +_,8 @@
  
                  this.postPiercingAttack();
              }
@@ -263,7 +263,7 @@
          }
      }
  
-@@ -1050,7 +_,8 @@
+@@ -1048,7 +_,8 @@
              double approximateSpeedSq = this.getKnownMovement().horizontalDistanceSqr();
              double maxSpeedForSweepAttack = this.getSpeed() * 2.5;
              if (approximateSpeedSq < Mth.square(maxSpeedForSweepAttack)) {
@@ -273,7 +273,7 @@
              }
          }
  
-@@ -1088,11 +_,14 @@
+@@ -1086,11 +_,14 @@
  
      private void itemAttackInteraction(Entity entity, ItemStack attackingItemStack, DamageSource damageSource, boolean applyToTarget) {
          Entity hurtTarget = entity;
@@ -290,7 +290,7 @@
          if (this.level() instanceof ServerLevel serverLevel) {
              if (hurtTarget instanceof LivingEntity livingTarget) {
                  itemHurtEnemy = attackingItemStack.hurtEnemy(livingTarget, this);
-@@ -1109,6 +_,7 @@
+@@ -1107,6 +_,7 @@
              }
  
              if (attackingItemStack.isEmpty()) {
@@ -298,7 +298,7 @@
                  if (attackingItemStack == this.getMainHandItem()) {
                      this.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                  } else {
-@@ -1154,17 +_,25 @@
+@@ -1152,17 +_,25 @@
          return 1.0F;
      }
  
@@ -326,7 +326,7 @@
                      float enchantedDamage = this.getEnchantedDamage(nearby, var12, damageSource) * attackStrengthScale;
                      if (nearby.hurtServer(serverLevel, damageSource, enchantedDamage)) {
                          nearby.knockback(
-@@ -1333,6 +_,7 @@
+@@ -1331,6 +_,7 @@
      }
  
      public void stopSleepInBed(boolean forcefulWakeUp, boolean updateLevelList) {
@@ -334,7 +334,7 @@
          super.stopSleeping();
          if (this.level() instanceof ServerLevel && updateLevelList) {
              ((ServerLevel)this.level()).updateSleepingPlayerList();
-@@ -1436,7 +_,9 @@
+@@ -1434,7 +_,9 @@
  
      @Override
      public boolean causeFallDamage(double fallDistance, float damageModifier, DamageSource damageSource) {
@@ -345,7 +345,7 @@
              return false;
          }
  
-@@ -1471,13 +_,15 @@
+@@ -1469,13 +_,15 @@
      protected void playStepSound(BlockPos onPos, BlockState onState) {
          if (this.isInSwimmableLiquid()) {
              this.waterSwimSound();
@@ -363,7 +363,7 @@
                  } else {
                      super.playStepSound(primaryStepSoundPos, primaryStepState);
                  }
-@@ -1508,6 +_,12 @@
+@@ -1506,6 +_,12 @@
      }
  
      public void giveExperiencePoints(int i) {
@@ -376,7 +376,7 @@
          this.increaseScore(i);
          this.experienceProgress = this.experienceProgress + (float)i / this.getXpNeededForNextLevel();
          this.totalExperience = Math.clamp(this.totalExperience + i, 0, Integer.MAX_VALUE);
-@@ -1535,7 +_,8 @@
+@@ -1533,7 +_,8 @@
      }
  
      public void onEnchantmentPerformed(ItemStack itemStack, int enchantmentCost) {
@@ -386,7 +386,7 @@
          if (this.experienceLevel < 0) {
              this.experienceLevel = 0;
              this.experienceProgress = 0.0F;
-@@ -1546,6 +_,12 @@
+@@ -1544,6 +_,12 @@
      }
  
      public void giveExperienceLevels(int amount) {
@@ -399,7 +399,7 @@
          this.experienceLevel = IntMath.saturatedAdd(this.experienceLevel, amount);
          if (this.experienceLevel < 0) {
              this.experienceLevel = 0;
-@@ -1577,7 +_,8 @@
+@@ -1575,7 +_,8 @@
      }
  
      protected boolean hasEnoughFoodToDoExhaustiveManoeuvres() {
@@ -409,7 +409,7 @@
      }
  
      public FoodData getFoodData() {
-@@ -1681,7 +_,14 @@
+@@ -1679,7 +_,14 @@
  
      @Override
      public Component getDisplayName() {
@@ -425,7 +425,7 @@
          return this.decorateDisplayNameComponent(result);
      }
  
-@@ -1867,22 +_,24 @@
+@@ -1865,22 +_,24 @@
              return ItemStack.EMPTY;
          }
  
@@ -455,7 +455,7 @@
      }
  
      @Override
-@@ -1922,7 +_,7 @@
+@@ -1920,7 +_,7 @@
      }
  
      public boolean isScoping() {
@@ -464,7 +464,7 @@
      }
  
      @Override
-@@ -2059,5 +_,44 @@
+@@ -2057,5 +_,44 @@
          public static final Player.BedSleepingProblem OBSTRUCTED = new Player.BedSleepingProblem(Component.translatable("block.minecraft.bed.obstructed"));
          public static final Player.BedSleepingProblem OTHER_PROBLEM = new Player.BedSleepingProblem(null);
          public static final Player.BedSleepingProblem NOT_SAFE = new Player.BedSleepingProblem(Component.translatable("block.minecraft.bed.not_safe"));
