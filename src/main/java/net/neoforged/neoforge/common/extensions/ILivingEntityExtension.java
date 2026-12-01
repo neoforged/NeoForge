@@ -64,7 +64,7 @@ public interface ILivingEntityExtension extends IEntityExtension {
     /// movement logic will default to water if [FluidType#getIsWaterLike()] returns
     /// `true` or no movement if it returns `false`.
     ///
-    /// @param fluid           the type of the fluid
+    /// @param fluid          the type of the fluid
     /// @param movementVector the velocity of how the entity wants to move
     /// @param gravity        the gravity to apply to the entity
     /// @return `true` if custom movement logic is performed, `false` otherwise
