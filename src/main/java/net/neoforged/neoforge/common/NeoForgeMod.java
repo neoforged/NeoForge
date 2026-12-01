@@ -383,51 +383,6 @@ public class NeoForgeMod {
     public static final Holder<TicketType> ENTITY_TICKET = TICKET_TYPES.register("entity", () -> new TicketType(0L, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
     public static final Holder<TicketType> ENTITY_WITH_NATURAL_SPAWNING_TICKET = TICKET_TYPES.register("entity_with_natural_spawning", () -> new TicketType(0L, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION, true));
 
-    /*
-    TODO: apply relevant extended properties to vanilla fluids
-    public static final Holder<FluidType> EMPTY_TYPE = VANILLA_FLUID_TYPES.register("empty", () -> new FluidType(FluidType.Properties.create()
-            .descriptionId("block.minecraft.air")
-            .motionScale(1D)
-            .canPushEntity(false)
-            .canSwim(false)
-            .canDrown(false)
-            .fallDistanceModifier(1F)
-            .pathType(null)
-            .adjacentPathType(null)
-            .density(0)
-            .temperature(0)
-            .viscosity(0)) {
-    });
-    public static final Holder<FluidType> WATER_TYPE = VANILLA_FLUID_TYPES.register("water", () -> new FluidType(FluidType.Properties.create()
-            .descriptionId("block.minecraft.water")
-            .fallDistanceModifier(0F)
-            .canExtinguish(true)
-            .canConvertToSource(true)
-            .supportsBoating(true)
-            .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
-            .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)
-            .canHydrate(true)
-            .isWaterLike(true)
-            .addDripstoneDripping(PointedDripstoneBlock.WATER_TRANSFER_PROBABILITY_PER_RANDOM_TICK, ParticleTypes.DRIPPING_DRIPSTONE_WATER, Blocks.WATER_CAULDRON, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER_INTO_CAULDRON)));
-    public static final Holder<FluidType> LAVA_TYPE = VANILLA_FLUID_TYPES.register("lava", () -> new FluidType(FluidType.Properties.create()
-            .descriptionId("block.minecraft.lava")
-            .canSwim(false)
-            .canDrown(false)
-            .pathType(PathType.LAVA)
-            .adjacentPathType(null)
-            .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA)
-            .lightLevel(15)
-            .density(3000)
-            .viscosity(6000)
-            .temperature(1300)
-            .addDripstoneDripping(PointedDripstoneBlock.LAVA_TRANSFER_PROBABILITY_PER_RANDOM_TICK, ParticleTypes.DRIPPING_DRIPSTONE_LAVA, Blocks.LAVA_CAULDRON, SoundEvents.POINTED_DRIPSTONE_DRIP_LAVA_INTO_CAULDRON)) {
-        @Override
-        public void setItemMovement(ItemEntity entity) {
-            entity.setFluidMovement(.95F);
-        }
-    });
-    */
-
     private static boolean enableProperFilenameValidation = false;
     private static boolean enableMilkFluid = false;
     private static boolean enableMergedAttributeTooltips = false;
@@ -597,8 +552,8 @@ public class NeoForgeMod {
                         .viscosity(1024)
                         .bucketItem(ItemIds.MILK_BUCKET)
                         .soundEvent(BUCKET_FILL_MILK.value())
-                        .sound(SoundActions.BUCKET_EMPTY, BUCKET_EMPTY_MILK.value());
-                helper.register(MILK.getId(), new BaseFlowingFluid(properties, BaseFlowingFluid.FlowingProperties.of()));
+                        .sound(SoundActions.BUCKET_EMPTY, BUCKET_EMPTY_MILK);
+                helper.register(MILK.getId(), new BaseFlowingFluid(properties, null));
             });
         }
     }

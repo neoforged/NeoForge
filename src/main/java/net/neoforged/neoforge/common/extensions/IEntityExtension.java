@@ -257,7 +257,7 @@ public interface IEntityExtension {
      * @param fluid the type of the fluid
      * @return {@code true} if the entity can swim in the fluid, {@code false} otherwise
      */
-    default boolean canSwimInFluidType(Fluid fluid) {
+    default boolean canSwimInFluid(Fluid fluid) {
         return fluid.canSwim(self());
     }
 

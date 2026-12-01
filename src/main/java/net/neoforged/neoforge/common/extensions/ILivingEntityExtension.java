@@ -19,11 +19,11 @@ public interface ILivingEntityExtension extends IEntityExtension {
     }
 
     @Override
-    default boolean canSwimInFluidType(Fluid fluid) {
+    default boolean canSwimInFluid(Fluid fluid) {
         if (fluid == Fluids.WATER) {
             return !self().isSensitiveToWater();
         }
-        return IEntityExtension.super.canSwimInFluidType(fluid);
+        return IEntityExtension.super.canSwimInFluid(fluid);
     }
 
     /**

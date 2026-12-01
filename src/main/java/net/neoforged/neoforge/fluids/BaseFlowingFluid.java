@@ -24,25 +24,21 @@ import org.jspecify.annotations.Nullable;
 
 /// Base implementation of a [FlowingFluid] for mods to use.
 public class BaseFlowingFluid extends FlowingFluid {
+    public static final int DEFAULT_SLOPE_FIND_DISTANCE = 4;
+    public static final int DEFAULT_DROP_OFF = 1;
+    public static final int DEFAULT_TICK_DELAY = 5;
+
     @Nullable
     private final Supplier<? extends LiquidBlock> block;
-    private final boolean canConvertToSource;
-    private final int slopeFindDistance;
-    private final int levelDecreasePerBlock;
-    private final int tickRate;
 
-    public BaseFlowingFluid(Fluid.Properties properties, FlowingProperties flowingProperties) {
+    public BaseFlowingFluid(Fluid.Properties properties, @Nullable Supplier<? extends LiquidBlock> block) {
         super(properties);
-        this.block = flowingProperties.block;
-        this.canConvertToSource = flowingProperties.canConvertToSource;
-        this.slopeFindDistance = flowingProperties.slopeFindDistance;
-        this.levelDecreasePerBlock = flowingProperties.levelDecreasePerBlock;
-        this.tickRate = flowingProperties.tickRate;
+        this.block = block;
     }
 
     @Override
     protected boolean canConvertToSource(ServerLevel level) {
-        return canConvertToSource;
+        return false;
     }
 
     @Override
@@ -53,12 +49,12 @@ public class BaseFlowingFluid extends FlowingFluid {
 
     @Override
     protected int getSlopeFindDistance(LevelReader worldIn) {
-        return slopeFindDistance;
+        return DEFAULT_SLOPE_FIND_DISTANCE;
     }
 
     @Override
     protected int getDropOff(LevelReader worldIn) {
-        return levelDecreasePerBlock;
+        return DEFAULT_DROP_OFF;
     }
 
     @Override
@@ -69,7 +65,7 @@ public class BaseFlowingFluid extends FlowingFluid {
 
     @Override
     public int getTickDelay(LevelReader level) {
-        return tickRate;
+        return DEFAULT_TICK_DELAY;
     }
 
     @Override
@@ -78,45 +74,5 @@ public class BaseFlowingFluid extends FlowingFluid {
             return block.get().defaultBlockState().setValue(LiquidBlock.LEVEL, getLegacyLevel(state));
         }
         return Blocks.AIR.defaultBlockState();
-    }
-
-    public static final class FlowingProperties {
-        @Nullable
-        private Supplier<? extends LiquidBlock> block;
-        private boolean canConvertToSource = false;
-        private int slopeFindDistance = 4;
-        private int levelDecreasePerBlock = 1;
-        private int tickRate = 5;
-
-        public static FlowingProperties of() {
-            return new FlowingProperties();
-        }
-
-        private FlowingProperties() {}
-
-        public FlowingProperties block(Supplier<? extends LiquidBlock> block) {
-            this.block = block;
-            return this;
-        }
-
-        public FlowingProperties canConvertToSource(boolean canConvertToSource) {
-            this.canConvertToSource = canConvertToSource;
-            return this;
-        }
-
-        public FlowingProperties slopeFindDistance(int slopeFindDistance) {
-            this.slopeFindDistance = slopeFindDistance;
-            return this;
-        }
-
-        public FlowingProperties levelDecreasePerBlock(int levelDecreasePerBlock) {
-            this.levelDecreasePerBlock = levelDecreasePerBlock;
-            return this;
-        }
-
-        public FlowingProperties tickRate(int tickRate) {
-            this.tickRate = tickRate;
-            return this;
-        }
     }
 }
