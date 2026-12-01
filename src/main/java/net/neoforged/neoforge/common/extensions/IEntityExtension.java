@@ -71,7 +71,7 @@ public interface IEntityExtension {
     /**
      * Returns whether the entity can ride in this vehicle under the fluid.
      *
-     * @param fluid  the type of the fluid
+     * @param fluid the type of the fluid
      * @param rider the entity riding the vehicle
      * @return {@code true} if the vehicle can be ridden in under this fluid,
      *         {@code false} otherwise
@@ -303,7 +303,7 @@ public interface IEntityExtension {
      * entity in the fluid. If no sound is present, then the sound will be
      * {@code null}.
      *
-     * @param fluid   the type of the fluid
+     * @param fluid  the type of the fluid
      * @param action the action being performed
      * @return the sound to play when performing the action
      */
