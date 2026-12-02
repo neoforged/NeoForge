@@ -255,7 +255,7 @@ public final class NeoForgeItemTagsProvider extends BlockTagCopyingItemTagProvid
         copy(Tags.BlockItems.ORES_IN_GROUND_NETHERRACK);
         copy(Tags.BlockItems.ORES_IN_GROUND_STONE);
         tag(Tags.Items.PIGLIN_USABLE_CROSSBOWS).addTag(Tags.Items.TOOLS_CROSSBOW);
-        tag(ItemTags.PILLAGER_PREFERRED_WEAPONS).addTag(Tags.Items.PILLAGER_USABLE_CROSSBOWS);
+        tag(ItemTags.PILLAGER_PREFERRED_WEAPONS).addOptionalTag(Tags.Items.PILLAGER_USABLE_CROSSBOWS);
         tag(Tags.Items.PILLAGER_USABLE_CROSSBOWS).addTags(Tags.Items.TOOLS_CROSSBOW);
         copy(Tags.BlockItems.PLAYER_WORKSTATIONS_CRAFTING_TABLES);
         copy(Tags.BlockItems.PLAYER_WORKSTATIONS_FURNACES);
