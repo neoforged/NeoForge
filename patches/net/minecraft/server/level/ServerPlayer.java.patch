@@ -79,16 +79,20 @@
              if (this.tickCount % 20 == 0) {
                  CriteriaTriggers.LOCATION.trigger(this);
              }
-@@ -743,7 +_,8 @@
+@@ -742,9 +_,11 @@
+     }
  
      private void synchronizeSpecialItemUpdates(ItemStack itemStack) {
++        // Neo: give items control over the source of the map data
++        MapItemSavedData data = MapItem.getSavedData(itemStack, this.level());
++        // Neo: query mapid after querying mapitemsaveddata to support mods mutating it in MapItem#getCustomMapData
          MapId mapId = itemStack.get(DataComponents.MAP_ID);
 -        MapItemSavedData data = MapItem.getSavedData(mapId, this.level());
-+        // Neo: give items control over the source of the map data
-+        MapItemSavedData data = mapId == null ? null : MapItem.getSavedData(itemStack, this.level());
-         if (data != null) {
+-        if (data != null) {
++        if (mapId != null && data != null) {
              Packet<?> packet = data.getUpdatePacket(mapId, this);
              if (packet != null) {
+                 this.connection.send(packet);
 @@ -892,6 +_,9 @@
      @Override
      public void die(DamageSource source) {
