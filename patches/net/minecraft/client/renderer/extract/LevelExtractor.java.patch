@@ -93,18 +93,20 @@
                      }
                  }
              }
-@@ -436,8 +_,9 @@
+@@ -436,9 +_,10 @@
                  }
  
                  if (!(camera.entity() instanceof LivingEntity livingEntity && livingEntity.isSleeping())) {
 -                    BlockState viewBlockingState = getViewBlockingState(player, camera.getCullFrustum());
 -                    if (viewBlockingState != null) {
+-                        TextureAtlasSprite sprite = this.minecraft.getModelManager().getBlockStateModelSet().getParticleMaterial(viewBlockingState).sprite();
 +                    var stateAndPos = getViewBlockingStateAndPos(player, camera.getCullFrustum());
 +                    if (stateAndPos != null && !net.neoforged.neoforge.client.ClientHooks.extractBlockScreenEffect(player, state, stateAndPos.getRight(), stateAndPos.getLeft(), camera, worldPartialTicks, playerPartialTick)) {
 +                        BlockState viewBlockingState = stateAndPos.getLeft();
-                         TextureAtlasSprite sprite = this.minecraft.getModelManager().getBlockStateModelSet().getParticleMaterial(viewBlockingState).sprite();
++                        TextureAtlasSprite sprite = this.minecraft.getModelManager().getBlockStateModelSet().getParticleMaterial(viewBlockingState, this.level, stateAndPos.getRight()).sprite();
                          state.blockOverlay = new PlayerRenderState.BlockOverlay(
                              sprite.atlasLocation(), sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1()
+                         );
 @@ -447,12 +_,22 @@
                      if (this.minecraft.options.getCameraType().isFirstPerson()) {
                          state.isEyeInWater = player.isEyeInFluid(FluidTags.WATER);
