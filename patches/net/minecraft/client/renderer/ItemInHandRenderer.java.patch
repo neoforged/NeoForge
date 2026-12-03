@@ -5,7 +5,7 @@
          p_109367_.scale(0.0078125F, 0.0078125F, 0.0078125F);
          MapId mapid = p_109370_.get(DataComponents.MAP_ID);
 -        MapItemSavedData mapitemsaveddata = MapItem.getSavedData(mapid, this.minecraft.level);
-+        MapItemSavedData mapitemsaveddata = MapItem.getSavedData(p_109370_, this.minecraft.level);
++        MapItemSavedData mapitemsaveddata = mapid == null ? null : MapItem.getSavedData(p_109370_, this.minecraft.level);
          VertexConsumer vertexconsumer = p_109368_.getBuffer(mapitemsaveddata == null ? MAP_BACKGROUND : MAP_BACKGROUND_CHECKERBOARD);
          Matrix4f matrix4f = p_109367_.last().pose();
          vertexconsumer.addVertex(matrix4f, -7.0F, 135.0F, 0.0F).setColor(-1).setUv(0.0F, 1.0F).setLight(p_109369_);
