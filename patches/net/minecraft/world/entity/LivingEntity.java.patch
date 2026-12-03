@@ -42,16 +42,15 @@
              .add(Attributes.BELOW_NAME_DISTANCE);
      }
  
-@@ -386,7 +_,11 @@
+@@ -386,7 +_,10 @@
  
                  double scale = Math.min(0.2F + power / 15.0, 2.5);
                  int particles = (int)(150.0 * scale);
 -                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
 +                // Neo: let the block control how particles are spawned when an entity falls onto it
-+                if (onState.addLandingEffects(level, pos, onState, this, particles)) {
-+                    return;
++                if (!onState.addLandingEffects(level, pos, onState, this, particles)) {
++                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
 +                }
-+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
              }
          }
  
