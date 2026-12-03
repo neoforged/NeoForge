@@ -1,14 +1,24 @@
 --- a/net/minecraft/client/renderer/ItemInHandRenderer.java
 +++ b/net/minecraft/client/renderer/ItemInHandRenderer.java
-@@ -226,7 +_,7 @@
+@@ -225,15 +_,16 @@
+         p_109367_.scale(0.38F, 0.38F, 0.38F);
          p_109367_.translate(-0.5F, -0.5F, 0.0F);
          p_109367_.scale(0.0078125F, 0.0078125F, 0.0078125F);
++        MapItemSavedData mapitemsaveddata = MapItem.getSavedData(p_109370_, this.minecraft.level);
++        // Neo: query mapid after querying mapitemsaveddata to support mods mutating it in MapItem#getCustomMapData
          MapId mapid = p_109370_.get(DataComponents.MAP_ID);
 -        MapItemSavedData mapitemsaveddata = MapItem.getSavedData(mapid, this.minecraft.level);
-+        MapItemSavedData mapitemsaveddata = MapItem.getSavedData(p_109370_, this.minecraft.level);
          VertexConsumer vertexconsumer = p_109368_.getBuffer(mapitemsaveddata == null ? MAP_BACKGROUND : MAP_BACKGROUND_CHECKERBOARD);
          Matrix4f matrix4f = p_109367_.last().pose();
          vertexconsumer.addVertex(matrix4f, -7.0F, 135.0F, 0.0F).setColor(-1).setUv(0.0F, 1.0F).setLight(p_109369_);
+         vertexconsumer.addVertex(matrix4f, 135.0F, 135.0F, 0.0F).setColor(-1).setUv(1.0F, 1.0F).setLight(p_109369_);
+         vertexconsumer.addVertex(matrix4f, 135.0F, -7.0F, 0.0F).setColor(-1).setUv(1.0F, 0.0F).setLight(p_109369_);
+         vertexconsumer.addVertex(matrix4f, -7.0F, -7.0F, 0.0F).setColor(-1).setUv(0.0F, 0.0F).setLight(p_109369_);
+-        if (mapitemsaveddata != null) {
++        if (mapid != null && mapitemsaveddata != null) {
+             this.minecraft.gameRenderer.getMapRenderer().render(p_109367_, p_109368_, mapid, mapitemsaveddata, false, p_109369_);
+         }
+     }
 @@ -334,12 +_,14 @@
          if (iteminhandrenderer$handrenderselection.renderMainHand) {
              float f4 = interactionhand == InteractionHand.MAIN_HAND ? f : 0.0F;

@@ -1,17 +1,20 @@
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
-@@ -101,9 +_,9 @@
+@@ -101,10 +_,11 @@
  
          if (this.entity instanceof ItemFrame itemframe && this.tickCount % 10 == 0) {
              ItemStack itemstack = itemframe.getItem();
 -            if (itemstack.getItem() instanceof MapItem) {
 +            if (true) {
++                MapItemSavedData mapitemsaveddata = MapItem.getSavedData(itemstack, this.level);
++                // Neo: query mapid after querying mapitemsaveddata to support mods mutating it in MapItem#getCustomMapData
                  MapId mapid = itemstack.get(DataComponents.MAP_ID);
 -                MapItemSavedData mapitemsaveddata = MapItem.getSavedData(mapid, this.level);
-+                MapItemSavedData mapitemsaveddata = MapItem.getSavedData(itemstack, this.level);
-                 if (mapitemsaveddata != null) {
+-                if (mapitemsaveddata != null) {
++                if (mapid != null && mapitemsaveddata != null) {
                      for (ServerPlayer serverplayer : this.level.players()) {
                          mapitemsaveddata.tickCarriedBy(serverplayer, itemstack);
+                         Packet<?> packet = mapitemsaveddata.getUpdatePacket(mapid, serverplayer);
 @@ -233,22 +_,25 @@
      public void removePairing(ServerPlayer p_8535_) {
          this.entity.stopSeenByPlayer(p_8535_);
