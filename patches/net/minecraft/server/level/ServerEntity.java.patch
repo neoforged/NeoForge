@@ -8,7 +8,7 @@
 +            if (true) {
                  MapId mapid = itemstack.get(DataComponents.MAP_ID);
 -                MapItemSavedData mapitemsaveddata = MapItem.getSavedData(mapid, this.level);
-+                MapItemSavedData mapitemsaveddata = MapItem.getSavedData(itemstack, this.level);
++                MapItemSavedData mapitemsaveddata = mapid == null ? null : MapItem.getSavedData(itemstack, this.level);
                  if (mapitemsaveddata != null) {
                      for (ServerPlayer serverplayer : this.level.players()) {
                          mapitemsaveddata.tickCarriedBy(serverplayer, itemstack);
