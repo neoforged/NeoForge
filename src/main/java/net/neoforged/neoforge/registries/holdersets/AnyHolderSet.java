@@ -8,6 +8,7 @@ package net.neoforged.neoforge.registries.holdersets;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import io.netty.handler.codec.EncoderException;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -16,6 +17,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.Registry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -29,16 +31,24 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 
 /**
  * <p>Holderset that represents all elements of a registry. Json format:</p>
- * 
+ *
  * <pre>
  * {
  *   "type": "neoforge:any"
  * }
  * </pre>
  */
-public record AnyHolderSet<T>(ResourceKey<? extends Registry<T>> registryKey, HolderLookup<T> registryLookup) implements ICustomHolderSet<T> {
+public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
+    private final ResourceKey<? extends Registry<T>> registryKey;
+    private final HolderLookup<T> registryLookup;
+
+    public AnyHolderSet(ResourceKey<? extends Registry<T>> registryKey, HolderLookup<T> registryLookup) {
+        this.registryKey = registryKey;
+        this.registryLookup = registryLookup;
+    }
+
     @SuppressWarnings("unchecked")
-    public AnyHolderSet(HolderLookup.RegistryLookup<T> registryLookup) {
+    public AnyHolderSet(RegistryLookup<T> registryLookup) {
         this((ResourceKey<? extends Registry<T>>) registryLookup.key(), registryLookup);
     }
 
@@ -76,8 +86,9 @@ public record AnyHolderSet<T>(ResourceKey<? extends Registry<T>> registryKey, Ho
     public Holder<T> get(int i) {
         List<Holder<T>> holders = this.stream().toList();
         Holder<T> holder = i >= holders.size() ? null : holders.get(i);
-        if (holder == null)
+        if (holder == null) {
             throw new NoSuchElementException("No element " + i + " in registry " + this.registryKey);
+        }
 
         return holder;
     }
@@ -99,6 +110,12 @@ public record AnyHolderSet<T>(ResourceKey<? extends Registry<T>> registryKey, Ho
     }
 
     @Override
+    public boolean isImmediatelyResolvable() {
+        //Lazily initialized similar to tags
+        return false;
+    }
+
+    @Override
     public boolean isBound() {
         return true;
     }
@@ -106,6 +123,14 @@ public record AnyHolderSet<T>(ResourceKey<? extends Registry<T>> registryKey, Ho
     @Override
     public String toString() {
         return "AnySet(" + this.registryKey + ")";
+    }
+
+    public ResourceKey<? extends Registry<T>> registryKey() {
+        return registryKey;
+    }
+
+    public HolderLookup<T> registryLookup() {
+        return registryLookup;
     }
 
     public static class Type implements HolderSetType {
@@ -120,14 +145,14 @@ public record AnyHolderSet<T>(ResourceKey<? extends Registry<T>> registryKey, Ho
             return new StreamCodec<RegistryFriendlyByteBuf, AnyHolderSet<T>>() {
                 @Override
                 public AnyHolderSet<T> decode(RegistryFriendlyByteBuf buf) {
-                    return new AnyHolderSet<>(registryKey, buf.registryAccess().lookupOrThrow(registryKey));
+                    return buf.registries().getCompleteHolderSetOrThrow(registryKey);
                 }
 
                 @Override
                 public void encode(RegistryFriendlyByteBuf buf, AnyHolderSet<T> holderSet) {
                     final var registryKeyIn = holderSet.registryKey;
                     if (!registryKey.equals(registryKeyIn)) {
-                        throw new IllegalStateException("Can not encode " + holderSet
+                        throw new EncoderException("Can not encode " + holderSet
                                 + ", expected registry: "
                                 + registryKey.registry() + "/" + registryKey.identifier());
                     }
