@@ -262,6 +262,27 @@ public class GrindstoneEventTests {
 
     @GameTest
     @EmptyTemplate
+    @TestHolder(description = "Custom output is kept when the XP is set to Integer.MIN_VALUE")
+    static void grindstoneMinXpKeepsCustomOutput(DynamicTest test) {
+        test.whenEnabled(listeners -> listeners.forge().addListener((GrindstoneEvent.OnPlaceItem e) -> {
+            pickaxeAndShovelToDiamond(e);
+            e.setXp(Integer.MIN_VALUE);
+        }));
+
+        withGrindstone(test, ctx -> {
+            ctx.player.getInventory().setItem(INVENTORY_SLOT_FIRST, new ItemStack(Items.IRON_PICKAXE));
+            ctx.player.getInventory().setItem(INVENTORY_SLOT_SECOND, new ItemStack(Items.IRON_SHOVEL));
+
+            moveItemsToInputs(ctx.menu, ctx.player);
+            ItemStack out = ctx.menu.getSlot(MENU_SLOT_RESULT).getItem();
+            ctx.helper.assertTrue(out.is(Items.DIAMOND), "Expected the custom diamond output; output is " + out);
+
+            ctx.helper.succeed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate
     @TestHolder(description = "Take event overrides the remaining inputs and the XP")
     static void grindstoneTakeOverridesInputsAndXp(DynamicTest test) {
         test.whenEnabled(listeners -> {

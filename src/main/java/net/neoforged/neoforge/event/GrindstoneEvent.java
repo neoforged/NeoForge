@@ -5,7 +5,6 @@
 
 package net.neoforged.neoforge.event;
 
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.GrindstoneMenu;
@@ -48,12 +47,12 @@ public abstract class GrindstoneEvent extends Event {
     }
 
     /**
-     * Sets the experience amount. <br>
-     * 
+     * Sets the experience amount. Values below {@code -1} are clamped to {@code -1}. <br>
+     *
      * @param xp The experience amount given to the player. <br>
      */
     public void setXp(int xp) {
-        this.xp = xp;
+        this.xp = Math.max(-1, xp);
     }
 
     /**
@@ -108,10 +107,11 @@ public abstract class GrindstoneEvent extends Event {
 
     /**
      * This event is {@link ICancellableEvent} <br>
-     * {@link OnTakeItem} is fired when the output in a grindstone are is taken. <br>
-     * It is called from {@link GrindstoneMenu#GrindstoneMenu(int, Inventory)}. <br>
-     * If the event is canceled, vanilla behavior will not run, and no inputs will be consumed. <br>
-     * if the amount of experience is larger than or equal 0, the vanilla behavior for calculating experience will not run. <br>
+     * {@link OnTakeItem} is fired by the result slot of a {@link GrindstoneMenu}, after the output has been taken. <br>
+     * If the event is canceled, vanilla behavior will not run: no inputs will be consumed, no sound will be played and no experience will be awarded.
+     * The output has already been taken, so canceling does not affect it. <br>
+     * The experience amount is already calculated when this event fires. It is the amount set in {@link OnPlaceItem} if a custom output
+     * and an amount greater than or equal to {@code 0} were set there, otherwise the amount calculated by vanilla. <br>
      */
     public static class OnTakeItem extends GrindstoneEvent implements ICancellableEvent {
         private ItemStack newTop = ItemStack.EMPTY;
