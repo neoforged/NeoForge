@@ -39,7 +39,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DispensibleContainerItem;
 import net.minecraft.world.item.Item;
@@ -84,7 +86,9 @@ public class ItemTests {
         final var captureDispensedEntities = new AtomicBoolean();
         final var dispensedEntities = new ArrayList<Entity>();
         test.eventListeners().forge().addListener((EntityJoinLevelEvent event) -> {
-            if (captureDispensedEntities.get()) {
+            // Only count server-side boats and items, the entities a boat dispenser can produce, so unrelated spawns
+            // and the client-side copies in singleplayer are ignored. The position is not filtered, to still catch boats spawned at the origin
+            if (captureDispensedEntities.get() && !event.getLevel().isClientSide() && (event.getEntity() instanceof AbstractBoat || event.getEntity() instanceof ItemEntity)) {
                 dispensedEntities.add(event.getEntity());
             }
         });
