@@ -12,7 +12,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
@@ -21,14 +22,13 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.attachment.AttachmentInternals;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
-import net.neoforged.neoforge.common.SoundAction;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import net.neoforged.neoforge.entity.PartEntity;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.InFluidPredicate;
 import net.neoforged.neoforge.network.payload.AdvancedAddEntityPayload;
 import org.jspecify.annotations.Nullable;
@@ -70,16 +70,13 @@ public interface IEntityExtension {
         return false;
     }
 
-    /**
-     * Returns whether the entity can ride in this vehicle under the fluid.
-     *
-     * @param type  the type of the fluid
-     * @param rider the entity riding the vehicle
-     * @return {@code true} if the vehicle can be ridden in under this fluid,
-     *         {@code false} otherwise
-     */
-    default boolean canBeRiddenUnderFluidType(FluidType type, Entity rider) {
-        return type.canRideVehicleUnder(self(), rider);
+    /// {@return whether the given entity is dismounted from this vehicle under the given fluid}
+    ///
+    /// @param fluid the type of the fluid
+    /// @param rider the entity riding the vehicle
+    @SuppressWarnings("deprecation")
+    default boolean dismountsUnderFluid(Fluid fluid, Entity rider) {
+        return fluid.builtInRegistryHolder().is(Tags.Fluids.DISMOUNTS_ENTITIES) && self().is(EntityTypeTags.DISMOUNTS_UNDERWATER);
     }
 
     /**
@@ -156,119 +153,84 @@ public interface IEntityExtension {
         return null;
     }
 
-    /// Returns the height of the fluid type in relation to the bounding box of
-    /// the entity. If the entity is not in the fluid type, then `0`
-    /// is returned.
+    /// {@return whether the entity is in any fluid matching the given predicate}
     ///
-    /// @param type the type of the fluid
-    /// @return the height of the fluid compared to the entity
-    default double getFluidTypeHeight(FluidType type) {
-        return self().getFluidInteraction().getFluidHeight(type);
-    }
-
-    /// Returns the fluid type which is the highest on the bounding box of
-    /// the entity.
-    ///
-    /// @return the fluid type which is the highest on the bounding box of
-    ///         the entity
-    default FluidType getMaxHeightFluidType() {
-        return self().getFluidInteraction().getMaxHeightFluidType();
-    }
-
-    /// Returns whether the entity is within the fluid type of the state.
-    ///
-    /// @param state the state of the fluid
-    /// @return `true` if the entity is within the fluid type of the state, `false` otherwise
-    default boolean isInFluidType(FluidState state) {
-        return this.isInFluidType(state.getFluidType());
-    }
-
-    /// Returns whether the entity is within the fluid type.
-    ///
-    /// @param type the type of the fluid
-    /// @return `true` if the entity is within the fluid type, `false` otherwise
-    default boolean isInFluidType(FluidType type) {
-        return this.getFluidTypeHeight(type) > 0.0D;
-    }
-
-    /// Returns whether any fluid type the entity is currently in matches
-    /// the specified condition.
-    ///
-    /// @param predicate a test taking in the fluid type and its height
-    /// @return `true` if a fluid type meets the condition, `false` otherwise
-    default boolean isInFluidType(InFluidPredicate<Entity> predicate) {
+    /// @param predicate The predicate to check against
+    default boolean isInFluidMatching(InFluidPredicate<Entity> predicate) {
         return self().getFluidInteraction().isInFluidMatching(self(), predicate);
     }
 
-    /// Returns whether the entity is in a fluid.
+    /// {@return whether the entity's eyes are in any fluid matching the given predicate}
     ///
-    /// @return `true` if the entity is in a fluid, `false` otherwise
-    default boolean isInFluidType() {
-        return self().getFluidInteraction().isInAnyFluid();
+    /// @param predicate The predicate to check against
+    default boolean isEyeInFluidMatching(InFluidPredicate<Entity> predicate) {
+        return self().getFluidInteraction().isEyeInFluidMatching(self(), predicate);
     }
 
-    /// Returns the first fluid that is on the entity's eyes.
+    /// Returns the height of the fluid in relation to the bounding box of
+    /// the entity. If the entity is not in the fluid type, then `0`
+    /// is returned.
     ///
-    /// @return the first fluid that is on the entity's eyes
-    default FluidType getFirstEyeInFluidType() {
+    /// @param fluid the type of the fluid
+    /// @return the height of the fluid compared to the entity
+    default double getFluidHeight(Fluid fluid) {
+        return self().getFluidInteraction().getFluidHeight(fluid);
+    }
+
+    /// {@return the fluid which is the highest on the bounding box of the entity}
+    default Fluid getMaxHeightFluid() {
+        return self().getFluidInteraction().getMaxHeightFluid();
+    }
+
+    /// {@return the fluid matching the given tag which is the highest on the bounding box of the entity}
+    ///
+    /// @param fluidTag The tag to check against
+    default Fluid getMaxHeightFluid(TagKey<Fluid> fluidTag) {
+        return self().getFluidInteraction().getMaxHeightFluid(fluidTag);
+    }
+
+    /// {@return the fluid matching the given predicate which is the highest on the bounding box of the entity}
+    ///
+    /// @param predicate The predicate to check against
+    default Fluid getMaxHeightFluidMatching(InFluidPredicate<Entity> predicate) {
+        return self().getFluidInteraction().getMaxHeightFluidMatching(self(), predicate);
+    }
+
+    /// {@return the first fluid that is on the entity's eyes}
+    default Fluid getFirstEyeInFluid() {
         return self().getFluidInteraction().getFirstEyeInFluid();
-    }
-
-    /// Returns whether the fluid is on the entity's eyes.
-    ///
-    /// @return `true` if the fluid is on the entity's eyes, `false` otherwise
-    default boolean isEyeInFluidType(FluidType type) {
-        return self().getFluidInteraction().isEyeInFluid(type);
-    }
-
-    /// Returns whether the entity can start swimming in the fluid.
-    ///
-    /// @return `true` if the entity can start swimming, `false` otherwise
-    default boolean canStartSwimming() {
-        return self().getFluidInteraction().isEyeInFluidMatching(self(), (entity, type, _) -> {
-            return entity.canSwimInFluidType(type) && entity.canSwimInFluidType(entity.level().getFluidState(entity.blockPosition()).getFluidType());
-        });
     }
 
     /**
      * Returns how much the velocity of the fluid should be scaled by
      * when applied to an entity.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return a scalar to multiply to the fluid velocity
      */
-    default double getFluidMotionScale(FluidType type) {
-        return type.motionScale(self());
+    default double getFluidMotionScale(Fluid fluid) {
+        return fluid.getFlowScale(self().level());
     }
 
     /**
      * Returns whether the fluid can push an entity.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return {@code true} if the entity can be pushed by the fluid, {@code false} otherwise
      */
-    default boolean isPushedByFluid(FluidType type) {
-        return self().isPushedByFluid() && type.canPushEntity(self());
-    }
-
-    /**
-     * Returns whether the entity can swim in the fluid.
-     *
-     * @param type the type of the fluid
-     * @return {@code true} if the entity can swim in the fluid, {@code false} otherwise
-     */
-    default boolean canSwimInFluidType(FluidType type) {
-        return type.canSwim(self());
+    @SuppressWarnings("deprecation")
+    default boolean isPushedByFluid(Fluid fluid) {
+        return self().isPushedByFluid() && fluid.canPushEntity(self());
     }
 
     /**
      * Returns whether the entity can be extinguished by this fluid.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return {@code true} if the entity can be extinguished, {@code false} otherwise
      */
-    default boolean canFluidExtinguish(FluidType type) {
-        return type.canExtinguish(self());
+    default boolean canFluidExtinguish(Fluid fluid) {
+        return fluid.canExtinguish(self());
     }
 
     /**
@@ -278,11 +240,11 @@ public interface IEntityExtension {
      * <p>Implementation: If the entity is in many fluids, the smallest modifier
      * is applied.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return a scalar to multiply to the fall damage
      */
-    default float getFluidFallDistanceModifier(FluidType type) {
-        return type.getFallDistanceModifier(self());
+    default float getFluidFallDistanceModifier(Fluid fluid) {
+        return fluid.getFallDistanceMultiplier();
     }
 
     /**
@@ -290,26 +252,12 @@ public interface IEntityExtension {
      *
      * <p>Hydration is an arbitrary word which depends on the entity.
      *
-     * @param type the type of the fluid
+     * @param fluid the type of the fluid
      * @return {@code true} if the entity can be hydrated, {@code false}
      *         otherwise
      */
-    default boolean canHydrateInFluidType(FluidType type) {
-        return type.canHydrate(self());
-    }
-
-    /**
-     * Returns a sound to play when a certain action is performed by the
-     * entity in the fluid. If no sound is present, then the sound will be
-     * {@code null}.
-     *
-     * @param type   the type of the fluid
-     * @param action the action being performed
-     * @return the sound to play when performing the action
-     */
-    @Nullable
-    default SoundEvent getSoundFromFluidType(FluidType type, SoundAction action) {
-        return type.getSound(self(), action);
+    default boolean canHydrateInFluidType(Fluid fluid) {
+        return fluid.canHydrate(self());
     }
 
     /**

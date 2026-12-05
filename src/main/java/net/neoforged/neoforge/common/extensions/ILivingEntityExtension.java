@@ -5,55 +5,43 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
-import net.neoforged.neoforge.fluids.FluidType;
 
 public interface ILivingEntityExtension extends IEntityExtension {
     default LivingEntity self() {
         return (LivingEntity) this;
     }
 
-    @Override
-    default boolean canSwimInFluidType(FluidType type) {
-        if (type == NeoForgeMod.WATER_TYPE.value()) return !self().isSensitiveToWater();
-        else return IEntityExtension.super.canSwimInFluidType(type);
-    }
-
-    /**
-     * Performs what to do when an entity attempts to go up or "jump" in a fluid.
-     *
-     * @param type the type of the fluid
-     */
-    default void jumpInFluid(FluidType type) {
-        // Apply swim speed only to WATER fluid types
-        double multiplier = type == NeoForgeMod.WATER_TYPE.value() ? self().getAttributeValue(NeoForgeMod.SWIM_SPEED) : 1.0D;
-        self().setDeltaMovement(self().getDeltaMovement().add(0.0D, (double) 0.04F * multiplier, 0.0D));
-    }
-
-    /**
-     * Performs what to do when an entity attempts to go down or "sink" in a fluid.
-     *
-     * @param type the type of the fluid
-     */
-    default void sinkInFluid(FluidType type) {
-        // Apply swim speed only to WATER fluid types
-        double multiplier = type == NeoForgeMod.WATER_TYPE.value() ? self().getAttributeValue(NeoForgeMod.SWIM_SPEED) : 1.0D;
+    /// Performs what to do when an entity attempts to go down or "sink" in a fluid.
+    ///
+    /// @param fluid the type of the fluid
+    @SuppressWarnings("deprecation")
+    default void goDownInLiquid(Fluid fluid) {
+        if (fluid == Fluids.WATER) {
+            self().goDownInWater();
+            return;
+        }
+        // Apply swim speed only to swimmable fluids
+        double multiplier = fluid.builtInRegistryHolder().is(FluidTags.SWIMMABLE) ? self().getAttributeValue(NeoForgeMod.SWIM_SPEED) : 1.0D;
         self().setDeltaMovement(self().getDeltaMovement().add(0.0D, (double) -0.04F * multiplier, 0.0D));
     }
 
-    /**
-     * Returns whether the entity can drown in the fluid.
-     *
-     * @param type the type of the fluid
-     * @return {@code true} if the entity can drown in the fluid, {@code false} otherwise
-     */
-    default boolean canDrownInFluidType(FluidType type) {
-        if (type == NeoForgeMod.WATER_TYPE.value()) return !self().canBreatheUnderwater();
-        return type.canDrownIn(self());
+    /// {@return whether the entity can breathe in the fluid}
+    ///
+    /// @param fluid the type of the fluid
+    @SuppressWarnings("deprecation")
+    default boolean canBreatheUnderFluid(Fluid fluid) {
+        if (fluid == Fluids.WATER) {
+            return self().canBreatheUnderwater();
+        }
+        return !fluid.canDrownIn(self());
     }
 
     /// Performs how an entity moves when within the fluid. If using custom
@@ -61,12 +49,12 @@ public interface ILivingEntityExtension extends IEntityExtension {
     /// movement logic will default to water if [FluidType#getIsWaterLike()] returns
     /// `true` or no movement if it returns `false`.
     ///
-    /// @param type           the type of the fluid
+    /// @param fluid          the type of the fluid
     /// @param movementVector the velocity of how the entity wants to move
     /// @param gravity        the gravity to apply to the entity
     /// @return `true` if custom movement logic is performed, `false` otherwise
-    default boolean moveInFluid(FluidType type, Vec3 movementVector, double gravity) {
-        return type.move(self(), movementVector, gravity);
+    default boolean moveInFluid(Fluid fluid, Vec3 movementVector, double gravity) {
+        return fluid.move(self(), movementVector, gravity);
     }
 
     /**

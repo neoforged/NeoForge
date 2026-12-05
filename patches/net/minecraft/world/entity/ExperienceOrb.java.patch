@@ -1,5 +1,15 @@
 --- a/net/minecraft/world/entity/ExperienceOrb.java
 +++ b/net/minecraft/world/entity/ExperienceOrb.java
+@@ -108,7 +_,8 @@
+         } else {
+             super.tick();
+             boolean colliding = !this.level().noCollision(this.getBoundingBox());
+-            if (this.isEyeInFluid(FluidTags.WATER)) {
++            // Neo: allow movement in any floatable fluid
++            if (this.isEyeInFluid(FluidTags.ENTITY_FLOATABLE)) {
+                 this.setUnderwaterMovement();
+             } else if (!colliding) {
+                 this.applyGravity();
 @@ -142,7 +_,9 @@
              this.applyEffectsFromBlocks();
              float friction = this.getAirDrag();

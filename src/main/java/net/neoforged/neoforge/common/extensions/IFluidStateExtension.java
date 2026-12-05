@@ -6,62 +6,16 @@
 package net.neoforged.neoforge.common.extensions;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.neoforged.neoforge.fluids.FluidType;
 import org.jspecify.annotations.Nullable;
 
 public interface IFluidStateExtension {
     private FluidState self() {
         return (FluidState) this;
-    }
-
-    /**
-     * Returns the explosion resistance of the fluid.
-     *
-     * @param level     the level the fluid is in
-     * @param pos       the position of the fluid
-     * @param explosion the explosion the fluid is absorbing
-     * @return the amount of the explosion the fluid can absorb
-     */
-    default float getExplosionResistance(BlockGetter level, BlockPos pos, Explosion explosion) {
-        return self().getType().getExplosionResistance(self(), level, pos, explosion);
-    }
-
-    /**
-     * Returns the type of this fluid.
-     *
-     * @return the type of this fluid
-     */
-    default FluidType getFluidType() {
-        return self().getType().getFluidType();
-    }
-
-    /**
-     * Returns whether the fluid can create a source.
-     *
-     * @param level the level that can get the fluid
-     * @param pos   the location of the fluid
-     * @return {@code true} if the fluid can create a source, {@code false} otherwise
-     */
-    default boolean canConvertToSource(ServerLevel level, BlockPos pos) {
-        return self().getType().canConvertToSource(self(), level, pos);
-    }
-
-    /**
-     * Returns whether the boat can be used on the fluid.
-     *
-     * @param boat the boat trying to be used on the fluid
-     * @return {@code true} if the boat can be used, {@code false} otherwise
-     */
-    default boolean supportsBoating(AbstractBoat boat) {
-        return self().getType().supportsBoating(self(), boat);
     }
 
     /**
