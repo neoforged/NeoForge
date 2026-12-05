@@ -44,7 +44,7 @@ import org.jspecify.annotations.Nullable;
 // this doesn't extend CompositeHolderSet because it doesn't need to cache a set
 public class NotHolderSet<T> implements ICustomHolderSet<T> {
     private final List<Runnable> owners = new ArrayList<>();
-    private final HolderSet<T> completeSet;
+    private final AnyHolderSet<T> completeSet;
     private final HolderSet<T> value;
     @Nullable
     private List<Holder<T>> list = null;
@@ -57,7 +57,7 @@ public class NotHolderSet<T> implements ICustomHolderSet<T> {
         this(registryLookup.getCompleteHolderSetOrThrow(), value);
     }
 
-    public NotHolderSet(HolderSet<T> completeSet, HolderSet<T> value) {
+    private NotHolderSet(AnyHolderSet<T> completeSet, HolderSet<T> value) {
         this.completeSet = completeSet;
         this.value = value;
         this.value.addInvalidationListener(this::invalidate);

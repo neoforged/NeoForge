@@ -1,49 +1,15 @@
 --- a/net/minecraft/commands/PlaceholderRegistries.java
 +++ b/net/minecraft/commands/PlaceholderRegistries.java
-@@ -22,13 +_,13 @@
-     }
- 
-     public static HolderGetter.Provider create(Stream<ResourceKey<? extends Registry<?>>> keys, PlaceholderRegistries.PlaceholderBehavior behavior) {
--        return new PlaceholderRegistries(keys.collect(Collectors.toUnmodifiableMap(k -> k, var1 -> createPlaceholder(behavior))));
-+        return new PlaceholderRegistries(keys.collect(Collectors.toUnmodifiableMap(k -> k, var1 -> createPlaceholder(behavior, var1))));
-     }
- 
--    private static <T> HolderGetter<T> createPlaceholder(PlaceholderRegistries.PlaceholderBehavior behavior) {
-+    private static <T> HolderGetter<T> createPlaceholder(PlaceholderRegistries.PlaceholderBehavior behavior, ResourceKey<? extends Registry<?>> registryKey) {
-         return switch (behavior) {
-             case REJECT_ALL -> new PlaceholderRegistries.EmptyRegistry();
--            case ACCEPT_ALL -> new PlaceholderRegistries.PlaceholderRegistry();
-+            case ACCEPT_ALL -> new PlaceholderRegistries.PlaceholderRegistry(registryKey);
-         };
-     }
- 
-@@ -47,6 +_,11 @@
+@@ -47,6 +_,12 @@
          public Optional<HolderSet.Named<T>> get(TagKey<T> id) {
              return Optional.empty();
          }
 +
 +        @Override
-+        public Optional<HolderSet<T>> getCompleteHolderSet() {
++        public Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
++            // Neo: Override the default implementation for the complete holderset so that it isn't provided
 +            return Optional.empty();
 +        }
      }
  
      public enum PlaceholderBehavior {
-@@ -68,6 +_,17 @@
-     private static class PlaceholderRegistry<T> implements HolderGetter<T> {
-         private final Map<ResourceKey<T>, Holder.Reference<T>> holders = new MapMaker().weakValues().makeMap();
-         private final Map<TagKey<T>, HolderSet.Named<T>> holderSets = new MapMaker().weakValues().makeMap();
-+        // Neo: Add support for the complete holder set
-+        private final Optional<HolderSet<T>> completeSet;
-+
-+        private PlaceholderRegistry(ResourceKey<? extends Registry<T>> registryKey) {
-+            this.completeSet = Optional.of(net.neoforged.neoforge.registries.holdersets.AnyHolderSet.unbound(registryKey));
-+        }
-+
-+        @Override
-+        public Optional<HolderSet<T>> getCompleteHolderSet() {
-+            return this.completeSet;
-+        }
- 
-         @Override
-         public Holder.Reference<T> getOrThrow(ResourceKey<T> id) {

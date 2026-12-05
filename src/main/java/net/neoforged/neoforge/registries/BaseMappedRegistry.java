@@ -11,7 +11,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -31,13 +30,13 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
     protected final List<ClearCallback<T>> clearCallbacks = new ArrayList<>();
     final Map<Identifier, Identifier> aliases = new HashMap<>();
     final Map<DataMapType<T, ?>, Map<ResourceKey<T>, ?>> dataMaps = new IdentityHashMap<>();
-    private final Optional<HolderSet<T>> completeSet;
+    private final Optional<AnyHolderSet<T>> completeSet;
 
     private int maxId = Integer.MAX_VALUE - 1;
     private boolean sync;
 
     protected BaseMappedRegistry() {
-        this.completeSet = Optional.of(new AnyHolderSet<>(key(), this));
+        this.completeSet = Optional.of(new AnyHolderSet<>(this));
     }
 
     void setSync(boolean sync) {
@@ -142,7 +141,7 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
     }
 
     @Override
-    public Optional<HolderSet<T>> getCompleteHolderSet() {
+    public Optional<AnyHolderSet<T>> getCompleteHolderSet() {
         return this.completeSet;
     }
 }

@@ -157,7 +157,7 @@
              }
 +
 +            @Override
-+            public Optional<HolderSet<T>> getCompleteHolderSet() {
++            public Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
 +                return MappedRegistry.this.getCompleteHolderSet();
 +            }
          };

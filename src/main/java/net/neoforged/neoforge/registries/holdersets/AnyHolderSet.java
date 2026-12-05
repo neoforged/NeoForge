@@ -16,9 +16,11 @@ import io.netty.handler.codec.EncoderException;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
+import net.minecraft.Optionull;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderOwner;
@@ -31,6 +33,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.registries.BaseMappedRegistry;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -44,18 +47,19 @@ import org.jspecify.annotations.Nullable;
  * </pre>
  */
 public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
-    private final ResourceKey<? extends Registry<? extends T>> registryKey;
-    @Nullable
-    private final HolderLookup<T> registryLookup;
+    private static final Optional<AnyHolderSet<?>> UNBOUND = Optional.of(new AnyHolderSet<>(null));
 
-    public static <T> AnyHolderSet<T> unbound(ResourceKey<? extends Registry<? extends T>> registryKey) {
-        return new AnyHolderSet<>(registryKey, null);
+    @SuppressWarnings("unchecked")
+    public static <T> Optional<AnyHolderSet<T>> unbound() {
+        return UNBOUND.map(set -> (AnyHolderSet<T>) set);
     }
 
+    @Nullable
+    private final BaseMappedRegistry<T> registry;
+
     @ApiStatus.Internal
-    public AnyHolderSet(ResourceKey<? extends Registry<? extends T>> registryKey, @Nullable HolderLookup<T> registryLookup) {
-        this.registryKey = registryKey;
-        this.registryLookup = registryLookup;
+    public AnyHolderSet(@Nullable BaseMappedRegistry<T> registry) {
+        this.registry = registry;
     }
 
     @Override
@@ -93,7 +97,8 @@ public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
         List<Holder<T>> holders = this.stream().toList();
         Holder<T> holder = i >= holders.size() ? null : holders.get(i);
         if (holder == null) {
-            throw new NoSuchElementException("No element " + i + " in registry " + this.registryKey);
+            //Note: We know registry is not null here as otherwise stream would have thrown an exception
+            throw new NoSuchElementException("No element " + i + " in registry " + Objects.requireNonNull(this.registry).key());
         }
 
         return holder;
@@ -124,19 +129,19 @@ public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
 
     @Override
     public boolean isBound() {
-        return this.registryLookup != null;
+        return this.registry != null;
     }
 
     private HolderLookup<T> registryLookup() {
-        if (this.registryLookup == null) {
-            throw new IllegalStateException("Trying to access unbound complete HolderSet for registry " + this.registryKey);
+        if (this.registry == null) {
+            throw new IllegalStateException("Trying to access unbound complete HolderSet");
         }
-        return this.registryLookup;
+        return this.registry;
     }
 
     @Override
     public String toString() {
-        return "AnySet(" + this.registryKey + ")";
+        return "AnySet(" + Optionull.mapOrDefault(this.registry, Registry::key, "unbound") + ")";
     }
 
     public static class Type implements HolderSetType {
@@ -154,7 +159,7 @@ public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
                     if (ops instanceof RegistryOps<A> registryOps) {
                         return registryOps.getter(registryKey)
                                 .map(getter -> getter.getCompleteHolderSet()
-                                        .map(set -> set instanceof AnyHolderSet<T> any ? DataResult.success(any) : null)
+                                        .map(DataResult::success)
                                         .orElseGet(() -> DataResult.error(() -> "Missing complete HolderSet for '" + registryKey.identifier() + "'")))
                                 .orElseGet(() -> DataResult.error(() -> "Registry " + registryKey.identifier() + " is not available in this context"));
                     }
@@ -174,13 +179,12 @@ public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
             return new StreamCodec<RegistryFriendlyByteBuf, AnyHolderSet<T>>() {
                 @Override
                 public AnyHolderSet<T> decode(RegistryFriendlyByteBuf buf) {
-                    return (AnyHolderSet<T>) buf.registries().getCompleteHolderSetOrThrow(registryKey);
+                    return buf.registries().getCompleteHolderSetOrThrow(registryKey);
                 }
 
                 @Override
                 public void encode(RegistryFriendlyByteBuf buf, AnyHolderSet<T> holderSet) {
-                    final var registryKeyIn = holderSet.registryKey;
-                    if (!registryKey.equals(registryKeyIn)) {
+                    if (holderSet.registry != null && !holderSet.registry.key().equals(registryKey)) {
                         throw new EncoderException("Can not encode " + holderSet
                                 + ", expected registry: " + registryKey.registry() + "/" + registryKey.identifier());
                     }

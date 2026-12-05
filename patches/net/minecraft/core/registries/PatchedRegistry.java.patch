@@ -1,27 +1,5 @@
 --- a/net/minecraft/core/registries/PatchedRegistry.java
 +++ b/net/minecraft/core/registries/PatchedRegistry.java
-@@ -24,13 +_,21 @@
-     private final ResourceKey<? extends Registry<? extends T>> key;
-     private final Lifecycle lifecycle;
-     private final Map<ResourceKey<T>, Holder.Reference<T>> entries = new HashMap<>();
-+    // Neo: Add support for the complete holder set
-+    private final Optional<HolderSet<T>> completeSet;
- 
-     private PatchedRegistry(ResourceKey<? extends Registry<? extends T>> key, Lifecycle lifecycle) {
-+        this.completeSet = Optional.of(net.neoforged.neoforge.registries.holdersets.AnyHolderSet.unbound(key));
-         this.key = key;
-         this.lifecycle = lifecycle;
-     }
- 
-     @Override
-+    public Optional<HolderSet<T>> getCompleteHolderSet() {
-+        return this.completeSet;
-+    }
-+
-+    @Override
-     public ResourceKey<? extends Registry<? extends T>> key() {
-         return this.key;
-     }
 @@ -73,8 +_,14 @@
          }
  

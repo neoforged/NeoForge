@@ -7,16 +7,22 @@ package net.neoforged.neoforge.common.extensions;
 
 import java.util.Optional;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.neoforged.neoforge.registries.holdersets.AnyHolderSet;
 
 public interface HolderGetterProviderExtension {
-    default <T> Optional<HolderSet<T>> getCompleteHolderSet(ResourceKey<? extends Registry<T>> registry) {
+    /// {@return the instance of the HolderSet representing all values of a registry}
+    /// 
+    /// @param registry Registry to get the HolderSet for.
+    default <T> Optional<AnyHolderSet<T>> getCompleteHolderSet(ResourceKey<? extends Registry<T>> registry) {
         return self().lookup(registry).flatMap(HolderGetterExtension::getCompleteHolderSet);
     }
 
-    default <T> HolderSet<T> getCompleteHolderSetOrThrow(ResourceKey<? extends Registry<T>> registry) {
+    /// {@return the instance of the HolderSet representing all values of a registry, or throws}
+    /// 
+    /// @param registry Registry to get the HolderSet for.
+    default <T> AnyHolderSet<T> getCompleteHolderSetOrThrow(ResourceKey<? extends Registry<T>> registry) {
         return getCompleteHolderSet(registry).orElseThrow(() -> new IllegalStateException("The complete HolderSet (AnyHolderSet) is missing for registry " + registry.identifier()));
     }
 
