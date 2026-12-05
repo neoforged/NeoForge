@@ -59,7 +59,7 @@
          }
      }
  
-+    /// @deprecated Neo: use [#canDrownInFluid(Fluid)] instead
++    /// @deprecated Neo: use [#canBreatheUnderFluid(Fluid)] instead
 +    @Deprecated
      public boolean canBreatheUnderwater() {
          return this.is(EntityTypeTags.CAN_BREATHE_UNDER_WATER);
@@ -559,13 +559,47 @@
      }
  
      public float getArmorCoverPercentage() {
-@@ -2401,6 +_,7 @@
+@@ -2401,14 +_,27 @@
              }
  
              this.needsSync = true;
 +            net.neoforged.neoforge.common.CommonHooks.onLivingJump(this);
          }
      }
+ 
++    /// @deprecated Neo: use [#goDownInLiquid(Fluid)] instead
++    @Deprecated
+     public void goDownInWater() {
+-        this.addDeltaMovement(0.0, -0.04F, 0.0);
++        // Neo: apply swim speed attribute
++        double multiplier = self().getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED);
++        this.addDeltaMovement(0.0, -0.04F * multiplier, 0.0);
+     }
+ 
+     protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes) {
++        // Neo: apply swim speed attribute to swimmable fluids
++        for (Holder<Fluid> fluid : fluidTypes) {
++            if (fluid.is(FluidTags.SWIMMABLE)) {
++                double multiplier = this.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED);
++                this.addDeltaMovement(0.0, 0.04F * multiplier, 0.0);
++                return;
++            }
++        }
+         this.addDeltaMovement(0.0, 0.04F, 0.0);
+     }
+ 
+@@ -2500,9 +_,11 @@
+         boolean isFalling = this.getDeltaMovement().y <= 0.0;
+         double oldY = this.getY();
+         double baseGravity = this.getEffectiveGravity();
++        // Neo: allow the entity and the fluid to take control over fluid movement
++        if (!this.fluidInteraction.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity)))
+         if (this.isInWater()) {
+             this.travelInWater(input, baseGravity, isFalling, oldY);
+-        } else {
++        } else if (this.isInLava()) { // Neo: only apply lava movement if the player is actually in lava and not another fluid
+             this.travelInLava(input, baseGravity, isFalling, oldY);
+         }
  
 @@ -2526,6 +_,7 @@
              slowDown = 0.96F;

@@ -44,7 +44,7 @@
 +    /// Neo: {@return whether the given fluid supports boating with the given boat}
 +    private static boolean canBoatInFluid(net.minecraft.world.entity.@org.jspecify.annotations.Nullable Entity entity, net.minecraft.world.level.material.FluidState fluid) {
 +        if (entity instanceof AbstractBoat boat) {
-+            return boat.canBoatInFluid(fluid);
++            return boat.canBoatInFluid(fluid.typeHolder());
 +        }
 +        return fluid.is(FluidTags.WATER);
      }

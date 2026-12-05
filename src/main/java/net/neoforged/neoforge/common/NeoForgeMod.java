@@ -548,8 +548,6 @@ public class NeoForgeMod {
             // register fluids
             event.register(Registries.FLUID, helper -> {
                 Fluid.Properties properties = Fluid.Properties.of()
-                        .density(1024)
-                        .viscosity(1024)
                         .bucketItem(ItemIds.MILK_BUCKET)
                         .soundEvent(BUCKET_FILL_MILK.value())
                         .sound(SoundActions.BUCKET_EMPTY, BUCKET_EMPTY_MILK);

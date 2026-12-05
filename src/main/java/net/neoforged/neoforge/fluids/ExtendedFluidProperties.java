@@ -36,10 +36,7 @@ public final class ExtendedFluidProperties {
     @Nullable
     private final PathType adjacentPathType;
     private final boolean canHydrate;
-    private final int lightLevel;
-    private final int density;
-    private final int temperature;
-    private final int viscosity;
+    private final int lightEmission;
     private final Rarity rarity;
     @Nullable
     private final DripstoneDripInfo dripInfo;
@@ -56,10 +53,7 @@ public final class ExtendedFluidProperties {
         this.pathType = builder.pathType;
         this.adjacentPathType = builder.adjacentPathType;
         this.canHydrate = builder.canHydrate;
-        this.lightLevel = builder.lightLevel;
-        this.density = builder.density;
-        this.temperature = builder.temperature;
-        this.viscosity = builder.viscosity;
+        this.lightEmission = builder.lightEmission;
         this.rarity = builder.rarity;
         this.dripInfo = builder.dripInfo;
         this.sounds = Map.copyOf(builder.sounds);
@@ -97,20 +91,8 @@ public final class ExtendedFluidProperties {
         return canHydrate;
     }
 
-    public int getLightLevel() {
-        return lightLevel;
-    }
-
-    public int getDensity() {
-        return density;
-    }
-
-    public int getTemperature() {
-        return temperature;
-    }
-
-    public int getViscosity() {
-        return viscosity;
+    public int getLightEmission() {
+        return lightEmission;
     }
 
     public Rarity getRarity() {
@@ -145,10 +127,7 @@ public final class ExtendedFluidProperties {
         @Nullable
         private PathType adjacentPathType = PathType.WATER_BORDER;
         private boolean canHydrate = false;
-        private int lightLevel = 0;
-        private int density = 1000;
-        private int temperature = 300;
-        private int viscosity = 1000;
+        private int lightEmission = 0;
         private Rarity rarity = Rarity.COMMON;
         @Nullable
         private DripstoneDripInfo dripInfo;
@@ -190,26 +169,11 @@ public final class ExtendedFluidProperties {
             this.canHydrate = canHydrate;
         }
 
-        public void lightLevel(int lightLevel) {
-            if (lightLevel < 0 || lightLevel > LightEngine.MAX_LEVEL) {
-                throw new IllegalArgumentException("The light level should be between [0,15].");
+        public void lightEmission(int lightEmission) {
+            if (lightEmission < 0 || lightEmission > LightEngine.MAX_LEVEL) {
+                throw new IllegalArgumentException("The light level must be between [0,15].");
             }
-            this.lightLevel = lightLevel;
-        }
-
-        public void density(int density) {
-            this.density = density;
-        }
-
-        public void temperature(int temperature) {
-            this.temperature = temperature;
-        }
-
-        public void viscosity(int viscosity) {
-            if (viscosity < 0) {
-                throw new IllegalArgumentException("The viscosity should never be negative.");
-            }
-            this.viscosity = viscosity;
+            this.lightEmission = lightEmission;
         }
 
         public void rarity(Rarity rarity) {
