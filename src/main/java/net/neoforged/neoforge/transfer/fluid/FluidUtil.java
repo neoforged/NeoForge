@@ -172,8 +172,7 @@ public final class FluidUtil {
      * @param pickup   True if the fluid was extracted from the handler, false if it was inserted.
      */
     public static void triggerSoundAndGameEvent(FluidResource resource, Level level, Vec3 position, @Nullable Player player, boolean pickup) {
-        var stack = resource.toStack(FluidInstance.BUCKET_VOLUME);
-        var soundEvent = pickup ? resource.getFluid().getPickupSound().orElse(null) : resource.getFluid().getSound(stack, SoundActions.BUCKET_EMPTY);
+        var soundEvent = pickup ? resource.getFluid().getPickupSound().orElse(null) : resource.getFluid().getSound(SoundActions.BUCKET_EMPTY);
         if (soundEvent != null) {
             level.playSound(null, position.x, position.y, position.z, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
@@ -335,9 +334,9 @@ public final class FluidUtil {
     }
 
     private static boolean tryPlaceFluid(FluidResource resource, @Nullable Player player, Level level, BlockPos pos, boolean validatePlaced, @Nullable TransactionContext transaction) {
-        var stack = resource.toStack(FluidInstance.BUCKET_VOLUME);
+        FluidStack stack = resource.toStack(FluidInstance.BUCKET_VOLUME);
         Fluid fluid = resource.getFluid();
-        if (stack.isEmpty() || !fluid.canBePlacedInLevel(level, pos, stack)) {
+        if (stack.isEmpty() || fluid.defaultFluidState().createLegacyBlock().isAir()) {
             return false;
         }
 
@@ -364,8 +363,8 @@ public final class FluidUtil {
                 if (!level.isClientSide() && isDestReplaceable && !destBlockState.liquid()) {
                     level.destroyBlock(pos, true);
                 }
-                var state = fluid.getBlockForFluidState(level, pos, resource.getFluid().defaultFluidState());
-                level.setBlock(pos, state, Block.UPDATE_ALL_IMMEDIATE);
+                var state = fluid.getStateForPlacement(level, pos, stack);
+                level.setBlock(pos, state.createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
             }
             playSoundAndGameEvent(resource, level, pos, player, transaction, false);
             return true;

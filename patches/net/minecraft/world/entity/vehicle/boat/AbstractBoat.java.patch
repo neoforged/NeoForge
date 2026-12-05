@@ -5,7 +5,7 @@
                      pos.set(x, y, z);
                      FluidState fluidState = this.level().getFluidState(pos);
 -                    if (fluidState.is(FluidTags.WATER)) {
-+                    if (this.canBoatInFluid(fluidState)) {
++                    if (this.canBoatInFluid(fluidState.typeHolder())) {
                          blockHeight = Math.max(blockHeight, fluidState.getHeight(this.level(), pos));
                      }
  
@@ -24,7 +24,7 @@
                      pos.set(x, y, z);
                      FluidState fluidState = this.level().getFluidState(pos);
 -                    if (fluidState.is(FluidTags.WATER)) {
-+                    if (this.canBoatInFluid(fluidState)) {
++                    if (this.canBoatInFluid(fluidState.typeHolder())) {
                          float height = y + fluidState.getHeight(this.level(), pos);
                          this.waterLevel = Math.max(height, this.waterLevel);
                          inWater |= bb.minY < height;
@@ -33,7 +33,16 @@
                      pos.set(x, y, z);
                      FluidState fluidState = this.level().getFluidState(pos);
 -                    if (fluidState.is(FluidTags.WATER) && maxY < pos.getY() + fluidState.getHeight(this.level(), pos)) {
-+                    if (this.canBoatInFluid(fluidState) && maxY < pos.getY() + fluidState.getHeight(this.level(), pos)) {
++                    if (this.canBoatInFluid(fluidState.typeHolder()) && maxY < pos.getY() + fluidState.getHeight(this.level(), pos)) {
                          if (!fluidState.isSource()) {
                              return AbstractBoat.Status.UNDER_FLOWING_WATER;
                          }
+@@ -780,7 +_,7 @@
+ 
+     @Override
+     protected boolean canAddPassenger(Entity passenger) {
+-        return this.getPassengers().size() < this.getMaxPassengers() && !this.isEyeInFluid(FluidTags.WATER);
++        return this.getPassengers().size() < this.getMaxPassengers() && !this.fluidInteraction.isEyeInFluidMatching(this, (entity, type, _) -> entity.canBoatInFluid(type));
+     }
+ 
+     protected int getMaxPassengers() {

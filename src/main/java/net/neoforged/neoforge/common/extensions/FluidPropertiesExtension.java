@@ -114,36 +114,8 @@ public interface FluidPropertiesExtension {
     /// @param lightLevel the light level emitted by the fluid
     /// @return the property holder instance
     /// @throws IllegalArgumentException if light level is not between [0,15]
-    default Fluid.Properties lightLevel(int lightLevel) {
-        getExtendedProperties().lightLevel(lightLevel);
-        return self();
-    }
-
-    /// Sets the density of the fluid.
-    ///
-    /// @param density the density of the fluid
-    /// @return the property holder instance
-    default Fluid.Properties density(int density) {
-        getExtendedProperties().density(density);
-        return self();
-    }
-
-    /// Sets the temperature of the fluid.
-    ///
-    /// @param temperature the temperature of the fluid
-    /// @return the property holder instance
-    default Fluid.Properties temperature(int temperature) {
-        getExtendedProperties().temperature(temperature);
-        return self();
-    }
-
-    /// Sets the viscosity, or thickness, of the fluid.
-    ///
-    /// @param viscosity the viscosity of the fluid
-    /// @return the property holder instance
-    /// @throws IllegalArgumentException if viscosity is negative
-    default Fluid.Properties viscosity(int viscosity) {
-        getExtendedProperties().viscosity(viscosity);
+    default Fluid.Properties lightEmission(int lightLevel) {
+        getExtendedProperties().lightEmission(lightLevel);
         return self();
     }
 
@@ -163,6 +135,7 @@ public interface FluidPropertiesExtension {
     /// @param cauldron     The block the Pointed Dripstone should replace an empty cauldron with when it successfully tries to fill the cauldron
     /// @param fillSound    The sound that plays when the Pointed Dripstone successfully tries to fill an empty cauldron. If null, no sound will play. Note that if your block class does not extend [CauldronBlock], this sound will not play regardless.
     /// @return the property holder instance
+    @SuppressWarnings("deprecation")
     default Fluid.Properties dripstoneTransfer(double chance, ParticleOptions dripParticle, Block cauldron, @Nullable SoundEvent fillSound) {
         getExtendedProperties().dripstoneTransfer(dripParticle, cauldron, fillSound);
         return self().dripstoneTransferProbability(chance);
@@ -193,10 +166,7 @@ public interface FluidPropertiesExtension {
                 .canPushEntity(false)
                 .canDrown(false)
                 .pathType(null)
-                .adjacentPathType(null)
-                .density(0)
-                .temperature(0)
-                .viscosity(0);
+                .adjacentPathType(null);
     }
 
     @ApiStatus.Internal
@@ -222,10 +192,7 @@ public interface FluidPropertiesExtension {
                 .adjacentPathType(null)
                 .itemMovementMultiplier(.95)
                 .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA)
-                .lightLevel(15)
-                .density(3000)
-                .viscosity(6000)
-                .temperature(1300)
+                .lightEmission(15)
                 .dripstoneTransfer(
                         PointedDripstoneBlock.MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK / 3F,
                         ParticleTypes.DRIPPING_DRIPSTONE_LAVA,

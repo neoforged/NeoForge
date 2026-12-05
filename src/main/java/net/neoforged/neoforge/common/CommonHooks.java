@@ -1395,7 +1395,7 @@ public class CommonHooks {
 
     /**
      * Handles living entities being underwater. This fires the {@link LivingBreatheEvent} and if the entity's air supply is less than or equal to zero also the {@link LivingDrownEvent}. Additionally, when the entity is underwater it will
-     * dismount if {@link IEntityExtension#canBeRiddenUnderFluid(Fluid, Entity)} returns false.
+     * dismount if {@link IEntityExtension#dismountsUnderFluid(Fluid, Entity)} returns true.
      *
      * @param entity           The living entity which is currently updated
      * @param consumeAirAmount The amount of air to consume when the entity is unable to breathe
@@ -1405,10 +1405,10 @@ public class CommonHooks {
     public static void onLivingBreathe(LivingEntity entity, ServerLevel level, int consumeAirAmount, int refillAirAmount) {
         // Check things that vanilla considers to be air - these will cause the air supply to be increased.
         EntityFluidInteraction fluidInteraction = entity.getFluidInteraction();
-        boolean isAir = /*!fluidInteraction.isEyeInFluidMatching(entity, (_, type, _) -> !type.isAir()) ||*/ entity.level().getBlockState(BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ())).is(Blocks.BUBBLE_COLUMN);
+        boolean isAir = !entity.isEyeInFluidMatching((_, fluid, _) -> !fluid.value().defaultFluidState().isEmpty()) || entity.level().getBlockState(BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ())).is(Blocks.BUBBLE_COLUMN);
         boolean canBreathe = isAir;
         // The following effects cause the entity to not drown, but do not cause the air supply to be increased.
-        if (!isAir && (MobEffectUtil.hasWaterBreathing(entity) || /*!fluidInteraction.isEyeInFluidMatching(entity, (e, type, _) -> e.canDrownInFluidType(type)) ||*/ (entity instanceof Player player && player.getAbilities().invulnerable))) {
+        if (!isAir && (MobEffectUtil.hasWaterBreathing(entity) || !fluidInteraction.isEyeInFluidMatching(entity, (e, fluid, _) -> !e.canBreatheUnderFluid(fluid.value())) || (entity instanceof Player player && player.getAbilities().invulnerable))) {
             canBreathe = true;
             refillAirAmount = 0;
         }
@@ -1439,9 +1439,9 @@ public class CommonHooks {
             }
         }
 
-        //if (!isAir && entity.isPassenger() && entity.getVehicle() != null && fluidInteraction.isEyeInFluidMatching(entity, (e, fluid, _) -> !e.getVehicle().canBeRiddenUnderFluid(fluid, e))) {
-        //    entity.stopRiding();
-        //}
+        if (!isAir && entity.isPassenger() && entity.getVehicle() != null && entity.isEyeInFluidMatching((e, fluid, _) -> e.getVehicle().dismountsUnderFluid(fluid.value(), e))) {
+            entity.stopRiding();
+        }
     }
 
     private static final Set<Class<?>> checkedComponentClasses = ConcurrentHashMap.newKeySet();

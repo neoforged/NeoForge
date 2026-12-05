@@ -1,14 +1,5 @@
 --- a/net/minecraft/world/entity/player/Player.java
 +++ b/net/minecraft/world/entity/player/Player.java
-@@ -290,6 +_,7 @@
-             this.lastItemInMainHand = mainHandItemStack.copy();
-         }
- 
--        if (!this.isEyeInFluid(FluidTags.WATER) && this.isEquipped(Items.TURTLE_HELMET)) {
-+        if (!this.getFluidInteraction().isEyeInFluidMatching(this, (entity, type, _) -> entity.canDrownInFluidType(type)) && this.isEquipped(Items.TURTLE_HELMET)) {
-             this.turtleHelmetTick();
-         }
- 
 @@ -316,7 +_,7 @@
      }
  
