@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/protocol/BundlerInfo.java
 +++ b/net/minecraft/network/protocol/BundlerInfo.java
-@@ -27,6 +_,26 @@
+@@ -27,6 +_,24 @@
              }
  
              @Override
@@ -8,9 +8,7 @@
 +                if (bundlePacket.type() == bundlePacketType) {
 +                    P p = (P)bundlePacket;
 +                    java.util.List<Packet<?>> packets = net.neoforged.neoforge.network.registration.NetworkRegistry.filterGameBundlePackets(context, p.subPackets());
-+                    if (packets.isEmpty()) {
-+                        return;
-+                    }
++                    // An empty bundle still sends the delimiters, as the encoder must produce at least one message
 +                    if (packets.size() == 1) {
 +                        packetSender.accept(packets.getFirst());
 +                        return;
