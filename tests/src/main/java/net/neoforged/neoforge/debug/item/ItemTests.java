@@ -8,7 +8,7 @@ package net.neoforged.neoforge.debug.item;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -60,6 +60,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -81,10 +82,13 @@ public class ItemTests {
         test.registerGameTestTemplate(StructureTemplateBuilder.withSize(3, 4, 3)
                 .placeSustainedWater(1, 2, 1, Blocks.IRON_BLOCK.defaultBlockState()));
 
-        final var captureDispensedEntities = new AtomicBoolean();
+        // The bounds of the test while capturing, null otherwise
+        final var captureBounds = new AtomicReference<AABB>();
         final var dispensedEntities = new ArrayList<Entity>();
         test.eventListeners().forge().addListener((EntityJoinLevelEvent event) -> {
-            if (captureDispensedEntities.get()) {
+            AABB bounds = captureBounds.get();
+            // Only count server-side entities inside the test, ignoring unrelated spawns and the client-side copies in singleplayer
+            if (bounds != null && !event.getLevel().isClientSide() && bounds.contains(event.getEntity().position())) {
                 dispensedEntities.add(event.getEntity());
             }
         });
@@ -103,11 +107,11 @@ public class ItemTests {
                     .thenExecute(() -> helper.getBlockEntity(1, 1, 1, DispenserBlockEntity.class).setItem(0, boatStack))
                     .thenExecute(() -> {
                         dispensedEntities.clear();
-                        captureDispensedEntities.set(true);
+                        captureBounds.set(helper.getBounds());
                     })
                     .thenExecute(() -> helper.pulseRedstone(new BlockPos(1, 1, 2), 3))
                     .thenExecuteAfter(5, () -> {
-                        captureDispensedEntities.set(false);
+                        captureBounds.set(null);
                         try {
                             helper.assertTrue(
                                     dispensedEntities.size() == 1,
