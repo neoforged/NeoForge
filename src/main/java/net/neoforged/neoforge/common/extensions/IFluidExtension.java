@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -29,7 +28,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -53,37 +51,6 @@ public interface IFluidExtension {
         return (Fluid) this;
     }
 
-    /// Returns the explosion resistance of the fluid.
-    ///
-    /// @param state     the state of the fluid
-    /// @param level     the level the fluid is in
-    /// @param pos       the position of the fluid
-    /// @param explosion the explosion the fluid is absorbing
-    /// @return the amount of the explosion the fluid can absorb
-    @SuppressWarnings("deprecation")
-    default float getExplosionResistance(FluidState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        return state.getExplosionResistance();
-    }
-
-    /// Returns whether the fluid can create a source.
-    ///
-    /// @param state the state of the fluid
-    /// @param level the level that can get the fluid
-    /// @param pos   the location of the fluid
-    /// @return `true` if the fluid can create a source, `false` otherwise
-    default boolean canConvertToSource(FluidState state, ServerLevel level, BlockPos pos) {
-        return false;
-    }
-
-    /// Returns whether the entity can swim in the fluid.
-    ///
-    /// @param entity the entity in the fluid
-    /// @return `true` if the entity can swim in the fluid, `false` otherwise
-    @SuppressWarnings("deprecation")
-    default boolean canSwim(Entity entity) {
-        return self().builtInRegistryHolder().is(FluidTags.SWIMMABLE);
-    }
-
     /// Returns whether the fluid can push an entity.
     ///
     /// @param entity the entity in the fluid
@@ -100,23 +67,11 @@ public interface IFluidExtension {
         return getExtendedProperties().canDrown();
     }
 
-    /// Returns whether the entity can ride in this vehicle under the fluid.
-    ///
-    /// @param vehicle the vehicle being ridden in
-    /// @param rider   the entity riding the vehicle
-    /// @return `true` if the vehicle can be ridden in under this fluid,
-    ///         `false` otherwise
-    @SuppressWarnings("deprecation")
-    default boolean canRideVehicleUnder(Entity vehicle, Entity rider) {
-        return self() != Fluids.WATER || !vehicle.dismountsUnderwater();
-    }
-
     /// Returns whether the boat can be used on the fluid.
     ///
-    /// @param state The state of the fluid
     /// @param boat  The boat trying to be used on the fluid
     /// @return `true` if the boat can be used, `false` otherwise
-    default boolean supportsBoating(FluidState state, AbstractBoat boat) {
+    default boolean supportsBoating(AbstractBoat boat) {
         return getExtendedProperties().supportsBoating();
     }
 
@@ -155,19 +110,8 @@ public interface IFluidExtension {
     /// should render full-bright when `applyFluidLuminosity` is `true`.
     ///
     /// @return the light level emitted by the fluid
-    default int getLightLevel() {
-        return getExtendedProperties().getLightLevel();
-    }
-
-    /// Returns the light level emitted by the fluid.
-    ///
-    /// Note: This must be a value between `[0,15]`. If not specified, the
-    /// light level is `0` as most fluids do not emit light.
-    ///
-    /// @param stack the stack holding the fluid
-    /// @return the light level emitted by the fluid
-    default int getLightLevel(FluidStack stack) {
-        return this.getLightLevel();
+    default int getLightEmission() {
+        return getExtendedProperties().getLightEmission();
     }
 
     /// Returns the light level emitted by the fluid.
@@ -179,135 +123,8 @@ public interface IFluidExtension {
     /// @param getter the getter which can get the fluid
     /// @param pos    the position of the fluid
     /// @return the light level emitted by the fluid
-    default int getLightLevel(FluidState state, BlockAndLightGetter getter, BlockPos pos) {
-        return this.getLightLevel();
-    }
-
-    /// Returns the density of the fluid.
-    ///
-    /// Note: This is an arbitrary number. Negative or zero values indicate
-    /// that the fluid is lighter than air. If not specified, the density is
-    /// approximately equivalent to the real-life density of water in `kg/m^3`.
-    ///
-    /// @return the density of the fluid
-    default int getDensity() {
-        return getExtendedProperties().getDensity();
-    }
-
-    /// Returns the density of the fluid.
-    ///
-    /// Note: This is an arbitrary number. Negative or zero values indicate
-    /// that the fluid is lighter than air. If not specified, the density is
-    /// approximately equivalent to the real-life density of water in `kg/m^3`.
-    ///
-    /// @param stack the stack holding the fluid
-    /// @return the density of the fluid
-    default int getDensity(FluidStack stack) {
-        return this.getDensity();
-    }
-
-    /// Returns the density of the fluid.
-    ///
-    /// Note: This is an arbitrary number. Negative or zero values indicate
-    /// that the fluid is lighter than air. If not specified, the density is
-    /// approximately equivalent to the real-life density of water in `kg/m^3`.
-    ///
-    /// @param state  the state of the fluid
-    /// @param getter the getter which can get the fluid
-    /// @param pos    the position of the fluid
-    /// @return the density of the fluid
-    default int getDensity(FluidState state, BlockAndLightGetter getter, BlockPos pos) {
-        return this.getDensity();
-    }
-
-    /// Returns the temperature of the fluid.
-    ///
-    /// Note: This is an arbitrary number. Higher temperature values indicate
-    /// that the fluid is hotter. If not specified, the temperature is approximately
-    /// equivalent to the real-life room temperature of water in `Kelvin`.
-    ///
-    /// @return the temperature of the fluid
-    default int getTemperature() {
-        return getExtendedProperties().getTemperature();
-    }
-
-    /// Returns the temperature of the fluid.
-    ///
-    /// Note: This is an arbitrary number. Higher temperature values indicate
-    /// that the fluid is hotter. If not specified, the temperature is approximately
-    /// equivalent to the real-life room temperature of water in `Kelvin`.
-    ///
-    /// @param stack the stack holding the fluid
-    /// @return the temperature of the fluid
-    default int getTemperature(FluidStack stack) {
-        return this.getTemperature();
-    }
-
-    /// Returns the temperature of the fluid.
-    ///
-    /// Note: This is an arbitrary number. Higher temperature values indicate
-    /// that the fluid is hotter. If not specified, the temperature is approximately
-    /// equivalent to the real-life room temperature of water in `Kelvin`.
-    ///
-    /// @param state  the state of the fluid
-    /// @param getter the getter which can get the fluid
-    /// @param pos    the position of the fluid
-    /// @return the temperature of the fluid
-    default int getTemperature(FluidState state, BlockAndLightGetter getter, BlockPos pos) {
-        return this.getTemperature();
-    }
-
-    /// Returns the viscosity, or thickness, of the fluid.
-    ///
-    /// Note: This is an arbitrary number. The value should never be negative.
-    /// Higher viscosity values indicate that the fluid flows more slowly. If not
-    /// specified, the viscosity is approximately equivalent to the real-life
-    /// viscosity of water in `m/s^2`.
-    ///
-    /// @return the viscosity of the fluid
-    default int getViscosity() {
-        return getExtendedProperties().getViscosity();
-    }
-
-    /// Returns the viscosity, or thickness, of the fluid.
-    ///
-    /// Note: This is an arbitrary number. The value should never be negative.
-    /// Higher viscosity values indicate that the fluid flows more slowly. If not
-    /// specified, the viscosity is approximately equivalent to the real-life
-    /// viscosity of water in `m/s^2`.
-    ///
-    /// @param stack the stack holding the fluid
-    /// @return the viscosity of the fluid
-    default int getViscosity(FluidStack stack) {
-        return this.getViscosity();
-    }
-
-    /// Returns the viscosity, or thickness, of the fluid.
-    ///
-    /// Note: This is an arbitrary number. The value should never be negative.
-    /// Higher viscosity values indicate that the fluid flows more slowly. If not
-    /// specified, the viscosity is approximately equivalent to the real-life
-    /// viscosity of water in `m/s^2`.
-    ///
-    /// @param state  the state of the fluid
-    /// @param getter the getter which can get the fluid
-    /// @param pos    the position of the fluid
-    /// @return the viscosity of the fluid
-    default int getViscosity(FluidState state, BlockAndLightGetter getter, BlockPos pos) {
-        return this.getViscosity();
-    }
-
-    /// Returns whether a fluid is lighter than air. If the fluid's density
-    /// is lower than or equal `0`, the fluid is considered lighter than air.
-    ///
-    /// Tip: `0` is the "canonical" density of air within NeoForge.
-    ///
-    /// Note: Fluids lighter than air will have their bucket model rotated
-    /// upside-down.
-    ///
-    /// @return `true` if the fluid is lighter than air, `false` otherwise
-    default boolean isLighterThanAir() {
-        return this.getDensity() <= 0;
+    default int getLightEmission(FluidState state, BlockAndLightGetter getter, BlockPos pos) {
+        return this.getLightEmission();
     }
 
     /// {@return the rarity of the fluid}
@@ -315,14 +132,6 @@ public interface IFluidExtension {
     /// Note: If not specified, the rarity of the fluid is [Rarity#COMMON].
     default Rarity getRarity() {
         return getExtendedProperties().getRarity();
-    }
-
-    default double getFlowScale(Entity entity) {
-        return self().getFlowScale(entity.level());
-    }
-
-    default float getFallDistanceMultiplier(Entity entity) {
-        return self().getFallDistanceMultiplier();
     }
 
     /// Determines if this fluid should be vaporized when placed into a level.
@@ -351,7 +160,7 @@ public interface IFluidExtension {
     ///
     /// @see BucketItem#emptyContents(LivingEntity, Level, BlockPos, BlockHitResult, ItemStack)
     default void onVaporize(@Nullable LivingEntity entity, Level level, BlockPos pos, FluidStack stack) {
-        SoundEvent sound = this.getSound(entity, level, pos, SoundActions.FLUID_VAPORIZE);
+        SoundEvent sound = this.getSound(SoundActions.FLUID_VAPORIZE);
         level.playSound(entity, pos, sound != null ? sound : SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
 
         if (level instanceof ServerLevel serverLevel) {
@@ -381,7 +190,7 @@ public interface IFluidExtension {
             BlockState cauldronBlock = getDripInfo().filledCauldron().defaultBlockState();
             level.setBlockAndUpdate(cauldronPos, cauldronBlock);
             level.gameEvent(GameEvent.BLOCK_CHANGE, cauldronPos, GameEvent.Context.of(cauldronBlock));
-            SoundEvent dripSound = getSound(null, level, cauldronPos, SoundActions.CAULDRON_DRIP);
+            SoundEvent dripSound = getSound(SoundActions.CAULDRON_DRIP);
             if (dripSound != null) {
                 level.playSound(null, cauldronPos, dripSound, SoundSource.BLOCKS, 2.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
             }
@@ -422,16 +231,6 @@ public interface IFluidExtension {
     @Nullable
     default PathType getAdjacentBlockPathType(FluidState state, BlockGetter level, BlockPos pos, @Nullable Mob mob, PathType originalType) {
         return getExtendedProperties().getAdjacentBlockPathType();
-    }
-
-    /// Returns whether the fluid can hydrate.
-    ///
-    /// Hydration is an arbitrary word which depends on the implementation.
-    ///
-    /// @param stack the stack holding the fluid
-    /// @return `true` if the fluid can hydrate, `false` otherwise
-    default boolean canHydrate(FluidStack stack) {
-        return getExtendedProperties().canHydrate();
     }
 
     /// Returns whether the entity can be hydrated by this fluid.
@@ -487,16 +286,6 @@ public interface IFluidExtension {
         return new ItemStack(BuiltInRegistries.ITEM.getOrThrow(self().getBucket()).value());
     }
 
-    /// Returns the associated [BlockState] for a [FluidState].
-    ///
-    /// @param getter the getter which can get the level data
-    /// @param pos    the position of where the fluid would be
-    /// @param state  the state of the fluid
-    /// @return the [BlockState] of a fluid
-    default BlockState getBlockForFluidState(BlockAndLightGetter getter, BlockPos pos, FluidState state) {
-        return state.createLegacyBlock();
-    }
-
     /// Returns the [FluidState] when a [FluidStack] is trying to
     /// place it.
     ///
@@ -506,28 +295,6 @@ public interface IFluidExtension {
     /// @return the [FluidState] being placed
     default FluidState getStateForPlacement(BlockAndLightGetter getter, BlockPos pos, FluidStack stack) {
         return stack.getFluid().defaultFluidState();
-    }
-
-    /// Returns whether the fluid can be placed in the level.
-    ///
-    /// @param getter the getter which can get the level data
-    /// @param pos    the position of where the fluid is being placed
-    /// @param state  the state of the fluid being placed
-    /// @return `true` if the fluid can be placed, `false` otherwise
-    @ApiStatus.NonExtendable
-    default boolean canBePlacedInLevel(BlockAndLightGetter getter, BlockPos pos, FluidState state) {
-        return !this.getBlockForFluidState(getter, pos, state).isAir();
-    }
-
-    /// Returns whether the fluid can be placed in the level.
-    ///
-    /// @param getter the getter which can get the level data
-    /// @param pos    the position of where the fluid is being placed
-    /// @param stack  the stack holding the fluid
-    /// @return `true` if the fluid can be placed, `false` otherwise
-    @ApiStatus.NonExtendable
-    default boolean canBePlacedInLevel(BlockAndLightGetter getter, BlockPos pos, FluidStack stack) {
-        return this.canBePlacedInLevel(getter, pos, this.getStateForPlacement(getter, pos, stack));
     }
 
     /// Adds additional tooltip components for the given [FluidStack].
@@ -554,42 +321,6 @@ public interface IFluidExtension {
     @Nullable
     default SoundEvent getSound(SoundAction action) {
         return getExtendedProperties().getSound(action);
-    }
-
-    /// Returns a sound to play when a certain action is performed. If no
-    /// sound is present, then the sound will be `null`.
-    ///
-    /// @param stack  the stack holding the fluid
-    /// @param action the action being performed
-    /// @return the sound to play when performing the action
-    @Nullable
-    default SoundEvent getSound(FluidStack stack, SoundAction action) {
-        return getSound(action);
-    }
-
-    /// Returns a sound to play when a certain action is performed by the
-    /// entity in the fluid. If no sound is present, then the sound will be
-    /// `null`.
-    ///
-    /// @param entity the entity in the fluid
-    /// @param action the action being performed
-    /// @return the sound to play when performing the action
-    @Nullable
-    default SoundEvent getSound(Entity entity, SoundAction action) {
-        return getSound(action);
-    }
-
-    /// Returns a sound to play when a certain action is performed at a
-    /// position. If no sound is present, then the sound will be `null`.
-    ///
-    /// @param entity The entity listening to the sound
-    /// @param level  The level which contains the fluid
-    /// @param pos    The position of the fluid
-    /// @param action The action being performed
-    /// @return the sound to play when performing the action
-    @Nullable
-    default SoundEvent getSound(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, SoundAction action) {
-        return getSound(action);
     }
 
     /// Returns the component representing the name of the fluid.

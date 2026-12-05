@@ -1,24 +1,5 @@
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -2368,15 +2517,20 @@
-         }
-     }
- 
-+    /// @deprecated Neo: use [#sinkInFluid] instead
-+    @Deprecated
-     protected void goDownInWater() {
--        this.setDeltaMovement(this.getDeltaMovement().add(0.0, -0.04F, 0.0));
-+        this.sinkInFluid(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value());
-     }
- 
-+    /// @deprecated Neo: use [#jumpInFluid] instead
-+    @Deprecated
-     protected void jumpInLiquid(TagKey<Fluid> type) {
--        this.setDeltaMovement(this.getDeltaMovement().add(0.0, 0.04F, 0.0));
-+        this.setDeltaMovement(this.getDeltaMovement().add(0.0, 0.04F * this.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED), 0.0));
-     }
- 
-     protected float getWaterSlowDown() {
 @@ -2460,7 +_,8 @@
          BlockPos posBelow = this.getBlockPosBelowThatAffectsMyMovement();
          float blockFriction = this.onGround()
@@ -29,15 +10,3 @@
              )
              : 1.0F;
          Vec3 movement = this.handleRelativeFrictionAndCalculateMovement(input, blockFriction);
-@@ -2496,9 +_,10 @@
-         boolean isFalling = this.getDeltaMovement().y <= 0.0;
-         double oldY = this.getY();
-         double baseGravity = this.getEffectiveGravity();
-+        if (!this.getFluidInteraction().isInFluidMatching(this, (entity, type, _) -> !type.isVanilla() && entity.moveInFluid(type, input, baseGravity)))
-         if (this.isInWater()) {
-             this.travelInWater(input, baseGravity, isFalling, oldY);
--        } else {
-+        } else if (this.isInLava()) { // Neo: only apply lava movement if the player is actually in lava and not another fluid
-             this.travelInLava(input, baseGravity, isFalling, oldY);
-         }
- 

@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.Fluid;
@@ -18,45 +19,29 @@ public interface ILivingEntityExtension extends IEntityExtension {
         return (LivingEntity) this;
     }
 
-    @Override
-    default boolean canSwimInFluid(Fluid fluid) {
+    /// Performs what to do when an entity attempts to go down or "sink" in a fluid.
+    ///
+    /// @param fluid the type of the fluid
+    @SuppressWarnings("deprecation")
+    default void goDownInLiquid(Fluid fluid) {
         if (fluid == Fluids.WATER) {
-            return !self().isSensitiveToWater();
+            self().goDownInWater();
+            return;
         }
-        return IEntityExtension.super.canSwimInFluid(fluid);
-    }
-
-    /**
-     * Performs what to do when an entity attempts to go up or "jump" in a fluid.
-     *
-     * @param fluid the type of the fluid
-     */
-    default void jumpInFluid(Fluid fluid) {
-        // Apply swim speed only to WATER fluid types
-        double multiplier = fluid == Fluids.WATER ? self().getAttributeValue(NeoForgeMod.SWIM_SPEED) : 1.0D;
-        self().setDeltaMovement(self().getDeltaMovement().add(0.0D, (double) 0.04F * multiplier, 0.0D));
-    }
-
-    /**
-     * Performs what to do when an entity attempts to go down or "sink" in a fluid.
-     *
-     * @param fluid the type of the fluid
-     */
-    default void sinkInFluid(Fluid fluid) {
-        // Apply swim speed only to WATER fluid types
-        double multiplier = fluid == Fluids.WATER ? self().getAttributeValue(NeoForgeMod.SWIM_SPEED) : 1.0D;
+        // Apply swim speed only to swimmable fluids
+        double multiplier = fluid.builtInRegistryHolder().is(FluidTags.SWIMMABLE) ? self().getAttributeValue(NeoForgeMod.SWIM_SPEED) : 1.0D;
         self().setDeltaMovement(self().getDeltaMovement().add(0.0D, (double) -0.04F * multiplier, 0.0D));
     }
 
-    /// Returns whether the entity can drown in the fluid.
+    /// {@return whether the entity can breathe in the fluid}
     ///
     /// @param fluid the type of the fluid
-    /// @return `true` if the entity can drown in the fluid, `false` otherwise
-    default boolean canDrownInFluid(Fluid fluid) {
+    @SuppressWarnings("deprecation")
+    default boolean canBreatheUnderFluid(Fluid fluid) {
         if (fluid == Fluids.WATER) {
-            return !self().canBreatheUnderwater();
+            return self().canBreatheUnderwater();
         }
-        return fluid.canDrownIn(self());
+        return !fluid.canDrownIn(self());
     }
 
     /// Performs how an entity moves when within the fluid. If using custom

@@ -82,7 +82,7 @@
      protected void playEmptySound(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos) {
 -        SoundEvent soundEvent = this.content == Fluids.LAVA ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
 +        // Neo: let the fluid control its bucket emptying sound
-+        SoundEvent soundEvent = this.content.getSound(user, level, pos, net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY);
++        SoundEvent soundEvent = this.content.getSound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY);
 +        if (soundEvent == null) {
 +            soundEvent = SoundEvents.BUCKET_EMPTY;
 +        }

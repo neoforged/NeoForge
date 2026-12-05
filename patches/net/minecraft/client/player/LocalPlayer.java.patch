@@ -36,6 +36,18 @@
              if (this.minecraft.gameMode.isSpectator()) {
                  if (!abilities.flying) {
                      abilities.flying = true;
+@@ -896,8 +_,9 @@
+         }
+ 
+         this.wasFallFlying = this.isFallFlying();
+-        if (this.isInWater() && this.input.keyPresses.shift() && this.isAffectedByFluids()) {
+-            this.goDownInWater();
++        // Neo: allow going down in any swimmable fluid
++        if (this.isInSwimmableLiquid() && this.input.keyPresses.shift() && this.isAffectedByFluids()) {
++            this.goDownInLiquid(this.getMaxHeightFluid(FluidTags.SWIMMABLE));
+         }
+ 
+         if (this.isEyeInFluid(FluidTags.WATER)) {
 @@ -1021,6 +_,13 @@
  
      public float getSpinningEffectAngle(float partialTick) {
