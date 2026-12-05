@@ -6,18 +6,14 @@
 package net.neoforged.neoforge.common.extensions;
 
 import java.util.Optional;
-import net.minecraft.core.HolderGetter;
-import net.neoforged.neoforge.registries.holdersets.AnyHolderSet;
+import net.minecraft.core.HolderSet;
 
 public interface HolderGetterExtension<T> {
-    //TODO: Default to empty? Currently not to make it easier to see what things might need a non empty default
-    Optional<AnyHolderSet<T>> getCompleteHolderSet();
 
-    default AnyHolderSet<T> getCompleteHolderSetOrThrow() {
+    //Note: not defaulted to make it easier to find new places to patch between mc versions, but uses a normal holderset so multiloader mods can easily just default it in their common class
+    Optional<HolderSet<T>> getCompleteHolderSet();
+
+    default HolderSet<T> getCompleteHolderSetOrThrow() {
         return this.getCompleteHolderSet().orElseThrow(() -> new IllegalStateException("The complete HolderSet (AnyHolderSet) is missing"));
-    }
-
-    private HolderGetter.Provider self() {
-        return (HolderGetter.Provider) this;
     }
 }

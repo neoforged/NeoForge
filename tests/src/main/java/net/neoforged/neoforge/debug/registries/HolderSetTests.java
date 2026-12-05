@@ -29,7 +29,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.registries.holdersets.AndHolderSet;
-import net.neoforged.neoforge.registries.holdersets.AnyHolderSet;
 import net.neoforged.neoforge.registries.holdersets.NotHolderSet;
 import net.neoforged.neoforge.registries.holdersets.OrHolderSet;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -49,7 +48,7 @@ public class HolderSetTests {
         HolderSet<Item> singleton = HolderSet.direct(beef);
         HolderSet<Item> list = HolderSet.direct(beef, cod);
         HolderSet<Item> tag = BuiltInRegistries.ITEM.getOrThrow(ItemTags.FISHES);
-        HolderSet<Item> any = new AnyHolderSet<>(lookup);
+        HolderSet<Item> any = lookup.getCompleteHolderSetOrThrow();
         HolderSet<Item> and = new AndHolderSet<>(list, tag);
         HolderSet<Item> or = new OrHolderSet<>(singleton, and);
         HolderSet<Item> not = new NotHolderSet<>(lookup, or);

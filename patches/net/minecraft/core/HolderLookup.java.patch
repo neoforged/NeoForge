@@ -43,7 +43,7 @@
 +            }
 +
 +            @Override
-+            default Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
++            default Optional<HolderSet<T>> getCompleteHolderSet() {
 +                return this.parent().getCompleteHolderSet();
              }
          }
