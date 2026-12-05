@@ -53,11 +53,12 @@
                  this.stopSleepInBed(false, true);
              }
          } else if (this.sleepCounter > 0) {
-@@ -290,12 +_,13 @@
+@@ -290,12 +_,14 @@
              this.lastItemInMainHand = mainHandItemStack.copy();
          }
  
 -        if (!this.isEyeInFluid(FluidTags.WATER) && this.isEquipped(Items.TURTLE_HELMET)) {
++        // Neo: take non-water drowning fluids into account
 +        if (!this.fluidInteraction.isEyeInFluidMatching(this, (entity, type, _) -> !entity.canBreatheUnderFluid(type.value())) && this.isEquipped(Items.TURTLE_HELMET)) {
              this.turtleHelmetTick();
          }

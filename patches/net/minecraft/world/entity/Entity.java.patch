@@ -131,11 +131,12 @@
      }
  
      private boolean shouldPlayAmethystStepSound(BlockState affectingState) {
-@@ -1651,7 +_,7 @@
+@@ -1651,7 +_,8 @@
      }
  
      public boolean isInShallowWater() {
 -        return this.isInWater() && !this.isUnderWater();
++        // Neo: take all swimmable fluids into account
 +        return this.fluidInteraction.isInFluidMatching(this, (self, fluid, _) -> fluid.is(FluidTags.SWIMMABLE) && !self.fluidInteraction.isEyeInFluid(fluid.key()));
      }
  
