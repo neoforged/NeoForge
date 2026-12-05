@@ -9,15 +9,6 @@
      private final ResourceKey<? extends Registry<T>> key;
      private final ObjectList<Holder.Reference<T>> byId = new ObjectArrayList<>(256);
      private final Reference2IntMap<T> toId = Util.make(new Reference2IntOpenHashMap<>(), t -> t.defaultReturnValue(-1));
-@@ -61,6 +_,8 @@
-         if (intrusiveHolders) {
-             this.unregisteredIntrusiveHolders = new IdentityHashMap<>();
-         }
-+        // Neo: Ensure the key is set before constructing the BaseMappedRegistry
-+        super();
-     }
- 
-     @Override
 @@ -87,9 +_,20 @@
  
      @Override

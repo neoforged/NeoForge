@@ -30,14 +30,10 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
     protected final List<ClearCallback<T>> clearCallbacks = new ArrayList<>();
     final Map<Identifier, Identifier> aliases = new HashMap<>();
     final Map<DataMapType<T, ?>, Map<ResourceKey<T>, ?>> dataMaps = new IdentityHashMap<>();
-    private final Optional<AnyHolderSet<T>> completeSet;
+    private final Optional<AnyHolderSet<T>> completeSet = Optional.of(new AnyHolderSet<>(this));
 
     private int maxId = Integer.MAX_VALUE - 1;
     private boolean sync;
-
-    protected BaseMappedRegistry() {
-        this.completeSet = Optional.of(new AnyHolderSet<>(this));
-    }
 
     void setSync(boolean sync) {
         this.sync = sync;
