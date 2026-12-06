@@ -1,15 +1,15 @@
 --- a/net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
 +++ b/net/minecraft/world/entity/projectile/arrow/AbstractArrow.java
-@@ -183,7 +_,8 @@
-             this.shakeTime--;
-         }
+@@ -185,6 +_,9 @@
  
--        if (this.isInWaterOrRain()) {
-+        // Neo: allow non-water fluids to extinguish burning arrows
-+        if (this.isInWaterOrRain() || this.fluidInteraction.isInFluidMatching(this, (entity, fluid, _) -> entity.canFluidExtinguish(fluid.value()))) {
+         if (this.isInWaterOrRain()) {
              this.clearFire();
++        } else if (this.isInFluidMatching(this, (entity, fluid, _) -> entity.canFluidExtinguish(fluid.value()))) {
++            // Neo: allow non-water fluids to extinguish burning arrows
++            this.clearFire();
          }
  
+         if (this.isInGround() && physicsEnabled) {
 @@ -281,11 +_,17 @@
  
              if (entitiesHit.isEmpty()) {

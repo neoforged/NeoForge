@@ -376,7 +376,7 @@
          int currentAirSupplyTicks = Math.clamp(player.getAirSupply(), 0, maxAirSupplyTicks);
 -        boolean isUnderWater = player.isEyeInFluid(FluidTags.WATER);
 +        // Neo: take non-water drowning fluids into account
-+        boolean isUnderWater = player.getFluidInteraction().isEyeInFluidMatching(player, (e, fluid, _) -> !e.canBreatheUnderFluid(fluid.value()));
++        boolean isUnderWater = player.isEyeInFluidMatching(player, (e, fluid, _) -> !e.canBreatheUnderFluid(fluid.value()));
          if (isUnderWater || currentAirSupplyTicks < maxAirSupplyTicks) {
              yLineAir = this.getAirBubbleYLine(vehicleHearts, yLineAir);
              int fullAirBubbles = getCurrentAirSupplyBubble(currentAirSupplyTicks, maxAirSupplyTicks, -2);

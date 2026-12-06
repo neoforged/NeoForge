@@ -1040,7 +1040,7 @@ public class EntityFluidInteractionTests {
     }
 
     private static boolean isBoatEyeInBoatableFluid(Boat boat) {
-        return boat.getFluidInteraction().isEyeInFluidMatching(boat, (entity, type, _) -> entity.canBoatInFluid(type));
+        return boat.isEyeInFluidMatching(boat, (entity, type, _) -> entity.canBoatInFluid(type));
     }
 
     private static double travelYVelocity(LivingEntity entity) {
@@ -1377,7 +1377,7 @@ public class EntityFluidInteractionTests {
             if (!this.level().isClientSide()
                     && this.isAlive()
                     && !this.isDrinkingPotion()
-                    && this.getFluidInteraction().isEyeInFluidMatching(this, (entity, fluid, _) -> !entity.canBreatheUnderFluid(fluid.value()))
+                    && this.isEyeInFluidMatching(this, (entity, fluid, _) -> !entity.canBreatheUnderFluid(fluid.value()))
                     && !this.hasEffect(MobEffects.WATER_BREATHING)) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, PotionContents.createItemStack(Items.POTION, Potions.WATER_BREATHING));
                 this.setUsingItem(true);
@@ -1404,7 +1404,7 @@ public class EntityFluidInteractionTests {
         }
 
         private boolean absorbCalciumFromCurrentFluid() {
-            final boolean canAbsorbCalcium = this.getFluidInteraction().isInFluidMatching(this, CalciumAbsorbingSkeletonHorse::canAbsorbCalciumFrom);
+            final boolean canAbsorbCalcium = this.isInFluidMatching(this, CalciumAbsorbingSkeletonHorse::canAbsorbCalciumFrom);
             if (canAbsorbCalcium && !this.giant) {
                 this.giant = true;
                 this.refreshDimensions();
