@@ -9,12 +9,3 @@
          return this.wasUnderwater;
      }
  
-@@ -609,7 +_,7 @@
-         }
- 
-         speed *= (float)this.getAttributeValue(Attributes.BLOCK_BREAK_SPEED);
--        if (this.isEyeInFluid(FluidTags.WATER)) {
-+        if (this.getFluidInteraction().isEyeInFluidMatching(this, (_, type, _) -> type.getIsWaterLike())) {
-             speed *= (float)this.getAttribute(Attributes.SUBMERGED_MINING_SPEED).getValue();
-         }
- 
