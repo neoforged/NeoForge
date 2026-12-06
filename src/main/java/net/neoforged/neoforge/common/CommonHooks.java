@@ -1394,7 +1394,7 @@ public class CommonHooks {
 
     /**
      * Handles living entities being underwater. This fires the {@link LivingBreatheEvent} and if the entity's air supply is less than or equal to zero also the {@link LivingDrownEvent}. Additionally, when the entity is underwater it will
-     * dismount if {@link IEntityExtension#dismountsUnderFluid(Fluid, Entity)} returns true.
+     * dismount if {@link IEntityExtension#dismountsUnderFluid(Holder, Entity)} returns true.
      *
      * @param entity           The living entity which is currently updated
      * @param consumeAirAmount The amount of air to consume when the entity is unable to breathe
@@ -1437,7 +1437,7 @@ public class CommonHooks {
             }
         }
 
-        if (!isAir && entity.isPassenger() && entity.getVehicle() != null && entity.isEyeInFluidMatching((e, fluid, _) -> e.getVehicle().dismountsUnderFluid(fluid.value(), e))) {
+        if (!isAir && entity.isPassenger() && entity.getVehicle() != null && entity.isEyeInFluidMatching((e, fluid, _) -> e.getVehicle().dismountsUnderFluid(fluid, e))) {
             entity.stopRiding();
         }
     }

@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.testframework.DynamicTest;
@@ -47,7 +47,7 @@ public class ClientFluidTests {
         @Override
         public boolean shouldHideAdjacentFluidFace(BlockState state, Direction selfFace, FluidState adjacentFluid) {
             if (selfFace == HIDE_DIRECTION) {
-                return adjacentFluid.getType() == Fluids.WATER;
+                return adjacentFluid.is(FluidIds.WATER);
             } else {
                 return super.shouldHideAdjacentFluidFace(state, selfFace, adjacentFluid);
             }

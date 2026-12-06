@@ -7,7 +7,7 @@
 -            BlockPos placePos = clicked.getBlock() instanceof LiquidBlockContainer && this.content == Fluids.WATER ? pos : directionOffsetPos;
 -            if (this.emptyContents(player, level, placePos, hitResult)) {
 +            // Neo: let custom buckets decide whether the targeted block can contain the contained fluid
-+            BlockPos placePos = this.canBlockContainFluid(player, level, pos, clicked) ? pos : directionOffsetPos;
++            BlockPos placePos = this.canBlockContainFluid(player, level, pos, clicked, itemStack) ? pos : directionOffsetPos;
 +            if (this.emptyContents(player, level, placePos, hitResult, itemStack)) {
                  this.checkExtraContent(player, level, itemStack, placePos);
                  if (player instanceof ServerPlayer serverPlayer && this.content != Fluids.EMPTY) {
@@ -38,12 +38,17 @@
          if (!(this.content instanceof FlowingFluid flowingFluid)) {
              return false;
          } else {
-@@ -116,8 +_,15 @@
+@@ -114,10 +_,19 @@
+             Block block = blockState.getBlock();
+             boolean mayReplace = blockState.canBeReplaced(this.content);
              boolean shiftKeyDown = user != null && user.isShiftKeyDown();
-             boolean placeLiquid = mayReplace
-                 || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, this.content.defaultFluidState());
 +            // TODO: The stack is only used as a parameter in the vaporization check. What if the fluidType is different? And should the rest of the method be made stack-aware as well?
 +            var containedFluidStack = containerItem != null ? net.neoforged.neoforge.transfer.fluid.FluidUtil.getFirstStackContained(containerItem) : net.neoforged.neoforge.fluids.FluidStack.EMPTY;
++            var fluidState = this.content.getStateForPlacement(level, pos, containedFluidStack);
++            // Neo: let the fluid control the placed state
+             boolean placeLiquid = mayReplace
+-                || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, this.content.defaultFluidState());
++                || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, fluidState);
              boolean canPlaceFluidInsideBlock = blockState.isAir() || placeLiquid && (!shiftKeyDown || hitResult == null);
              if (canPlaceFluidInsideBlock) {
 +                // Neo: let the fluid decide whether it is vaporized on placement
@@ -59,11 +64,21 @@
                          return false;
                      }
 -                } else if (block instanceof LiquidBlockContainer container && this.content == Fluids.WATER) {
-+                } else if (block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, this.content.defaultFluidState())) { // Neo: let the block decide whether the fluid can be placed in it
++                } else if (block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, fluidState)) { // Neo: let the block decide whether the fluid can be placed in it, let the fluid control the placed state
                      container.placeLiquid(level, pos, blockState, flowingFluid.getSource());
                      this.playEmptySound(user, level, pos);
                      return true;
-@@ -154,13 +_,23 @@
+@@ -146,7 +_,8 @@
+                         level.destroyBlock(pos, true);
+                     }
+ 
+-                    if (!level.setBlock(pos, this.content.defaultFluidState().createLegacyBlock(), 11) && !blockState.getFluidState().isSource()) {
++                    // Neo: let the fluid control the placed state
++                    if (!level.setBlock(pos, fluidState.createLegacyBlock(), 11) && !blockState.getFluidState().isSource()) {
+                         return false;
+                     }
+ 
+@@ -154,13 +_,27 @@
                      return true;
                  }
              } else {
@@ -75,8 +90,12 @@
 +    }
 +
 +    /// Neo: {@return whether the contained fluid can be placed in the clicked block}
-+    protected boolean canBlockContainFluid(@Nullable Player player, Level level, BlockPos pos, BlockState clicked) {
-+        return clicked.getBlock() instanceof LiquidBlockContainer container && container.canPlaceLiquid(player, level, pos, clicked, this.content.defaultFluidState());
++    protected boolean canBlockContainFluid(@Nullable Player player, Level level, BlockPos pos, BlockState clicked, ItemStack containerItem) {
++        if (clicked.getBlock() instanceof LiquidBlockContainer container) {
++            var fluidStack = net.neoforged.neoforge.transfer.fluid.FluidUtil.getFirstStackContained(containerItem);
++            return container.canPlaceLiquid(player, level, pos, clicked, this.content.getStateForPlacement(level, pos, fluidStack));
++        }
++        return false;
      }
  
      protected void playEmptySound(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos) {

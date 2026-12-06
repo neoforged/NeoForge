@@ -34,5 +34,6 @@ public final class NeoForgeFluidTagsProvider extends FluidTagsProvider {
         tag(Fluids.BEETROOT_SOUP);
         tag(Fluids.HIDDEN_FROM_RECIPE_VIEWERS);
         tag(Fluids.DISMOUNTS_ENTITIES).add(FluidIds.WATER);
+        tag(Fluids.CONVERTS_ZOMBIES_TO_DROWNED).add(FluidIds.WATER);
     }
 }

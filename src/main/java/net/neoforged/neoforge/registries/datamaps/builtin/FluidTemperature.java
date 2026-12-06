@@ -29,6 +29,6 @@ public record FluidTemperature(int kelvin) {
 
     /// {@return the temperature of the fluid in degree Fahrenheit}
     public int fahrenheit() {
-        return Math.round((kelvin - 273) * 9F / 5F + 32);
+        return Math.round(celcius() * 9F / 5F + 32);
     }
 }

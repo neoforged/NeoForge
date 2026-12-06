@@ -8,11 +8,13 @@ package net.neoforged.neoforge.common.extensions;
 import java.util.Collection;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -74,9 +76,8 @@ public interface IEntityExtension {
     ///
     /// @param fluid the type of the fluid
     /// @param rider the entity riding the vehicle
-    @SuppressWarnings("deprecation")
-    default boolean dismountsUnderFluid(Fluid fluid, Entity rider) {
-        return fluid.builtInRegistryHolder().is(Tags.Fluids.DISMOUNTS_ENTITIES) && self().is(EntityTypeTags.DISMOUNTS_UNDERWATER);
+    default boolean dismountsUnderFluid(Holder<Fluid> fluid, Entity rider) {
+        return fluid.is(Tags.Fluids.DISMOUNTS_ENTITIES) && self().is(EntityTypeTags.DISMOUNTS_UNDERWATER);
     }
 
     /**
@@ -242,6 +243,11 @@ public interface IEntityExtension {
     @SuppressWarnings("deprecation")
     default boolean isPushedByFluid(Fluid fluid) {
         return self().isPushedByFluid() && fluid.canPushEntity(self());
+    }
+
+    /// {@return whether the entity is in a shallow body of any swimmable fluid}
+    default boolean isInShallowLiquid() {
+        return self().isInShallowWater() || self().isInFluidMatching((self, fluid, _) -> fluid.is(FluidTags.SWIMMABLE) && !self.isEyeInFluid(fluid.value()));
     }
 
     /**

@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CauldronBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
+import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.neoforged.neoforge.common.SoundAction;
@@ -141,6 +142,14 @@ public interface FluidPropertiesExtension {
         return self().dripstoneTransferProbability(chance);
     }
 
+    /// Sets the bucket pickup sound.
+    ///
+    /// @param sound The pickup sound
+    /// @return the property holder instance
+    default Fluid.Properties soundEvent(Holder<SoundEvent> sound) {
+        return self().soundEvent(sound.value());
+    }
+
     /// Sets a sound to play when a certain action is performed.
     ///
     /// @param action the action being performed
@@ -192,7 +201,7 @@ public interface FluidPropertiesExtension {
                 .adjacentPathType(null)
                 .itemMovementMultiplier(.95)
                 .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA)
-                .lightEmission(15)
+                .lightEmission(LightEngine.MAX_LEVEL)
                 .dripstoneTransfer(
                         PointedDripstoneBlock.MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK / 3F,
                         ParticleTypes.DRIPPING_DRIPSTONE_LAVA,

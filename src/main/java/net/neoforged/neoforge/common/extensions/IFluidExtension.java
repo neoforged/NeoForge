@@ -15,10 +15,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
@@ -279,10 +281,27 @@ public interface IFluidExtension {
         return getExtendedProperties().canExtinguish();
     }
 
+    /// {@return whether this fluid reduces the mining speed when the player is submerged in it}
+    ///
+    /// @param player The player attempting to mine in this fluid
+    @SuppressWarnings("deprecation")
+    default boolean isReducedMiningSpeed(Player player) {
+        return self().builtInRegistryHolder().is(FluidTags.WATER);
+    }
+
     /// {@return the bucket containing this fluid}
     ///
     /// @param fluidStack The stack holding this fluid
     default ItemStack getBucket(FluidStack fluidStack) {
+        return new ItemStack(BuiltInRegistries.ITEM.getOrThrow(self().getBucket()).value());
+    }
+
+    /// {@return the bucket containing this fluid}
+    ///
+    /// @param level      The level this fluid is placed in
+    /// @param pos        The position this fluid is placed at
+    /// @param fluidState The fluid state being picked up
+    default ItemStack getBucket(BlockGetter level, BlockPos pos, FluidState fluidState) {
         return new ItemStack(BuiltInRegistries.ITEM.getOrThrow(self().getBucket()).value());
     }
 
@@ -318,6 +337,8 @@ public interface IFluidExtension {
     ///
     /// @param action the action being performed
     /// @return the sound to play when performing the action
+    ///
+    /// @see Fluid#getPickupSound()
     @Nullable
     default SoundEvent getSound(SoundAction action) {
         return getExtendedProperties().getSound(action);

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameType;
@@ -166,7 +167,7 @@ public class FluidTests {
         final var container = reg.blocks().registerBlock("lava_loggable_block", LavaLoggableBlock::new);
         final var bucket = reg.items().registerItem("no_fluidlogging_bucket", props -> new BucketItem(Fluids.LAVA, props.stacksTo(1)) {
             @Override
-            protected boolean canBlockContainFluid(@Nullable Player player, Level level, BlockPos pos, BlockState clicked) {
+            protected boolean canBlockContainFluid(@Nullable Player player, Level level, BlockPos pos, BlockState clicked, ItemStack containerItem) {
                 return false;
             }
         });

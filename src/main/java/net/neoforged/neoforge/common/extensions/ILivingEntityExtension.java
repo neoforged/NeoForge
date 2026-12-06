@@ -5,6 +5,8 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import java.util.List;
+import net.minecraft.core.Holder;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,6 +57,25 @@ public interface ILivingEntityExtension extends IEntityExtension {
     /// @return `true` if custom movement logic is performed, `false` otherwise
     default boolean moveInFluid(Fluid fluid, Vec3 movementVector, double gravity) {
         return fluid.move(self(), movementVector, gravity);
+    }
+
+    /// Apply the given acceleration for jumping in the given fluids.
+    ///
+    /// Applies the [NeoForgeMod#SWIM_SPEED] attribute if any of the given fluids are [swimmable][FluidTags#SWIMMABLE].
+    ///
+    /// @param fluidTypes The fluids the entity is jumping out of
+    /// @param xd         The X axis acceleration to apply
+    /// @param yd         The Y axis acceleration to apply
+    /// @param zd         The Z axis acceleration to apply
+    default void jumpInLiquid(List<Holder<Fluid>> fluidTypes, double xd, double yd, double zd) {
+        double multiplier = 1;
+        for (Holder<Fluid> fluid : fluidTypes) {
+            if (fluid.is(FluidTags.SWIMMABLE)) {
+                multiplier = self().getAttributeValue(NeoForgeMod.SWIM_SPEED);
+                break;
+            }
+        }
+        self().addDeltaMovement(xd * multiplier, yd * multiplier, zd * multiplier);
     }
 
     /**

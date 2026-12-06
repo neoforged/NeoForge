@@ -48,17 +48,27 @@
          }
  
          if (this.isEyeInFluid(FluidTags.WATER)) {
-@@ -1021,6 +_,13 @@
+@@ -1024,6 +_,13 @@
+     }
  
-     public float getSpinningEffectAngle(float partialTick) {
-         return this.spinningEffectTime + partialTick * this.spinningEffectSpeed;
-+    }
-+
-+    @Override
+     @Override
 +    protected boolean canGlide() {
 +        // Neo: Override canGlide for the client to check if it is connected to a NeoForge server, and if not then fall back to checking the worn items.
 +        // This way when Player#tryToStartFallFlying is called, on the client, it is able to check for the vanilla components on equipped items
 +        return !this.getAbilities().flying && this.canGlide(this.connection.getConnectionType().isNeoForge());
++    }
++
++    @Override
+     public void rideTick() {
+         super.rideTick();
+         this.handsBusy = false;
+@@ -1191,7 +_,8 @@
+     private boolean isSprintingPossible(boolean allowedInShallowWater) {
+         return !this.isMobilityRestricted()
+             && (this.isPassenger() ? this.vehicleCanSprint(this.getVehicle()) : this.hasEnoughFoodToDoExhaustiveManoeuvres())
+-            && (allowedInShallowWater || !this.isInShallowWater());
++            // Neo: take all swimmable fluids into account
++            && (allowedInShallowWater || !this.isInShallowLiquid());
      }
  
-     @Override
+     private boolean canStartSprinting() {

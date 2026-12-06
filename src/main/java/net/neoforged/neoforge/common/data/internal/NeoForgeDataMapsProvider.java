@@ -109,7 +109,6 @@ public class NeoForgeDataMapsProvider extends DataMapProvider {
         });
 
         var fluidTemperatures = builder(NeoForgeDataMaps.FLUID_TEMPERATURES);
-        fluidTemperatures.add(FluidIds.EMPTY, new FluidTemperature(0), false);
         fluidTemperatures.add(FluidIds.WATER, new FluidTemperature(FluidTemperature.WATER_TEMPERATURE), false);
         fluidTemperatures.add(FluidIds.LAVA, new FluidTemperature(FluidTemperature.LAVA_TEMPERATURE), false);
     }

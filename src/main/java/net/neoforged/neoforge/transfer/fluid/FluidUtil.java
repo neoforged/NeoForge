@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -336,7 +337,11 @@ public final class FluidUtil {
     private static boolean tryPlaceFluid(FluidResource resource, @Nullable Player player, Level level, BlockPos pos, boolean validatePlaced, @Nullable TransactionContext transaction) {
         FluidStack stack = resource.toStack(FluidInstance.BUCKET_VOLUME);
         Fluid fluid = resource.getFluid();
-        if (stack.isEmpty() || fluid.defaultFluidState().createLegacyBlock().isAir()) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        FluidState fluidState = fluid.getStateForPlacement(level, pos, stack);
+        if (fluidState.isEmpty()) {
             return false;
         }
 
@@ -344,7 +349,7 @@ public final class FluidUtil {
         BlockState destBlockState = level.getBlockState(pos);
         boolean isDestReplaceable = destBlockState.canBeReplaced(resource.getFluid());
         boolean canDestContainFluid = destBlockState.getBlock() instanceof LiquidBlockContainer lbc
-                && lbc.canPlaceLiquid(player, level, pos, destBlockState, resource.getFluid().defaultFluidState());
+                && lbc.canPlaceLiquid(player, level, pos, destBlockState, fluidState);
         if (!destBlockState.isAir() && !isDestReplaceable && !canDestContainFluid) {
             return false; // Non-air unreplaceable block. We can't put fluid here.
         }
@@ -355,7 +360,7 @@ public final class FluidUtil {
         } else {
             if (canDestContainFluid) {
                 LiquidBlockContainer lbc = (LiquidBlockContainer) destBlockState.getBlock();
-                if (!lbc.placeLiquid(level, pos, destBlockState, fluid.getStateForPlacement(level, pos, stack)) && validatePlaced) {
+                if (!lbc.placeLiquid(level, pos, destBlockState, fluidState) && validatePlaced) {
                     return false;
                 }
             } else {
@@ -363,8 +368,7 @@ public final class FluidUtil {
                 if (!level.isClientSide() && isDestReplaceable && !destBlockState.liquid()) {
                     level.destroyBlock(pos, true);
                 }
-                var state = fluid.getStateForPlacement(level, pos, stack);
-                level.setBlock(pos, state.createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
+                level.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
             }
             playSoundAndGameEvent(resource, level, pos, player, transaction, false);
             return true;

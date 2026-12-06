@@ -44,7 +44,7 @@
              Vec3 oldMovement = this.getDeltaMovement();
 +            // Neo: let the fluid control item movement
 +            var fluid = this.getMaxHeightFluid();
-+            if (this.getFluidHeight(fluid) > FLOAT_HEIGHT) {
++            if (!fluid.defaultFluidState().isEmpty() && this.getFluidHeight(fluid) > FLOAT_HEIGHT) {
 +                fluid.setItemMovement(this);
 +            } else
              if (this.isInWater() && this.getFluidHeight(FluidTags.WATER) > 0.1F) {

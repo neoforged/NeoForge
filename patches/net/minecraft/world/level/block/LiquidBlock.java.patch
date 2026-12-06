@@ -18,3 +18,15 @@
      private boolean shouldSpreadLiquid(Level level, BlockPos pos, BlockState state) {
          if (this.fluid == Fluids.LAVA) {
              boolean isOverSoulSoil = level.getBlockState(pos.below()).is(Blocks.SOUL_SOIL);
+@@ -238,8 +_,10 @@
+     @Override
+     public ItemStack pickupBlock(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState state) {
+         if (state.getValue(LEVEL) == 0) {
++            // Neo: let the fluid control the bucket stack
++            ItemStack bucket = this.fluid.getBucket(level, pos, level.getFluidState(pos));
+             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
+-            return new ItemStack(level.registryAccess().getOrThrow(this.fluid.getBucket()));
++            return bucket;
+         } else {
+             return ItemStack.EMPTY;
+         }

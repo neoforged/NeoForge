@@ -1691,6 +1691,8 @@ public class Tags {
         /// Holds all fluids which cause the rider to be dismounted if its eyes are in it and the vehicle
         /// is tagged as [EntityTypeTags#DISMOUNTS_UNDERWATER].
         public static final TagKey<Fluid> DISMOUNTS_ENTITIES = neoforgeTag("dismounts_entities");
+        /// Holds all fluids which cause a Zombie submerged in it to be converted to a Drowned.
+        public static final TagKey<Fluid> CONVERTS_ZOMBIES_TO_DROWNED = neoforgeTag("converts_zombies_to_drowned");
 
         private static TagKey<Fluid> tag(String name) {
             return FluidTags.create(Identifier.fromNamespaceAndPath("c", name));

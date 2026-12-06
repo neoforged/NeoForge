@@ -131,16 +131,6 @@
      }
  
      private boolean shouldPlayAmethystStepSound(BlockState affectingState) {
-@@ -1651,7 +_,8 @@
-     }
- 
-     public boolean isInShallowWater() {
--        return this.isInWater() && !this.isUnderWater();
-+        // Neo: take all swimmable fluids into account
-+        return this.fluidInteraction.isInFluidMatching(this, (self, fluid, _) -> fluid.is(FluidTags.SWIMMABLE) && !self.fluidInteraction.isEyeInFluid(fluid.key()));
-     }
- 
-     public boolean isUnderWater() {
 @@ -1694,7 +_,8 @@
      }
  
@@ -256,7 +246,7 @@
          return !this.passengers.isEmpty();
      }
  
-+    /// @deprecated Neo: use [#dismountsUnderFluid(Fluid, Entity)] instead
++    /// @deprecated Neo: use [#dismountsUnderFluid(Holder, Entity)] instead
 +    @Deprecated
      public boolean dismountsUnderwater() {
          return this.is(EntityTypeTags.DISMOUNTS_UNDERWATER);

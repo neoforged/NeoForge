@@ -559,7 +559,7 @@
      }
  
      public float getArmorCoverPercentage() {
-@@ -2401,14 +_,27 @@
+@@ -2401,15 +_,21 @@
              }
  
              this.needsSync = true;
@@ -577,22 +577,17 @@
      }
  
      protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes) {
+-        this.addDeltaMovement(0.0, 0.04F, 0.0);
 +        // Neo: apply swim speed attribute to swimmable fluids
-+        for (Holder<Fluid> fluid : fluidTypes) {
-+            if (fluid.is(FluidTags.SWIMMABLE)) {
-+                double multiplier = this.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.SWIM_SPEED);
-+                this.addDeltaMovement(0.0, 0.04F * multiplier, 0.0);
-+                return;
-+            }
-+        }
-         this.addDeltaMovement(0.0, 0.04F, 0.0);
++        this.jumpInLiquid(fluidTypes, 0.0, 0.04F, 0.0);
      }
  
+     protected float getWaterSlowDown() {
 @@ -2500,9 +_,11 @@
          boolean isFalling = this.getDeltaMovement().y <= 0.0;
          double oldY = this.getY();
          double baseGravity = this.getEffectiveGravity();
-+        // Neo: allow the entity and the fluid to take control over fluid movement
++        // Neo: allow the entity and the fluid to take control over fluid movement (always returns false for vanilla fluids)
 +        if (!this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity)))
          if (this.isInWater()) {
              this.travelInWater(input, baseGravity, isFalling, oldY);

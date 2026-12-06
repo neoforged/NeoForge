@@ -105,6 +105,15 @@
          float speed = this.inventory.getSelectedItem().getDestroySpeed(state);
          if (speed > 1.0F) {
              speed += (float)this.getAttributeValue(Attributes.MINING_EFFICIENCY);
+@@ -609,7 +_,7 @@
+         }
+ 
+         speed *= (float)this.getAttributeValue(Attributes.BLOCK_BREAK_SPEED);
+-        if (this.isEyeInFluid(FluidTags.WATER)) {
++        if (this.isEyeInFluidMatching(this, (player, fluid, _) -> fluid.value().isReducedMiningSpeed(player))) {
+             speed *= (float)this.getAttribute(Attributes.SUBMERGED_MINING_SPEED).getValue();
+         }
+ 
 @@ -617,9 +_,16 @@
              speed /= 5.0F;
          }
