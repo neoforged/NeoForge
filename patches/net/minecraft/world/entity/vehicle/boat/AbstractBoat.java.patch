@@ -1,10 +1,11 @@
 --- a/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
 +++ b/net/minecraft/world/entity/vehicle/boat/AbstractBoat.java
-@@ -442,7 +_,7 @@
+@@ -442,7 +_,8 @@
                  for (int z = minZ; z < maxZ; z++) {
                      pos.set(x, y, z);
                      FluidState fluidState = this.level().getFluidState(pos);
 -                    if (fluidState.is(FluidTags.WATER)) {
++                    // Neo: let the boat and fluid control whether boating is possible
 +                    if (this.canBoatInFluid(fluidState.typeHolder())) {
                          blockHeight = Math.max(blockHeight, fluidState.getHeight(this.level(), pos));
                      }
@@ -19,29 +20,32 @@
                                  count++;
                              }
                          }
-@@ -513,7 +_,7 @@
+@@ -513,7 +_,8 @@
                  for (int z = minZ; z < maxZ; z++) {
                      pos.set(x, y, z);
                      FluidState fluidState = this.level().getFluidState(pos);
 -                    if (fluidState.is(FluidTags.WATER)) {
++                    // Neo: let the boat and fluid control whether boating is possible
 +                    if (this.canBoatInFluid(fluidState.typeHolder())) {
                          float height = y + fluidState.getHeight(this.level(), pos);
                          this.waterLevel = Math.max(height, this.waterLevel);
                          inWater |= bb.minY < height;
-@@ -542,7 +_,7 @@
+@@ -542,7 +_,8 @@
                  for (int z = z0; z < z1; z++) {
                      pos.set(x, y, z);
                      FluidState fluidState = this.level().getFluidState(pos);
 -                    if (fluidState.is(FluidTags.WATER) && maxY < pos.getY() + fluidState.getHeight(this.level(), pos)) {
++                    // Neo: let the boat and fluid control whether boating is possible
 +                    if (this.canBoatInFluid(fluidState.typeHolder()) && maxY < pos.getY() + fluidState.getHeight(this.level(), pos)) {
                          if (!fluidState.isSource()) {
                              return AbstractBoat.Status.UNDER_FLOWING_WATER;
                          }
-@@ -780,7 +_,7 @@
+@@ -780,7 +_,8 @@
  
      @Override
      protected boolean canAddPassenger(Entity passenger) {
 -        return this.getPassengers().size() < this.getMaxPassengers() && !this.isEyeInFluid(FluidTags.WATER);
++        // Neo: let the boat and fluid control whether boating is possible
 +        return this.getPassengers().size() < this.getMaxPassengers() && !this.isEyeInFluidMatching(this, (entity, type, _) -> entity.canBoatInFluid(type));
      }
  
