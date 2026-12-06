@@ -35,7 +35,8 @@ public abstract class MobEffectEvent extends LivingEvent {
     }
 
     /**
-     * This Event is fired when a {@link MobEffect} is about to get removed from an Entity.
+     * This Event is fired when a {@link MobEffect} is about to be removed from an Entity for a reason other than natural expiration.
+     * It is not fired when the effect expires naturally; use {@link Expired} for that case.
      * This Event is {@link ICancellableEvent}. If canceled, the effect will not be removed.
      * This Event does not have a result.
      */
@@ -192,8 +193,10 @@ public abstract class MobEffectEvent extends LivingEvent {
     }
 
     /**
-     * This event is fired when a {@link MobEffectInstance} expires on an entity.
-     * This event is {@link ICancellableEvent}.
+     * This event is fired when a {@link MobEffectInstance} expires naturally after its duration reaches zero.
+     * It is not fired when an effect is removed explicitly; use {@link Remove} for that case.
+     * A single effect removal produces either this event or {@link Remove}, never both.
+     * This event is {@link ICancellableEvent}. If canceled, the effect will not be removed.
      * This event does not have a result.
      */
     public static class Expired extends MobEffectEvent implements ICancellableEvent {
