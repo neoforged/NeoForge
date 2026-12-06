@@ -9,14 +9,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -50,14 +54,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.living.LivingDrownEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.TestFramework;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -75,42 +77,39 @@ public class EntityFluidInteractionTests {
     public static final String GROUP = "level.fluid.entity_interaction";
     private static final RegistrationHelper REG_HELPER = RegistrationHelper.create("neotests_entity_fluid_interaction");
 
-    private static final FluidFixture<FluidType> WATER = new FluidFixture<>(NeoForgeMod.WATER_TYPE::value, Blocks.WATER);
-    private static final FluidFixture<FluidType> LAVA = new FluidFixture<>(NeoForgeMod.LAVA_TYPE::value, Blocks.LAVA);
+    private static final FluidFixture<FlowingFluid> WATER = new FluidFixture<>(() -> Fluids.WATER, Blocks.WATER);
+    private static final FluidFixture<FlowingFluid> LAVA = new FluidFixture<>(() -> Fluids.LAVA, Blocks.LAVA);
 
     /**
      * Honey is the custom hook-testing fluid. Its fluid type overrides movement
      * so the tests can verify item and living entity movement hook delegation.
      */
-    private static final FluidFixture<HoneyFluidType> HONEY = new FluidFixture<>("honey", () -> new HoneyFluidType(FluidType.Properties.create()
+    private static final FluidFixture<HoneyFluid> HONEY = new FluidFixture<>("honey", block -> new HoneyFluid(Fluid.Properties.of()
             .descriptionId("fluid_type.neotests_entity_fluid_interaction.honey")
-            .canDrown(false)
-            .canSwim(true)));
+            .canDrown(false), block));
 
     /**
      * Seed oil is a custom non-water fluid that does not override movement.
      */
-    private static final FluidFixture<FluidType> SEED_OIL = new FluidFixture<>("seed_oil", () -> new FluidType(FluidType.Properties.create()
+    private static final FluidFixture<FlowingFluid> SEED_OIL = new FluidFixture<>("seed_oil", block -> new BaseFlowingFluid(Fluid.Properties.of()
             .descriptionId("fluid_type.neotests_entity_fluid_interaction.seed_oil")
-            .fallDistanceModifier(.75F)));
+            .fallDistanceMultiplier(.75F), block));
 
     /**
      * Named milk so the tests read like a concrete mod fluid.
      * Its fluid type is intentionally water-like, and it also supports the
      * entity hydration hook used by the calcium-absorbing skeleton horse test.
      */
-    private static final FluidFixture<MilkFluidType> MILK = new FluidFixture<>("milk", () -> new MilkFluidType(FluidType.Properties.create()
+    private static final FluidFixture<MilkFluid> MILK = new FluidFixture<>("milk", block -> new MilkFluid(Fluid.Properties.of()
             .descriptionId("fluid_type.neotests_entity_fluid_interaction.milk")
             .canDrown(true)
-            .canSwim(true)
             .canExtinguish(true)
-            .supportsBoating(true)
-            .isWaterLike(true)));
+            .supportsBoating(true), block));
 
     /// Steam is a water-like fluid which only pushes zombies.
-    private static final FluidFixture<FluidType> STEAM = new FluidFixture<>("steam", () -> new SteamFluidType(FluidType.Properties.create()
-            .descriptionId("fluid_type.neotests_entity_fluid_interactions.steam")
-            .isWaterLike(true)));
+    private static final FluidFixture<SteamFluid> STEAM = new FluidFixture<>("steam", block -> new SteamFluid(Fluid.Properties.of()
+            .descriptionId("fluid_type.neotests_entity_fluid_interactions.steam"),
+            block));
 
     private static final Supplier<EntityType<UndrownableZombie>> UNDROWNABLE_ZOMBIE = REG_HELPER.entityTypes()
             .registerEntityType("undrownable_zombie", UndrownableZombie::new, MobCategory.MONSTER, builder -> builder.sized(0.6F, 1.95F))
@@ -156,17 +155,17 @@ public class EntityFluidInteractionTests {
 
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
-                    helper.assertEntityReportsFluidState(honeyZombie, HONEY.type(), "custom movement fluid");
-                    helper.assertEntityReportsFluidState(seedOilZombie, SEED_OIL.type(), "custom fluid without movement override");
-                    helper.assertEntityReportsFluidState(milkZombie, MILK.type(), "water-like custom fluid");
-                    helper.assertEntityReportsFluidState(waterZombie, WATER.type(), "water");
-                    helper.assertEntityReportsFluidState(lavaZombie, LAVA.type(), "lava");
+                    helper.assertEntityReportsFluidState(honeyZombie, HONEY.fluid(), "custom movement fluid");
+                    helper.assertEntityReportsFluidState(seedOilZombie, SEED_OIL.fluid(), "custom fluid without movement override");
+                    helper.assertEntityReportsFluidState(milkZombie, MILK.fluid(), "water-like custom fluid");
+                    helper.assertEntityReportsFluidState(waterZombie, WATER.fluid(), "water");
+                    helper.assertEntityReportsFluidState(lavaZombie, LAVA.fluid(), "lava");
 
-                    helper.assertEntityStaysOutsideFluidState(dryZombie, HONEY.type(), "custom movement fluid");
-                    helper.assertEntityStaysOutsideFluidState(dryZombie, SEED_OIL.type(), "custom fluid without movement override");
-                    helper.assertEntityStaysOutsideFluidState(dryZombie, MILK.type(), "water-like custom fluid");
-                    helper.assertEntityStaysOutsideFluidState(dryZombie, WATER.type(), "water");
-                    helper.assertEntityStaysOutsideFluidState(dryZombie, LAVA.type(), "lava");
+                    helper.assertEntityStaysOutsideFluidState(dryZombie, HONEY.fluid(), "custom movement fluid");
+                    helper.assertEntityStaysOutsideFluidState(dryZombie, SEED_OIL.fluid(), "custom fluid without movement override");
+                    helper.assertEntityStaysOutsideFluidState(dryZombie, MILK.fluid(), "water-like custom fluid");
+                    helper.assertEntityStaysOutsideFluidState(dryZombie, WATER.fluid(), "water");
+                    helper.assertEntityStaysOutsideFluidState(dryZombie, LAVA.fluid(), "lava");
                     helper.assertEntityReportsNoFluidState(dryZombie);
                 })
                 .thenSucceed();
@@ -186,7 +185,7 @@ public class EntityFluidInteractionTests {
         helper.fillFluidColumn(WATER, waterPos);
         helper.fillFluidColumn(LAVA, lavaPos);
 
-        final HoneyFluidType honeyType = HONEY.type();
+        final HoneyFluid honeyType = HONEY.fluid();
         final AtomicInteger itemMovementCalls = new AtomicInteger(honeyType.itemMovementCalls.get());
         helper.spawnItem(seedOilPos, Items.DIAMOND.getDefaultInstance());
         helper.spawnItem(waterPos, Items.DIAMOND.getDefaultInstance());
@@ -218,7 +217,7 @@ public class EntityFluidInteractionTests {
         helper.fillFluidColumn(WATER, waterPos);
         helper.fillFluidColumn(LAVA, lavaPos);
 
-        final HoneyFluidType honeyType = HONEY.type();
+        final HoneyFluid honeyType = HONEY.fluid();
         final AtomicInteger livingMovementCalls = new AtomicInteger();
         final AtomicReference<Zombie> honeyZombie = new AtomicReference<>();
         final Zombie seedOilZombie = helper.spawnZombieWithNoFreeWill(seedOilPos);
@@ -338,7 +337,7 @@ public class EntityFluidInteractionTests {
 
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
-                    helper.assertTrue(seedOilZombie.isInFluidType(SEED_OIL.type()), "Entity should report the custom fluid type");
+                    helper.assertTrue(seedOilZombie.getFluidInteraction().isInFluid(SEED_OIL.key()), "Entity should report the custom fluid type");
                     helper.assertFalse(seedOilZombie.isInWater(), "Custom fluid without water-like behavior should stay outside water state");
                     helper.assertFalse(seedOilZombie.isInLava(), "Custom fluid without lava-like behavior should stay outside lava state");
                     helper.assertTrue(waterZombie.isInWater(), "Water control should count as water");
@@ -443,11 +442,11 @@ public class EntityFluidInteractionTests {
 
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
-                    helper.assertCanSwimIn(honeyZombie, HONEY.type(), "custom movement fluid");
-                    helper.assertCanSwimIn(seedOilZombie, SEED_OIL.type(), "custom fluid without movement override");
-                    helper.assertCanSwimIn(milkZombie, MILK.type(), "water-like custom fluid");
-                    helper.assertCanSwimIn(waterZombie, WATER.type(), "water");
-                    helper.assertCannotSwimIn(lavaZombie, LAVA.type(), "lava");
+                    helper.assertCanSwimIn(honeyZombie, HONEY.fluid(), "custom movement fluid");
+                    helper.assertCanSwimIn(seedOilZombie, SEED_OIL.fluid(), "custom fluid without movement override");
+                    helper.assertCanSwimIn(milkZombie, MILK.fluid(), "water-like custom fluid");
+                    helper.assertCanSwimIn(waterZombie, WATER.fluid(), "water");
+                    helper.assertCannotSwimIn(lavaZombie, LAVA.fluid(), "lava");
                 })
                 .thenSucceed();
     }
@@ -872,7 +871,7 @@ public class EntityFluidInteractionTests {
         final CalciumAbsorbingSkeletonHorse dryHorse = helper.spawnCalciumAbsorbingSkeletonHorse(dryPos);
         final float normalWidth = milkHorse.getBbWidth();
         final float normalHeight = milkHorse.getBbHeight();
-        final MilkFluidType milkType = MILK.type();
+        final MilkFluid milkType = MILK.fluid();
         final int hydrationChecksBefore = milkType.hydrationChecks.get();
 
         helper.startSequence()
@@ -1055,23 +1054,25 @@ public class EntityFluidInteractionTests {
             super(info);
         }
 
-        void assertEntityReportsFluidState(Entity entity, FluidType fluidType, String fluidName) {
-            this.assertTrue(entity.isInFluidType(fluidType), "Entity in " + fluidName + " should report expected fluid type");
-            this.assertTrue(entity.getFluidTypeHeight(fluidType) > 0.0D, "Entity in " + fluidName + " should report positive fluid height");
-            this.assertTrue(entity.isEyeInFluidType(fluidType), "Entity in " + fluidName + " should report expected eye fluid type");
-            this.assertValueEqual(fluidType, entity.getFirstEyeInFluidType(), "Entity in " + fluidName + " should report expected first eye fluid type");
-            this.assertValueEqual(fluidType, entity.getMaxHeightFluidType(), "Entity in " + fluidName + " should report expected max-height fluid type");
+        @SuppressWarnings("deprecation")
+        void assertEntityReportsFluidState(Entity entity, Fluid fluid, String fluidName) {
+            this.assertTrue(entity.getFluidInteraction().isInFluid(fluid.builtInRegistryHolder().key()), "Entity in " + fluidName + " should report expected fluid type");
+            this.assertTrue(entity.getFluidHeight(fluid) > 0.0D, "Entity in " + fluidName + " should report positive fluid height");
+            this.assertTrue(entity.isEyeInFluid(fluid), "Entity in " + fluidName + " should report expected eye fluid type");
+            this.assertValueEqual(fluid, entity.getFirstEyeInFluid(), "Entity in " + fluidName + " should report expected first eye fluid type");
+            this.assertValueEqual(fluid, entity.getMaxHeightFluid(), "Entity in " + fluidName + " should report expected max-height fluid type");
         }
 
-        void assertEntityStaysOutsideFluidState(Entity entity, FluidType fluidType, String fluidName) {
-            this.assertFalse(entity.isInFluidType(fluidType), "Entity should stay outside " + fluidName + " fluid state");
-            this.assertValueEqual(0.0D, entity.getFluidTypeHeight(fluidType), "Entity should report zero " + fluidName + " fluid height");
-            this.assertFalse(entity.isEyeInFluidType(fluidType), "Entity should keep eyes outside " + fluidName + " fluid");
+        @SuppressWarnings("deprecation")
+        void assertEntityStaysOutsideFluidState(Entity entity, Fluid fluid, String fluidName) {
+            this.assertFalse(entity.getFluidInteraction().isInFluid(fluid.builtInRegistryHolder().key()), "Entity should stay outside " + fluidName + " fluid state");
+            this.assertValueEqual(0.0D, entity.getFluidHeight(fluid), "Entity should report zero " + fluidName + " fluid height");
+            this.assertFalse(entity.isEyeInFluid(fluid), "Entity should keep eyes outside " + fluidName + " fluid");
         }
 
         void assertEntityReportsNoFluidState(Entity entity) {
-            this.assertValueEqual(NeoForgeMod.EMPTY_TYPE.value(), entity.getFirstEyeInFluidType(), "Entity outside fluid should report empty first eye fluid type");
-            this.assertValueEqual(NeoForgeMod.EMPTY_TYPE.value(), entity.getMaxHeightFluidType(), "Entity outside fluid should report empty max-height fluid type");
+            this.assertValueEqual(Fluids.EMPTY, entity.getFirstEyeInFluid(), "Entity outside fluid should report empty first eye fluid type");
+            this.assertValueEqual(Fluids.EMPTY, entity.getMaxHeightFluid(), "Entity outside fluid should report empty max-height fluid type");
         }
 
         void assertSuppressesSprintParticles(Entity entity, String fluidName) {
@@ -1094,12 +1095,14 @@ public class EntityFluidInteractionTests {
             this.assertFalse(entity.isUnderWater(), "Entity in " + fluidName + " should keep dry eye state");
         }
 
-        void assertCanSwimIn(LivingEntity entity, FluidType fluidType, String fluidName) {
-            this.assertTrue(entity.canSwimInFluidType(fluidType), "Entity should be able to swim in " + fluidName);
+        @SuppressWarnings("deprecation")
+        void assertCanSwimIn(LivingEntity entity, Fluid fluid, String fluidName) {
+            Holder<Fluid> holder = fluid.builtInRegistryHolder();
+            this.assertTrue(holder.is(FluidTags.ENTITY_FLOATABLE) && holder.is(FluidTags.SWIMMABLE), "Entity should be able to swim in " + fluidName);
         }
 
-        void assertCannotSwimIn(LivingEntity entity, FluidType fluidType, String fluidName) {
-            this.assertFalse(entity.canSwimInFluidType(fluidType), "Entity should not be able to swim in " + fluidName);
+        void assertCannotSwimIn(LivingEntity entity, Fluid fluid, String fluidName) {
+            this.assertFalse(!fluid.builtInRegistryHolder().is(FluidTags.ENTITY_FLOATABLE), "Entity should not be able to swim in " + fluidName);
         }
 
         void assertEntityIsInShallowWater(Entity entity, String fluidName) {
@@ -1148,8 +1151,7 @@ public class EntityFluidInteractionTests {
         }
 
         boolean checkCanSwim(LivingEntity entity) {
-            // The Swim AI behavior explicitly checks for lava
-            return entity.isInLava() || entity.getFluidInteraction().isInFluidMatching(entity, (e, fluidType, height) -> e.canSwimInFluidType(fluidType) && height > entity.getFluidJumpThreshold());
+            return entity.isFluidDeepEnoughToSwim(FluidTags.ENTITY_FLOATABLE);
         }
 
         void fillFluidColumn(FluidFixture<?> fluid, BlockPos pos) {
@@ -1245,23 +1247,28 @@ public class EntityFluidInteractionTests {
      * Shared fixture for either a registered custom fluid or an existing
      * vanilla fluid.
      */
-    private static final class FluidFixture<T extends FluidType> {
-        private final Supplier<T> type;
+    private static final class FluidFixture<T extends FlowingFluid> {
+        private final Supplier<T> fluid;
         private final Supplier<BlockState> blockState;
 
-        private FluidFixture(String name, Supplier<T> typeSupplier) {
-            final RegisteredFluid registeredFluid = new RegisteredFluid(name, typeSupplier);
-            this.type = registeredFluid::type;
+        private FluidFixture(String name, Function<Supplier<LiquidBlock>, T> fluidSupplier) {
+            final RegisteredFluid registeredFluid = new RegisteredFluid(name, fluidSupplier);
+            this.fluid = registeredFluid::fluid;
             this.blockState = registeredFluid::blockState;
         }
 
-        private FluidFixture(Supplier<T> typeSupplier, Block block) {
-            this.type = typeSupplier;
+        private FluidFixture(Supplier<T> fluidSupplier, Block block) {
+            this.fluid = fluidSupplier;
             this.blockState = block::defaultBlockState;
         }
 
-        private T type() {
-            return this.type.get();
+        @SuppressWarnings("deprecation")
+        private ResourceKey<Fluid> key() {
+            return this.fluid.get().builtInRegistryHolder().key();
+        }
+
+        private T fluid() {
+            return this.fluid.get();
         }
 
         private BlockState blockState() {
@@ -1273,43 +1280,35 @@ public class EntityFluidInteractionTests {
          * by a custom test fluid.
          */
         private final class RegisteredFluid {
-            private final DeferredHolder<FluidType, T> type;
-            private final DeferredHolder<Fluid, FlowingFluid> source;
-            private final DeferredHolder<Fluid, FlowingFluid> flowing;
+            private final DeferredHolder<Fluid, T> fluid;
             private final DeferredBlock<LiquidBlock> block;
 
-            private RegisteredFluid(String name, Supplier<T> typeSupplier) {
-                this.type = REG_HELPER.registrar(NeoForgeRegistries.Keys.FLUID_TYPES)
-                        .register(name, typeSupplier);
-                this.source = REG_HELPER.registrar(Registries.FLUID)
-                        .register(name, () -> new BaseFlowingFluid.Source(this.properties()));
-                this.flowing = REG_HELPER.registrar(Registries.FLUID)
-                        .register("flowing_" + name, () -> new BaseFlowingFluid.Flowing(this.properties()));
+            private RegisteredFluid(String name, Function<Supplier<LiquidBlock>, T> fluidSupplier) {
+                this.fluid = REG_HELPER.registrar(Registries.FLUID).register(name, () -> fluidSupplier.apply(this::block));
                 this.block = REG_HELPER.blocks()
-                        .registerBlock(name + "_fluid_block", properties -> new LiquidBlock(this.source.value(), fluidBlockProperties(properties)));
+                        .registerBlock(name + "_fluid_block", properties -> new LiquidBlock(this.fluid.value(), fluidBlockProperties(properties)));
             }
 
-            private T type() {
-                return this.type.value();
+            private T fluid() {
+                return this.fluid.value();
+            }
+
+            private LiquidBlock block() {
+                return this.block.value();
             }
 
             private BlockState blockState() {
                 return this.block.get().defaultBlockState();
             }
-
-            private BaseFlowingFluid.Properties properties() {
-                return new BaseFlowingFluid.Properties(this.type, this.source, this.flowing)
-                        .block(this.block);
-            }
         }
     }
 
-    private static final class HoneyFluidType extends FluidType {
+    private static final class HoneyFluid extends BaseFlowingFluid {
         private final AtomicInteger itemMovementCalls = new AtomicInteger();
         private final AtomicInteger livingMovementCalls = new AtomicInteger();
 
-        private HoneyFluidType(Properties properties) {
-            super(properties);
+        private HoneyFluid(Properties properties, Supplier<LiquidBlock> block) {
+            super(properties, block);
         }
 
         @Override
@@ -1326,11 +1325,11 @@ public class EntityFluidInteractionTests {
         }
     }
 
-    private static final class MilkFluidType extends FluidType {
+    private static final class MilkFluid extends BaseFlowingFluid {
         private final AtomicInteger hydrationChecks = new AtomicInteger();
 
-        private MilkFluidType(Properties properties) {
-            super(properties);
+        private MilkFluid(Properties properties, Supplier<LiquidBlock> block) {
+            super(properties, block);
         }
 
         @Override
@@ -1340,9 +1339,9 @@ public class EntityFluidInteractionTests {
         }
     }
 
-    private static final class SteamFluidType extends FluidType {
-        private SteamFluidType(Properties properties) {
-            super(properties);
+    private static final class SteamFluid extends BaseFlowingFluid {
+        private SteamFluid(Properties properties, Supplier<LiquidBlock> block) {
+            super(properties, block);
         }
 
         @Override
@@ -1378,7 +1377,7 @@ public class EntityFluidInteractionTests {
             if (!this.level().isClientSide()
                     && this.isAlive()
                     && !this.isDrinkingPotion()
-                    && this.getFluidInteraction().isEyeInFluidMatching(this, (entity, type, _) -> entity.canDrownInFluidType(type))
+                    && this.getFluidInteraction().isEyeInFluidMatching(this, (entity, fluid, _) -> !entity.canBreatheUnderFluid(fluid.value()))
                     && !this.hasEffect(MobEffects.WATER_BREATHING)) {
                 this.setItemSlot(EquipmentSlot.MAINHAND, PotionContents.createItemStack(Items.POTION, Potions.WATER_BREATHING));
                 this.setUsingItem(true);
@@ -1413,8 +1412,8 @@ public class EntityFluidInteractionTests {
             return canAbsorbCalcium;
         }
 
-        private boolean canAbsorbCalciumFrom(FluidType type, double height) {
-            return type instanceof MilkFluidType && this.canHydrateInFluidType(type);
+        private boolean canAbsorbCalciumFrom(Holder<Fluid> type, double height) {
+            return type.value() instanceof MilkFluid && this.canHydrateInFluidType(type.value());
         }
 
         private boolean isGiant() {

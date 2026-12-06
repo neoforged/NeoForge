@@ -69,7 +69,7 @@ public interface IFluidExtension {
 
     /// Returns whether the boat can be used on the fluid.
     ///
-    /// @param boat  The boat trying to be used on the fluid
+    /// @param boat The boat trying to be used on the fluid
     /// @return `true` if the boat can be used, `false` otherwise
     default boolean supportsBoating(AbstractBoat boat) {
         return getExtendedProperties().supportsBoating();

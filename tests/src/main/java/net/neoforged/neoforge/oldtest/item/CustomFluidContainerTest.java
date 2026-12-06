@@ -23,7 +23,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -60,7 +60,7 @@ public class CustomFluidContainerTest {
     }
 
     private void registerCaps(RegisterCapabilitiesEvent event) {
-        event.registerItem(Capabilities.Fluid.ITEM, (stack, itemAccess) -> new ItemAccessFluidHandler(itemAccess, SIMPLE_FLUID_CONTENT.get(), FluidType.BUCKET_VOLUME), CUSTOM_FLUID_CONTAINER.get());
+        event.registerItem(Capabilities.Fluid.ITEM, (stack, itemAccess) -> new ItemAccessFluidHandler(itemAccess, SIMPLE_FLUID_CONTENT.get(), FluidInstance.BUCKET_VOLUME), CUSTOM_FLUID_CONTAINER.get());
     }
 
     /**
@@ -78,7 +78,7 @@ public class CustomFluidContainerTest {
             if (fluidStack.isEmpty()) {
                 name = name + " (empty)";
             } else {
-                name = name + " (" + fluidStack.getFluidType().getDescription().getString() + ")";
+                name = name + " (" + fluidStack.getFluid().getDescription().getString() + ")";
             }
             return Component.literal(name);
         }

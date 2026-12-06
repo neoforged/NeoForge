@@ -8,8 +8,10 @@ package net.neoforged.neoforge.oldtest.fluid;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
@@ -20,8 +22,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,23 +34,15 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSources;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import net.neoforged.neoforge.transfer.fluid.DispenseFluidContainer;
-import org.apache.commons.lang3.Validate;
 import org.jspecify.annotations.Nullable;
 
 @Mod(NewFluidTest.MODID)
@@ -64,41 +56,34 @@ public class NewFluidTest {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
-    public static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, MODID);
     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(BuiltInRegistries.FLUID, MODID);
 
-    private static BaseFlowingFluid.Properties makeProperties() {
-        return new BaseFlowingFluid.Properties(test_fluid_type, test_fluid, test_fluid_flowing)
-                .bucket(TEST_FLUID_BUCKET).block(test_fluid_block);
+    private static LiquidBlock getTestFluidBlock() {
+        return TEST_FLUID_BLOCK.value();
     }
 
-    public static DeferredHolder<FluidType, FluidType> test_fluid_type = FLUID_TYPES.register("test_fluid", () -> new FluidType(FluidType.Properties.create()));
+    private static ResourceKey<Item> getTestFluidBucket() {
+        return TEST_FLUID_BUCKET.key();
+    }
 
-    public static DeferredHolder<Fluid, FlowingFluid> test_fluid = FLUIDS.register("test_fluid", () -> new BaseFlowingFluid.Source(makeProperties()));
-    public static DeferredHolder<Fluid, FlowingFluid> test_fluid_flowing = FLUIDS.register("test_fluid_flowing", () -> new BaseFlowingFluid.Flowing(makeProperties()));
-
-    public static DeferredBlock<LiquidBlock> test_fluid_block = BLOCKS.registerBlock("test_fluid_block", properties -> new LiquidBlock(test_fluid.value(), properties.noCollision().strength(100.0F).noLootTable()));
-    public static DeferredItem<Item> TEST_FLUID_BUCKET = ITEMS.registerItem("test_fluid_bucket", properties -> new BucketItem(test_fluid.value(), properties.craftRemainder(Items.BUCKET).stacksTo(1)));
+    public static final DeferredHolder<Fluid, FlowingFluid> TEST_FLUID = FLUIDS.register("test_fluid", () -> new BaseFlowingFluid(Fluid.Properties.of().bucketItem(getTestFluidBucket()), NewFluidTest::getTestFluidBlock));
+    public static final DeferredBlock<LiquidBlock> TEST_FLUID_BLOCK = BLOCKS.registerBlock("test_fluid_block", properties -> new LiquidBlock(TEST_FLUID.value(), properties.noCollision().strength(100.0F).noLootTable()));
+    public static final DeferredItem<Item> TEST_FLUID_BUCKET = ITEMS.registerItem("test_fluid_bucket", properties -> new BucketItem(TEST_FLUID.value(), properties.craftRemainder(Items.BUCKET).stacksTo(1).dispensed(DispenseBehaviorIds.FILLED_BUCKET)));
 
     // WARNING: this doesn't allow "any fluid", only the fluid from this test mod!
-    public static DeferredBlock<Block> fluidloggable_block = BLOCKS.registerBlock("fluidloggable_block", properties -> new FluidloggableBlock(properties.mapColor(MapColor.WOOD).noCollision().strength(100.0F).noLootTable()));
-    public static DeferredItem<BlockItem> FLUID_LOGGABLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(fluidloggable_block);
+    public static final DeferredBlock<Block> FLUIDLOGGABLE_BLOCK = BLOCKS.registerBlock("fluidloggable_block", properties -> new FluidloggableBlock(properties.mapColor(MapColor.WOOD).noCollision().strength(100.0F).noLootTable()));
+    public static final DeferredItem<BlockItem> FLUID_LOGGABLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(FLUIDLOGGABLE_BLOCK);
 
     public NewFluidTest(IEventBus modEventBus) {
         if (ENABLE) {
-            modEventBus.addListener(this::loadComplete);
-
             BLOCKS.register(modEventBus);
             ITEMS.register(modEventBus);
-            FLUID_TYPES.register(modEventBus);
             FLUIDS.register(modEventBus);
             modEventBus.addListener(this::addCreative);
 
             if (FMLEnvironment.getDist().isClient()) {
                 modEventBus.addListener(ClientEvents::onRegisterFluidModels);
             }
-
-            NeoForge.EVENT_BUS.addListener(this::serverStarted);
         }
     }
 
@@ -107,19 +92,6 @@ public class NewFluidTest {
             event.accept(FLUID_LOGGABLE_BLOCK_ITEM);
             event.accept(TEST_FLUID_BUCKET);
         }
-    }
-
-    private void loadComplete(FMLLoadCompleteEvent event) {
-        event.enqueueWork(() -> DispenserBlock.registerBehavior(TEST_FLUID_BUCKET.get(), DispenseFluidContainer.getInstance()));
-    }
-
-    private void serverStarted(ServerStartedEvent event) {
-        // some sanity checks
-        BlockState state = Fluids.WATER.defaultFluidState().createLegacyBlock();
-        BlockState state2 = Fluids.WATER.getFluidType().getBlockForFluidState(null, null, Fluids.WATER.defaultFluidState());
-        Validate.isTrue(state.getBlock() == Blocks.WATER && state2 == state);
-        ItemStack stack = Fluids.WATER.getFluidType().getBucket(new FluidStack(Fluids.WATER, 1));
-        Validate.isTrue(stack.getItem() == Fluids.WATER.getBucket());
     }
 
     // WARNING: this doesn't allow "any fluid", only the fluid from this test mod!
@@ -137,16 +109,16 @@ public class NewFluidTest {
         }
 
         @Override
-        public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter worldIn, BlockPos pos, BlockState state, Fluid fluidIn) {
-            return !state.getValue(FLUIDLOGGED) && fluidIn == test_fluid.get();
+        public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, FluidState fluidIn) {
+            return !state.getValue(FLUIDLOGGED) && fluidIn.is(TEST_FLUID);
         }
 
         @Override
-        public boolean placeLiquid(LevelAccessor worldIn, BlockPos pos, BlockState state, FluidState fluidStateIn) {
-            if (canPlaceLiquid(null, worldIn, pos, state, fluidStateIn.getType())) {
-                if (!worldIn.isClientSide()) {
-                    worldIn.setBlock(pos, state.setValue(FLUIDLOGGED, true), 3);
-                    worldIn.scheduleTick(pos, fluidStateIn.getType(), fluidStateIn.getType().getTickDelay(worldIn));
+        public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
+            if (canPlaceLiquid(null, level, pos, state, fluidState)) {
+                if (!level.isClientSide()) {
+                    level.setBlockAndUpdate(pos, state.setValue(FLUIDLOGGED, true));
+                    level.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(level));
                 }
 
                 return true;
@@ -156,9 +128,9 @@ public class NewFluidTest {
         }
 
         @Override
-        public ItemStack pickupBlock(@Nullable LivingEntity entity, LevelAccessor worldIn, BlockPos pos, BlockState state) {
+        public ItemStack pickupBlock(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos, BlockState state) {
             if (state.getValue(FLUIDLOGGED)) {
-                worldIn.setBlock(pos, state.setValue(FLUIDLOGGED, false), 3);
+                level.setBlockAndUpdate(pos, state.setValue(FLUIDLOGGED, false));
                 return new ItemStack(TEST_FLUID_BUCKET.get());
             } else {
                 return ItemStack.EMPTY;
@@ -167,17 +139,17 @@ public class NewFluidTest {
 
         @Override
         public FluidState getFluidState(BlockState state) {
-            return state.getValue(FLUIDLOGGED) ? test_fluid.get().defaultFluidState() : Fluids.EMPTY.defaultFluidState();
+            return state.getValue(FLUIDLOGGED) ? TEST_FLUID.get().defaultFluidState() : Fluids.EMPTY.defaultFluidState();
         }
     }
 
     private static final class ClientEvents {
         private static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
-            event.register(new FluidModel.Unbaked(
+            event.register(TEST_FLUID.value(), new FluidModel.Unbaked(
                     new Material(FLUID_STILL, true),
                     new Material(FLUID_FLOWING, true),
                     new Material(FLUID_OVERLAY, true),
-                    FluidTintSources.constant(0x3F1080FF, -1)), test_fluid.value(), test_fluid_flowing.value());
+                    FluidTintSources.constant(0x3F1080FF, -1)));
         }
     }
 }
