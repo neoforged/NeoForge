@@ -1697,7 +1697,7 @@ public class Tags {
         }
 
         private static TagKey<Fluid> neoforgeTag(String name) {
-            return FluidTags.create(Identifier.fromNamespaceAndPath("neoforge", name));
+            return FluidTags.create(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, name));
         }
     }
 

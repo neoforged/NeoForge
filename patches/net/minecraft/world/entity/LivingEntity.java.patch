@@ -593,7 +593,7 @@
          double oldY = this.getY();
          double baseGravity = this.getEffectiveGravity();
 +        // Neo: allow the entity and the fluid to take control over fluid movement
-+        if (!this.fluidInteraction.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity)))
++        if (!this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity)))
          if (this.isInWater()) {
              this.travelInWater(input, baseGravity, isFalling, oldY);
 -        } else {

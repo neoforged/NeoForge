@@ -160,6 +160,13 @@ public interface IEntityExtension {
         return self().getFluidInteraction().isInFluidMatching(self(), predicate);
     }
 
+    /// {@return whether the entity is in any fluid matching the given predicate}
+    ///
+    /// @param predicate The predicate to check against
+    default <E extends Entity> boolean isInFluidMatching(E self, InFluidPredicate<E> predicate) {
+        return self().getFluidInteraction().isInFluidMatching(self, predicate);
+    }
+
     /// {@return whether the entity's eyes are in the given fluid}
     ///
     /// @param fluid The fluid to check against
@@ -172,6 +179,13 @@ public interface IEntityExtension {
     /// @param predicate The predicate to check against
     default boolean isEyeInFluidMatching(InFluidPredicate<Entity> predicate) {
         return self().getFluidInteraction().isEyeInFluidMatching(self(), predicate);
+    }
+
+    /// {@return whether the entity's eyes are in any fluid matching the given predicate}
+    ///
+    /// @param predicate The predicate to check against
+    default <E extends Entity> boolean isEyeInFluidMatching(E self, InFluidPredicate<E> predicate) {
+        return self().getFluidInteraction().isEyeInFluidMatching(self, predicate);
     }
 
     /// Returns the height of the fluid in relation to the bounding box of
