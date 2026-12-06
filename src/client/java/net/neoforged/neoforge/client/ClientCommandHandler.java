@@ -27,12 +27,14 @@ import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.AskServer;
+import net.minecraft.commands.suggestions.CustomSuggestion;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -42,8 +44,6 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 
 public class ClientCommandHandler {
-    private static final Identifier ASK_SERVER_ID = Identifier.withDefaultNamespace("ask_server");
-
     private static final Logger LOGGER = LogManager.getLogger();
     private static CommandDispatcher<CommandSourceStack> commands = null;
 
@@ -55,7 +55,7 @@ public class ClientCommandHandler {
         final ClientPacketListener connection = event.getPlayer().connection;
         // Some custom server implementations do not send ClientboundCommandsPacket, so we provide a fallback:
         // Must set this, so that suggestions for client-only commands work, if server never sends commands packet
-        connection.commands = mergeServerCommands(new CommandDispatcher<>(), CommandBuildContext.simple(connection.registryAccess(), connection.enabledFeatures()));
+        connection.commandSuggestions = SuggestionBox.fromFullTree(mergeServerCommands(new CommandDispatcher<>(), CommandBuildContext.simple(connection.enabledFeatures())));
     }
 
     /*
@@ -65,7 +65,7 @@ public class ClientCommandHandler {
      * with server commands in suggestions
      */
     @ApiStatus.Internal
-    public static CommandDispatcher<ClientSuggestionContext> mergeServerCommands(CommandDispatcher<ClientSuggestionContext> serverCommands, CommandBuildContext buildContext) {
+    public static CommandDispatcher<CommandSourceStack> mergeServerCommands(CommandDispatcher<CommandSourceStack> serverCommands, CommandBuildContext buildContext) {
         CommandDispatcher<CommandSourceStack> commandsTemp = new CommandDispatcher<>();
         NeoForge.EVENT_BUS.post(new RegisterClientCommandsEvent(commandsTemp, buildContext));
 
@@ -74,16 +74,16 @@ public class ClientCommandHandler {
         copy(commandsTemp.getRoot(), commands.getRoot());
 
         // Copies the server commands into another RootCommandNode so that redirects can't be used with client commands
-        RootCommandNode<ClientSuggestionContext> serverCommandsRoot = serverCommands.getRoot();
-        CommandDispatcher<ClientSuggestionContext> newServerCommands = new CommandDispatcher<>();
+        RootCommandNode<CommandSourceStack> serverCommandsRoot = serverCommands.getRoot();
+        CommandDispatcher<CommandSourceStack> newServerCommands = new CommandDispatcher<>();
         copy(serverCommandsRoot, newServerCommands.getRoot());
 
         // Copies the client side commands into the server side commands to be used for suggestions
         CommandHelper.mergeCommandNode(commands.getRoot(), newServerCommands.getRoot(), new IdentityHashMap<>(), getSource(), (context) -> 0, (suggestions) -> {
-            Identifier id = SuggestionProviders.getName(suggestions);
-            SuggestionProvider<ClientSuggestionContext> suggestionProvider;
-            if (id.equals(ASK_SERVER_ID)) {
-                suggestionProvider = (context, _) -> {
+            CustomSuggestion customSuggestion = CustomSuggestion.unwrapOrThrow(suggestions);
+
+            if (customSuggestion.serializable().type() == AskServer.TYPE) {
+                return (context, _) -> {
                     ClientCommandSourceStack source = getSource();
                     StringReader reader = new StringReader(context.getInput());
                     if (reader.canRead() && reader.peek() == '/') {
@@ -93,10 +93,9 @@ public class ClientCommandHandler {
                     ParseResults<CommandSourceStack> parse = commands.parse(reader, source);
                     return commands.getCompletionSuggestions(parse);
                 };
-            } else {
-                suggestionProvider = SuggestionProviders.getProvider(id);
             }
-            return suggestionProvider;
+
+            return customSuggestion.toBrigadier();
         });
 
         return newServerCommands;
