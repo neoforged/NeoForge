@@ -3,7 +3,7 @@
 @@ -98,6 +_,8 @@
      protected final Map<UUID, PlayerInfo> seenPlayers;
      protected boolean seenInsecureChatWarning;
-     protected SuggestionBox commandSuggestions;
+     public SuggestionBox commandSuggestions;
 +    /// Neo: Holds the current connection type, based on the types of payloads that have been received so far.
 +    protected net.neoforged.neoforge.network.connection.ConnectionType connectionType;
  
