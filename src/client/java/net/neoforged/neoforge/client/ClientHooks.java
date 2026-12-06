@@ -14,7 +14,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.datafixers.util.Either;
 import com.mojang.renderpearl.api.GpuFormat;
 import it.unimi.dsi.fastutil.floats.FloatComparators;
@@ -774,7 +774,7 @@ public class ClientHooks {
 
     public static void addAdditionalGeometry(
             List<AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers,
-            Function<ChunkSectionLayer, VertexConsumer> getOrCreateBuilder,
+            Function<ChunkSectionLayer, SectionBufferBuilder> getOrCreateBuilder,
             RenderSectionRegion region,
             ModelBlockRenderer blockRenderer) {
         if (additionalRenderers.isEmpty()) {

@@ -6,7 +6,7 @@
 package net.neoforged.neoforge.debug.client;
 
 import com.google.common.reflect.TypeToken;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.ClientAvatarEntity;
@@ -81,8 +81,8 @@ public class ClientEventTests {
                 if (event.getSectionOrigin().equals(sectionOrigin)) {
                     event.addRenderer(context -> {
                         BlockQuadOutput quadOutput = (x, y, z, quad, instance) -> {
-                            VertexConsumer builder = context.getOrCreateChunkBuffer(quad.materialInfo().layer());
-                            builder.putBlockBakedQuad(x, y, z, quad, instance);
+                            SectionBufferBuilder builder = context.getOrCreateChunkBuffer(quad.materialInfo().layer());
+                            builder.addQuad(x, y, z, quad, instance);
                         };
                         context.getBlockRenderer().tesselateBlock(
                                 quadOutput,

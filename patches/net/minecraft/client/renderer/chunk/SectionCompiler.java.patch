@@ -23,3 +23,11 @@
                          fluidRenderer.tesselate(region, pos, fluidOutput, blockState, fluidState);
                      }
  
+@@ -115,6 +_,7 @@
+             }
+         }
+ 
++        net.neoforged.neoforge.client.ClientHooks.addAdditionalGeometry(additionalRenderers, layer -> this.getOrBeginLayer(startedLayers, builders, layer), region, blockRenderer);
+         for (Entry<ChunkSectionLayer, SectionBufferBuilder> entry : startedLayers.entrySet()) {
+             ChunkSectionLayer layer = entry.getKey();
+             SectionBufferBuilder builder = entry.getValue();
