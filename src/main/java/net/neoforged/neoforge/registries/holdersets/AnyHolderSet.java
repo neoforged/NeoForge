@@ -22,6 +22,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.Optionull;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.Registry;
@@ -49,6 +50,8 @@ import org.jspecify.annotations.Nullable;
 public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
     private static final Optional<AnyHolderSet<?>> UNBOUND = Optional.of(new AnyHolderSet<>(null));
 
+    /// Retrieve this instance in datagen via [HolderGetter#getCompleteHolderSet()]
+    @ApiStatus.Internal
     @SuppressWarnings("unchecked")
     public static <T> Optional<AnyHolderSet<T>> unbound() {
         return UNBOUND.map(set -> (AnyHolderSet<T>) set);
@@ -122,9 +125,7 @@ public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
 
     @Override
     public boolean isImmediatelyResolvable() {
-        //Lazily initialized similar to tags
-        //TODO: Can this just return based on if it is bound?
-        return false;
+        return isBound();
     }
 
     @Override
@@ -163,7 +164,6 @@ public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
                                         .orElseGet(() -> DataResult.error(() -> "Missing complete HolderSet for '" + registryKey.identifier() + "'")))
                                 .orElseGet(() -> DataResult.error(() -> "Registry " + registryKey.identifier() + " is not available in this context"));
                     }
-                    //TODO: Should this instead return an unbound any holderset?
                     return DataResult.error(() -> "Registries are not available in this context");
                 }
 
@@ -184,7 +184,7 @@ public final class AnyHolderSet<T> implements ICustomHolderSet<T> {
 
                 @Override
                 public void encode(RegistryFriendlyByteBuf buf, AnyHolderSet<T> holderSet) {
-                    if (holderSet.registry != null && !holderSet.registry.key().equals(registryKey)) {
+                    if (holderSet.registry != null && holderSet.registry.key() != registryKey) {
                         throw new EncoderException("Can not encode " + holderSet
                                 + ", expected registry: " + registryKey.registry() + "/" + registryKey.identifier());
                     }
