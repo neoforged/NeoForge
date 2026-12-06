@@ -5,8 +5,11 @@
     },
     "max_format": [
       128,
-      0
+      2
     ],
-    "min_format": 128
+    "min_format": [
+      128,
+      2
+    ]
   }
 }
