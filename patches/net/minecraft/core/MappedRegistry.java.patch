@@ -142,6 +142,18 @@
          }
  
          List<Identifier> unboundTags = this.frozenTags
+@@ -396,6 +_,11 @@
+             public boolean canSerialize(HolderOwner<T> owner) {
+                 return MappedRegistry.this.canSerialize(owner);
+             }
++
++            @Override
++            public Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
++                return MappedRegistry.this.getCompleteHolderSet();
++            }
+         };
+     }
+ 
 @@ -449,6 +_,12 @@
                  return patchedHolder;
              }

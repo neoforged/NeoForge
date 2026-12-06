@@ -1,0 +1,15 @@
+--- a/net/minecraft/commands/PlaceholderRegistries.java
++++ b/net/minecraft/commands/PlaceholderRegistries.java
+@@ -47,6 +_,12 @@
+         public Optional<HolderSet.Named<T>> get(TagKey<T> id) {
+             return Optional.empty();
+         }
++
++        @Override
++        public Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
++            // Neo: Override the default implementation for the complete holderset so that it isn't provided
++            return Optional.empty();
++        }
+     }
+ 
+     public enum PlaceholderBehavior {

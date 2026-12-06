@@ -56,25 +56,17 @@ public abstract class CompositeHolderSet<T> implements ICustomHolderSet<T> {
     }
 
     public Set<Holder<T>> getSet() {
-        Set<Holder<T>> thisSet = this.set;
-        if (thisSet == null) {
-            Set<Holder<T>> set = this.createSet();
-            this.set = set;
-            return set;
-        } else {
-            return thisSet;
+        if (this.set == null) {
+            this.set = this.createSet();
         }
+        return this.set;
     }
 
     public List<Holder<T>> getList() {
-        List<Holder<T>> thisList = this.list;
-        if (thisList == null) {
-            List<Holder<T>> list = List.copyOf(this.getSet());
-            this.list = list;
-            return list;
-        } else {
-            return thisList;
+        if (this.list == null) {
+            this.list = List.copyOf(this.getSet());
         }
+        return this.list;
     }
 
     @Override
@@ -181,7 +173,7 @@ public abstract class CompositeHolderSet<T> implements ICustomHolderSet<T> {
     /**
      * @return True if all of our sub-holdersets have the same {@link SerializationType} (string, list, or object).
      *         False if we have more than one holderset AND if either we have more than one serialization type among them,
-     *         or any holderset is {@link SerializationType.UNKNOWN}.
+     *         or any holderset is {@link SerializationType#UNKNOWN}.
      */
     public boolean isHomogenous() {
         final List<HolderSet<T>> holderSets = this.getComponents();

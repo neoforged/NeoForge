@@ -25,7 +25,7 @@
          interface Delegate<T> extends HolderLookup.RegistryLookup<T> {
              HolderLookup.RegistryLookup<T> parent();
  
-@@ -137,6 +_,17 @@
+@@ -137,6 +_,22 @@
              @Override
              default boolean canSerialize(HolderOwner<T> owner) {
                  return this.parent().canSerialize(owner);
@@ -40,6 +40,11 @@
 +            @Override
 +            default <A> Map<ResourceKey<T>, A> getDataMap(net.neoforged.neoforge.registries.datamaps.DataMapType<T, A> type) {
 +                return this.parent().getDataMap(type);
++            }
++
++            @Override
++            default Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
++                return this.parent().getCompleteHolderSet();
              }
          }
      }

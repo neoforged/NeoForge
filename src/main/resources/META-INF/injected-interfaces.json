@@ -80,6 +80,12 @@
   "net/minecraft/core/Holder": [
     "net/neoforged/neoforge/common/extensions/IHolderExtension<T>"
   ],
+  "net/minecraft/core/HolderGetter": [
+    "net/neoforged/neoforge/common/extensions/HolderGetterExtension<T>"
+  ],
+  "net/minecraft/core/HolderGetter$Provider": [
+    "net/neoforged/neoforge/common/extensions/HolderGetterProviderExtension"
+  ],
   "net/minecraft/core/HolderLookup$Provider": [
     "net/neoforged/neoforge/common/extensions/IHolderLookupProviderExtension"
   ],
