@@ -25,7 +25,7 @@
                                  }
                              }
  
-@@ -292,6 +_,87 @@
+@@ -292,6 +_,98 @@
      public void visitedFluidDuringMovement(Fluid type) {
          EntityFluidInteraction.Tracker fluidTracker = this.getOrCreateTrackerFor(type.builtInRegistryHolder());
          fluidTracker.touchedWhileMoving = true;
@@ -35,6 +35,17 @@
 +    public <E extends Entity> boolean isInFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
 +        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
 +            if (tracker.height > 0.0 && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    /// Neo: {@return whether the entity's eyes are in the given fluid}
++    public boolean isEyeInFluid(Fluid fluid) {
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.eyesInside && tracker.fluidType.value() == fluid) {
 +                return true;
 +            }
 +        }

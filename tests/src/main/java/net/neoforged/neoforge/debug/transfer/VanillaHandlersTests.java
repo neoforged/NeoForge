@@ -42,7 +42,7 @@ import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.EmptyResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -338,8 +338,8 @@ public class VanillaHandlersTests {
         try (var tx = Transaction.openRoot()) {
             // This will trigger the destruction of the cauldron before its onRootCommit get to run.
             deleteTheCauldron.updateSnapshots(tx);
-            int inserted = resourceHandler.insert(water, FluidType.BUCKET_VOLUME, tx);
-            helper.assertValueEqual(FluidType.BUCKET_VOLUME, inserted, "water inserted");
+            int inserted = resourceHandler.insert(water, FluidInstance.BUCKET_VOLUME, tx);
+            helper.assertValueEqual(FluidInstance.BUCKET_VOLUME, inserted, "water inserted");
             tx.commit();
         }
 

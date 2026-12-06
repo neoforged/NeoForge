@@ -160,6 +160,13 @@ public interface IEntityExtension {
         return self().getFluidInteraction().isInFluidMatching(self(), predicate);
     }
 
+    /// {@return whether the entity's eyes are in the given fluid}
+    ///
+    /// @param fluid The fluid to check against
+    default boolean isEyeInFluid(Fluid fluid) {
+        return self().getFluidInteraction().isEyeInFluid(fluid);
+    }
+
     /// {@return whether the entity's eyes are in any fluid matching the given predicate}
     ///
     /// @param predicate The predicate to check against
