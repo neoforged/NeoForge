@@ -22,8 +22,9 @@ public final class NeoForgeFluidTagsProvider extends FluidTagsProvider {
     public void addTags(HolderLookup.Provider lookupProvider) {
         tag(Fluids.WATER).add(FluidIds.WATER);
         tag(Fluids.LAVA).add(FluidIds.LAVA);
-        tag(Fluids.MILK).addOptional(NeoForgeMod.MILK.key()).addOptional(NeoForgeMod.FLOWING_MILK.key());
+        tag(Fluids.MILK).addOptional(NeoForgeMod.MILK.key());
         tag(Fluids.GASEOUS);
+        tag(Fluids.LIGHTER_THAN_AIR);
         tag(Fluids.HONEY);
         tag(Fluids.EXPERIENCE);
         tag(Fluids.POTION);
@@ -32,5 +33,6 @@ public final class NeoForgeFluidTagsProvider extends FluidTagsProvider {
         tag(Fluids.RABBIT_STEW);
         tag(Fluids.BEETROOT_SOUP);
         tag(Fluids.HIDDEN_FROM_RECIPE_VIEWERS);
+        tag(Fluids.DISMOUNTS_ENTITIES).add(FluidIds.WATER);
     }
 }

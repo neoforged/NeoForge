@@ -17,8 +17,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.common.NeoForgeMod;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
@@ -32,7 +33,7 @@ import net.neoforged.neoforge.event.EventHooks;
  * {@code FlowingFluid#spreadTo} and not by this interaction manager.
  */
 public final class FluidInteractionRegistry {
-    private static final Map<FluidType, List<InteractionInformation>> INTERACTIONS = new HashMap<>();
+    private static final Map<Fluid, List<InteractionInformation>> INTERACTIONS = new HashMap<>();
 
     /**
      * Adds an interaction between a source and its surroundings.
@@ -40,8 +41,8 @@ public final class FluidInteractionRegistry {
      * @param source      the source of the interaction, this will be replaced if the interaction occurs
      * @param interaction the interaction data to check and perform
      */
-    public static synchronized void addInteraction(FluidType source, InteractionInformation interaction) {
-        INTERACTIONS.computeIfAbsent(source, s -> new ArrayList<>()).add(interaction);
+    public static synchronized void addInteraction(Fluid source, InteractionInformation interaction) {
+        INTERACTIONS.computeIfAbsent(source, _ -> new ArrayList<>()).add(interaction);
     }
 
     /**
@@ -57,7 +58,7 @@ public final class FluidInteractionRegistry {
         FluidState state = level.getFluidState(pos);
         for (Direction direction : LiquidBlock.POSSIBLE_FLOW_DIRECTIONS) {
             BlockPos relativePos = pos.relative(direction.getOpposite());
-            List<InteractionInformation> interactions = INTERACTIONS.getOrDefault(state.getFluidType(), Collections.emptyList());
+            List<InteractionInformation> interactions = INTERACTIONS.getOrDefault(state.getType(), Collections.emptyList());
             for (InteractionInformation interaction : interactions) {
                 if (interaction.predicate().test(level, pos, relativePos, state)) {
                     interaction.interaction().interact(level, pos, relativePos, state);
@@ -71,13 +72,13 @@ public final class FluidInteractionRegistry {
 
     static {
         // Lava + Water = Obsidian (Source Lava) / Cobblestone (Flowing Lava)
-        addInteraction(NeoForgeMod.LAVA_TYPE.value(), new InteractionInformation(
-                NeoForgeMod.WATER_TYPE.value(),
+        addInteraction(Fluids.LAVA, new InteractionInformation(
+                Fluids.WATER,
                 fluidState -> fluidState.isSource() ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState()));
 
         // Lava + Soul Soil (Below) + Blue Ice = Basalt
-        addInteraction(NeoForgeMod.LAVA_TYPE.value(), new InteractionInformation(
-                (level, currentPos, relativePos, currentState) -> level.getBlockState(currentPos.below()).is(Blocks.SOUL_SOIL) && level.getBlockState(relativePos).is(Blocks.BLUE_ICE),
+        addInteraction(Fluids.LAVA, new InteractionInformation(
+                (level, currentPos, relativePos, _) -> level.getBlockState(currentPos.below()).is(Blocks.SOUL_SOIL) && level.getBlockState(relativePos).is(Blocks.BLUE_ICE),
                 Blocks.BASALT.defaultBlockState()));
     }
 
@@ -93,11 +94,11 @@ public final class FluidInteractionRegistry {
          * Constructor which checks the surroundings fluids for a specific type
          * and then transforms the source state into a block.
          *
-         * @param type  the type of the fluid that must be surrounding the source
+         * @param fluid the type of the fluid that must be surrounding the source
          * @param state the state of the block replacing the source
          */
-        public InteractionInformation(FluidType type, BlockState state) {
-            this(type, fluidState -> state);
+        public InteractionInformation(Fluid fluid, BlockState state) {
+            this(fluid, _ -> state);
         }
 
         /**
@@ -107,18 +108,18 @@ public final class FluidInteractionRegistry {
          * @param state     the state of the block replacing the source
          */
         public InteractionInformation(HasFluidInteraction predicate, BlockState state) {
-            this(predicate, fluidState -> state);
+            this(predicate, _ -> state);
         }
 
         /**
          * Constructor which checks the surroundings fluids for a specific type
          * and then transforms the source state into a block.
          *
-         * @param type     the type of the fluid that must be surrounding the source
+         * @param fluid    the type of the fluid that must be surrounding the source
          * @param getState a function to transform the source fluid into a block state
          */
-        public InteractionInformation(FluidType type, Function<FluidState, BlockState> getState) {
-            this((level, currentPos, relativePos, currentState) -> level.getFluidState(relativePos).getFluidType() == type, getState);
+        public InteractionInformation(Fluid fluid, Function<FluidState, BlockState> getState) {
+            this((level, _, relativePos, _) -> level.getFluidState(relativePos).getType() == fluid, getState);
         }
 
         /**
@@ -128,7 +129,7 @@ public final class FluidInteractionRegistry {
          * @param getState  a function to transform the source fluid into a block state
          */
         public InteractionInformation(HasFluidInteraction predicate, Function<FluidState, BlockState> getState) {
-            this(predicate, (level, currentPos, relativePos, currentState) -> {
+            this(predicate, (level, currentPos, _, currentState) -> {
                 level.setBlockAndUpdate(currentPos, EventHooks.fireFluidPlaceBlockEvent(level, currentPos, currentPos, getState.apply(currentState)));
                 level.levelEvent(1501, currentPos, 0);
             });

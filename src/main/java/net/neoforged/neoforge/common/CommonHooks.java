@@ -106,7 +106,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityFluidInteraction;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -168,7 +167,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -237,7 +235,6 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.NoteBlockEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.level.block.CropGrowEvent;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.internal.NeoForgeProxy;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.payload.RecipeContentPayload;
@@ -922,25 +919,6 @@ public class CommonHooks {
         return Codec.of(LootPool.CODEC.listOf(), decoder);
     }
 
-    /**
-     * Returns a vanilla fluid type for the given fluid.
-     *
-     * @param fluid the fluid looking for its type
-     * @return the type of the fluid if vanilla
-     * @throws RuntimeException if the fluid is not a vanilla one
-     */
-    public static FluidType getVanillaFluidType(Fluid fluid) {
-        if (fluid == Fluids.EMPTY)
-            return NeoForgeMod.EMPTY_TYPE.value();
-        if (fluid == Fluids.WATER || fluid == Fluids.FLOWING_WATER)
-            return NeoForgeMod.WATER_TYPE.value();
-        if (fluid == Fluids.LAVA || fluid == Fluids.FLOWING_LAVA)
-            return NeoForgeMod.LAVA_TYPE.value();
-        if (NeoForgeMod.MILK.asOptional().filter(milk -> milk == fluid).isPresent() || NeoForgeMod.FLOWING_MILK.asOptional().filter(milk -> milk == fluid).isPresent())
-            return NeoForgeMod.MILK_TYPE.value();
-        throw new RuntimeException("Mod fluids must override getFluidType.");
-    }
-
     // FIXME: is this still needed
     /*public static TagKey<Block> getTagFromVanillaTier(Tiers tier) {
         return switch (tier) {
@@ -1416,7 +1394,7 @@ public class CommonHooks {
 
     /**
      * Handles living entities being underwater. This fires the {@link LivingBreatheEvent} and if the entity's air supply is less than or equal to zero also the {@link LivingDrownEvent}. Additionally, when the entity is underwater it will
-     * dismount if {@link IEntityExtension#canBeRiddenUnderFluidType(FluidType, Entity)} returns false.
+     * dismount if {@link IEntityExtension#dismountsUnderFluid(Fluid, Entity)} returns true.
      *
      * @param entity           The living entity which is currently updated
      * @param consumeAirAmount The amount of air to consume when the entity is unable to breathe
@@ -1425,11 +1403,10 @@ public class CommonHooks {
      */
     public static void onLivingBreathe(LivingEntity entity, ServerLevel level, int consumeAirAmount, int refillAirAmount) {
         // Check things that vanilla considers to be air - these will cause the air supply to be increased.
-        EntityFluidInteraction fluidInteraction = entity.getFluidInteraction();
-        boolean isAir = !fluidInteraction.isEyeInFluidMatching(entity, (_, type, _) -> !type.isAir()) || entity.level().getBlockState(BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ())).is(Blocks.BUBBLE_COLUMN);
+        boolean isAir = !entity.isEyeInFluidMatching((_, fluid, _) -> !fluid.value().defaultFluidState().isEmpty()) || entity.level().getBlockState(BlockPos.containing(entity.getX(), entity.getEyeY(), entity.getZ())).is(Blocks.BUBBLE_COLUMN);
         boolean canBreathe = isAir;
         // The following effects cause the entity to not drown, but do not cause the air supply to be increased.
-        if (!isAir && (MobEffectUtil.hasWaterBreathing(entity) || !fluidInteraction.isEyeInFluidMatching(entity, (e, type, _) -> e.canDrownInFluidType(type)) || (entity instanceof Player player && player.getAbilities().invulnerable))) {
+        if (!isAir && (MobEffectUtil.hasWaterBreathing(entity) || !entity.isEyeInFluidMatching(entity, (e, fluid, _) -> !e.canBreatheUnderFluid(fluid.value())) || (entity instanceof Player player && player.getAbilities().invulnerable))) {
             canBreathe = true;
             refillAirAmount = 0;
         }
@@ -1460,7 +1437,7 @@ public class CommonHooks {
             }
         }
 
-        if (!isAir && entity.isPassenger() && entity.getVehicle() != null && fluidInteraction.isEyeInFluidMatching(entity, (e, type, _) -> !e.getVehicle().canBeRiddenUnderFluidType(type, e))) {
+        if (!isAir && entity.isPassenger() && entity.getVehicle() != null && entity.isEyeInFluidMatching((e, fluid, _) -> e.getVehicle().dismountsUnderFluid(fluid.value(), e))) {
             entity.stopRiding();
         }
     }

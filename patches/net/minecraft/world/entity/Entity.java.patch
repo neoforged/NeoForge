@@ -131,6 +131,26 @@
      }
  
      private boolean shouldPlayAmethystStepSound(BlockState affectingState) {
+@@ -1651,7 +_,8 @@
+     }
+ 
+     public boolean isInShallowWater() {
+-        return this.isInWater() && !this.isUnderWater();
++        // Neo: take all swimmable fluids into account
++        return this.fluidInteraction.isInFluidMatching(this, (self, fluid, _) -> fluid.is(FluidTags.SWIMMABLE) && !self.fluidInteraction.isEyeInFluid(fluid.key()));
+     }
+ 
+     public boolean isUnderWater() {
+@@ -1694,7 +_,8 @@
+     }
+ 
+     protected boolean updateFluidInteraction() {
+-        boolean inAnyFluid = this.fluidInteraction.update(this, !this.isPushedByFluid());
++        // Neo: give modded entities and fluids control over which fluids push which entities
++        boolean inAnyFluid = this.fluidInteraction.update(this, this::isPushedByFluid);
+         if (!this.firstTick) {
+             this.fluidInteraction.forEnteredFluids(this::onEnterFluid);
+         }
 @@ -1762,6 +_,10 @@
      protected void spawnSprintParticle() {
          BlockPos pos = this.getOnPosLegacy();
@@ -236,7 +256,7 @@
          return !this.passengers.isEmpty();
      }
  
-+    /// @deprecated Neo: use [#canBeRiddenUnderFluidType(net.neoforged.neoforge.fluids.FluidType, Entity)] instead
++    /// @deprecated Neo: use [#dismountsUnderFluid(Fluid, Entity)] instead
 +    @Deprecated
      public boolean dismountsUnderwater() {
          return this.is(EntityTypeTags.DISMOUNTS_UNDERWATER);
@@ -278,7 +298,7 @@
          return this.stringUUID;
      }
  
-+    /// @deprecated Neo: use [#isPushedByFluid(net.neoforged.neoforge.fluids.FluidType)] instead
++    /// @deprecated Neo: use [#isPushedByFluid(Fluid)] instead
 +    @Deprecated
      public boolean isPushedByFluid() {
          return true;
