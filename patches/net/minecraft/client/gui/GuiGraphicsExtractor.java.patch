@@ -17,6 +17,15 @@
          }
      }
  
+@@ -904,6 +_,8 @@
+     private void itemCount(Font font, ItemStack itemStack, int x, int y, @Nullable String overrideItemCount) {
+         if (itemStack.getCount() != 1 || overrideItemCount != null) {
+             String amount = overrideItemCount == null ? String.valueOf(itemStack.getCount()) : overrideItemCount;
++            // Neo: Allow the item to override the font used for rendering the count
++            font = net.neoforged.neoforge.client.ClientHooks.getItemCountFont(itemStack, font);
+             this.text(font, amount, x + 19 - 2 - font.width(amount), y + 6 + 3, -1, true);
+         }
+     }
 @@ -1030,9 +_,12 @@
      }
  

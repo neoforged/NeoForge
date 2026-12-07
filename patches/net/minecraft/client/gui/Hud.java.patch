@@ -261,13 +261,13 @@
  
              if (alpha > 0) {
 -                graphics.textWithBackdrop(this.getFont(), str, x, y, strWidth, ARGB.white(alpha));
-+                Font font = net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(this.lastToolHighlight).getFont(this.lastToolHighlight, net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.FontContext.SELECTED_ITEM_NAME);
-+                if (font == null) {
-+                    graphics.textWithBackdrop(this.getFont(), highlightTip, x, y, strWidth, ARGB.white(alpha));
-+                } else {
++                // Neo: Allow overriding the font used for the selected name
++                Font fallbackFont = this.getFont();
++                Font font = net.neoforged.neoforge.client.ClientHooks.getSelectedNameFont(this.lastToolHighlight, fallbackFont);
++                if (font != fallbackFont) {
 +                    x = (graphics.guiWidth() - font.width(highlightTip)) / 2;
-+                    graphics.textWithBackdrop(font, highlightTip, x, y, strWidth, ARGB.white(alpha));
 +                }
++                graphics.textWithBackdrop(font, highlightTip, x, y, strWidth, ARGB.white(alpha));
              }
          }
      }

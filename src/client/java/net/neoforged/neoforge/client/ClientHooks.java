@@ -669,7 +669,19 @@ public class ClientHooks {
     }
 
     public static Font getTooltipFont(ItemStack stack, Font fallbackFont) {
-        Font stackFont = IClientItemExtensions.of(stack).getFont(stack, IClientItemExtensions.FontContext.TOOLTIP);
+        return getStackFont(stack, IClientItemExtensions.FontContext.TOOLTIP, fallbackFont);
+    }
+
+    public static Font getItemCountFont(ItemStack stack, Font fallbackFont) {
+        return getStackFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT, fallbackFont);
+    }
+
+    public static Font getSelectedNameFont(ItemStack stack, Font fallbackFont) {
+        return getStackFont(stack, IClientItemExtensions.FontContext.SELECTED_ITEM_NAME, fallbackFont);
+    }
+
+    private static Font getStackFont(ItemStack stack, IClientItemExtensions.FontContext fontContext, Font fallbackFont) {
+        Font stackFont = IClientItemExtensions.of(stack).getFont(stack, fontContext);
         return stackFont == null ? fallbackFont : stackFont;
     }
 
