@@ -313,7 +313,7 @@ public interface IFluidExtension {
     /// @param stack  the stack holding the fluid
     /// @return the [FluidState] being placed
     default FluidState getStateForPlacement(BlockAndLightGetter getter, BlockPos pos, FluidStack stack) {
-        return stack.getFluid().defaultFluidState();
+        return self().defaultFluidState();
     }
 
     /// Adds additional tooltip components for the given [FluidStack].

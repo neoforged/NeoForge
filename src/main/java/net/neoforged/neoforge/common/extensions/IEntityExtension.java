@@ -261,20 +261,6 @@ public interface IEntityExtension {
     }
 
     /**
-     * Returns how much the fluid should scale the damage done to a falling
-     * entity when hitting the ground per tick.
-     *
-     * <p>Implementation: If the entity is in many fluids, the smallest modifier
-     * is applied.
-     *
-     * @param fluid the type of the fluid
-     * @return a scalar to multiply to the fall damage
-     */
-    default float getFluidFallDistanceModifier(Fluid fluid) {
-        return fluid.getFallDistanceMultiplier();
-    }
-
-    /**
      * Returns whether the entity can be hydrated by this fluid.
      *
      * <p>Hydration is an arbitrary word which depends on the entity.

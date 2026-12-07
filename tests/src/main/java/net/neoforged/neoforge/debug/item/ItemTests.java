@@ -37,6 +37,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -142,13 +143,13 @@ public class ItemTests {
                 .placeWaterConfinement(1, 2, 1, Blocks.GOLD_BLOCK.defaultBlockState(), false));
 
         test.onGameTest(helper -> helper.startSequence()
-                .thenExecute(() -> helper.setBlock(1, 1, 1, net.minecraft.world.level.block.Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, net.minecraft.core.Direction.UP)))
+                .thenExecute(() -> helper.setBlock(1, 1, 1, net.minecraft.world.level.block.Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.UP)))
                 .thenExecute(() -> helper.getBlockEntity(1, 1, 1, DispenserBlockEntity.class).setItem(0, cowBucket.get().getDefaultInstance()))
-                .thenExecute(() -> helper.pulseRedstone(new net.minecraft.core.BlockPos(1, 1, 2), 3))
+                .thenExecute(() -> helper.pulseRedstone(new BlockPos(1, 1, 2), 3))
                 .thenIdle(5)
-                .thenExecute(() -> helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.WATER, new net.minecraft.core.BlockPos(1, 2, 1)))
-                .thenExecute(() -> helper.assertEntityPresent(net.minecraft.world.entity.EntityTypes.COW, 1, 3, 1))
-                .thenExecute(() -> helper.killAllEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class))
+                .thenExecute(() -> helper.assertBlockPresent(Blocks.WATER, new BlockPos(1, 2, 1)))
+                .thenExecute(() -> helper.assertEntityPresent(EntityTypes.COW, 1, 3, 1))
+                .thenExecute(() -> helper.killAllEntitiesOfClass(Cow.class))
                 .thenSucceed());
     }
 
