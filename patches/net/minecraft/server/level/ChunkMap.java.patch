@@ -30,7 +30,7 @@
                      this.markPosition(pos, chunk.getPersistedStatus().getChunkType());
                      return chunk;
                  } else {
-@@ -750,6 +_,7 @@
+@@ -753,6 +_,7 @@
              Profiler.get().incrementCounter("chunkSave");
              this.activeChunkWrites.incrementAndGet();
              SerializableChunkData data = SerializableChunkData.copyOf(this.level, chunk);
@@ -38,7 +38,7 @@
              CompletableFuture<CompoundTag> encodedData = CompletableFuture.supplyAsync(data::write, Util.backgroundExecutor());
              this.write(pos, encodedData::join).handle((ignored, throwable) -> {
                  if (throwable != null) {
-@@ -816,9 +_,11 @@
+@@ -819,9 +_,11 @@
  
      private static void markChunkPendingToSend(ServerPlayer player, LevelChunk chunk) {
          player.connection.chunkSender.markChunkPendingToSend(chunk);
@@ -50,7 +50,7 @@
          player.connection.chunkSender.dropChunk(player, pos);
      }
  
-@@ -926,7 +_,8 @@
+@@ -929,7 +_,8 @@
              ChunkHolder holder = this.visibleChunkMap.get(spawnCandidateChunks.nextLong());
              if (holder != null) {
                  LevelChunk chunk = holder.getTickingChunk();
@@ -60,7 +60,7 @@
                      output.add(chunk);
                  }
              }
-@@ -1127,7 +_,8 @@
+@@ -1130,7 +_,8 @@
      }
  
      protected void addEntity(Entity entity) {
@@ -70,7 +70,7 @@
              EntityType<?> type = entity.getType();
              int range = type.clientTrackingRange() * 16;
              if (range != 0) {
-@@ -1282,6 +_,33 @@
+@@ -1285,6 +_,33 @@
                  consumer.accept(chunk);
              }
          }

@@ -4,12 +4,9 @@
       "translate": "pack.neoforge.description"
     },
     "max_format": [
-      128,
-      2
+      129,
+      0
     ],
-    "min_format": [
-      128,
-      2
-    ]
+    "min_format": 129
   }
 }
