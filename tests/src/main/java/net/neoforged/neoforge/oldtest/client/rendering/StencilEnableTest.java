@@ -38,7 +38,7 @@ public class StencilEnableTest {
         ENABLE_UI_LAYER,
     }
 
-    private static final State ENABLED = State.ENABLE_REGISTRATION;
+    private static final State ENABLED = State.DISABLE;
 
     private static final StencilTest.PerFace TEST_FILL = new StencilTest.PerFace(StencilTest.Op.KEEP, StencilTest.Op.KEEP, StencilTest.Op.REPLACE, CompareOp.ALWAYS_PASS, (byte) 0xFF, (byte) 0xFF, (byte) 1);
     private static final StencilTest.PerFace TEST_APPLY = new StencilTest.PerFace(StencilTest.Op.KEEP, StencilTest.Op.KEEP, StencilTest.Op.KEEP, CompareOp.NOT_EQUAL, (byte) 0xFF, (byte) 0, (byte) 1);
