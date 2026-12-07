@@ -106,6 +106,31 @@
      private static List<ClientTooltipComponent> createTooltipComponents(List<Component> texts, Optional<TooltipComponent> optionalImage) {
          List<ClientTooltipComponent> components = texts.stream()
              .map(Component::getVisualOrderText)
+@@ -1085,6 +_,24 @@
+         this.setTooltipForNextFrame(font, tooltip, component, positioner, xo, yo, replaceExisting, style, 0);
+     }
+ 
++    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, ClientTooltipPositioner, int, int, boolean, Identifier, int)] with stack context
++    public void setTooltipForNextFrame(
++          Font font,
++          List<FormattedCharSequence> tooltip,
++          Optional<TooltipComponent> component,
++          ItemStack stack,
++          ClientTooltipPositioner positioner,
++          int xo,
++          int yo,
++          boolean replaceExisting,
++          @Nullable Identifier style,
++          int linesBeforeExtraSpace
++    ) {
++        this.tooltipStack = stack;
++        setTooltipForNextFrame(font, tooltip, component, positioner, xo, yo, replaceExisting, style, linesBeforeExtraSpace);
++        this.tooltipStack = ItemStack.EMPTY;
++    }
++
+     public void setTooltipForNextFrame(
+         Font font,
+         List<FormattedCharSequence> tooltip,
 @@ -1114,13 +_,14 @@
      }
  
