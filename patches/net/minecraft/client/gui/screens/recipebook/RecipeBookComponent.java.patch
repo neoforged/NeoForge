@@ -29,12 +29,29 @@
      }
  
      public void init(int screenWidth, int screenHeight, Minecraft minecraft) {
-@@ -328,7 +_,7 @@
+@@ -328,8 +_,8 @@
          );
  
          for (RecipeBookComponent.TabInfo tabInfo : this.tabInfos) {
 -            if (tabInfo.category() instanceof SearchRecipeBookCategory || this.hasSelectedRecipes(tabInfo.category())) {
+-                ItemTabButton.Builder buttonBuilder = ItemTabButton.builder(this.tabManager, tabInfo, TAB_SPRITES)
 +            if (tabInfo.category() instanceof SearchRecipeBookCategory || net.neoforged.neoforge.client.RecipeBookManager.getSearchCategories().containsKey(tabInfo.category()) || this.hasSelectedRecipes(tabInfo.category())) {
-                 ItemTabButton.Builder buttonBuilder = ItemTabButton.builder(this.tabManager, tabInfo, TAB_SPRITES)
++                ItemTabButton.Builder buttonBuilder = this.createTabButton(this.tabManager, tabInfo, TAB_SPRITES)
                      .size(35, 27)
                      .message(tabInfo.name())
+                     .xOffsetWhenSelected(-2);
+@@ -359,6 +_,14 @@
+                 tabButton.startAnimation();
+             }
+         }
++    }
++
++    /// Neo: Helper method to allow overriding the created recipe book tab button to change out rendering.
++    /// @param tabManager Manager of tab elements
++    /// @param tabInfo    Icon information for the corresponding tab
++    /// @param tabSprites Sprites to use for the tab background
++    protected ItemTabButton.Builder createTabButton(TabManager tabManager, RecipeBookComponent.TabInfo tabInfo, WidgetSprites tabSprites) {
++        return ItemTabButton.builder(tabManager, tabInfo, tabSprites);
+     }
+ 
+     private boolean hasNewRecipes(ExtendedRecipeBookCategory category, boolean isFiltering) {
