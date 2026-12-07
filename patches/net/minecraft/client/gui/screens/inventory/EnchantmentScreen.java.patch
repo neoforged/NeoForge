@@ -1,0 +1,51 @@
+--- a/net/minecraft/client/gui/screens/inventory/EnchantmentScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/EnchantmentScreen.java
+@@ -35,6 +_,8 @@
+ public class EnchantmentScreen extends AbstractContainerScreen<EnchantmentMenu> {
+     private static final Identifier ENCHANTING_TABLE_LOCATION = Identifier.withDefaultNamespace("textures/gui/container/enchanting_table.png");
+     private static final Identifier ENCHANTING_BOOK_LOCATION = Identifier.withDefaultNamespace("textures/entity/enchantment/enchanting_table_book.png");
++    // Neo: Store the blank clue as a constant for comparing between methods
++    private static final Component BLANK_CLUE = Component.translatable("container.enchant.clue", "").withStyle(ChatFormatting.WHITE);
+     private final RandomSource random = RandomSource.create();
+     private BookModel bookModel;
+     public float flip;
+@@ -151,6 +_,8 @@
+             this.enchantmentOptions[i].setMessage(clue != null ? clue : CommonComponents.EMPTY);
+             this.enchantmentOptions[i].setTooltip(clue != null ? this.getTooltip(i, clue) : Tooltip.create(CommonComponents.EMPTY));
+             this.enchantmentOptions[i].active = this.menu.costs[i] > 0
++                // Neo: render buttons as disabled when enchantable but enchantability not met on lower levels
++                && this.menu.enchantClue[i] != -1
+                 && (
+                     this.menu.getGoldCount() >= i + 1 && this.minecraft.player.experienceLevel >= this.menu.costs[i]
+                         || this.minecraft.player.hasInfiniteMaterials()
+@@ -166,6 +_,10 @@
+             .registryAccess()
+             .lookupOrThrow(Registries.ENCHANTMENT)
+             .get(this.menu.enchantClue[index]);
++        // Neo: display the clue tooltip regardless of if there is an enchant or what level it is
++        if (enchant.isEmpty() && cost > 0) {
++            return BLANK_CLUE;
++        }
+         return !enchant.isEmpty() && cost > 0 && enchantLevel >= 0
+             ? Component.translatable("container.enchant.clue", Enchantment.getFullname(enchant.get(), enchantLevel)).withStyle(ChatFormatting.WHITE)
+             : null;
+@@ -173,6 +_,8 @@
+ 
+     private Tooltip getTooltip(int index, Component clue) {
+         if (this.minecraft.player.hasInfiniteMaterials()) {
++            //Neo: Skip creative short circuit for the blank limited enchantability cost
++            if (clue != BLANK_CLUE)
+             return Tooltip.create(clue, null);
+         }
+ 
+@@ -180,6 +_,10 @@
+         int lapisCost = index + 1;
+         int cost = this.menu.costs[index];
+         List<Component> costs = new ArrayList<>();
++        // Neo: indicate limited enchantability
++        if (clue == BLANK_CLUE) {
++            costs.add(Component.translatable("neoforge.container.enchant.limitedEnchantability").withStyle(ChatFormatting.RED));
++        } else
+         if (this.minecraft.player.experienceLevel < cost) {
+             costs.add(Component.translatable("container.enchant.level.requirement", this.menu.costs[index]).withStyle(ChatFormatting.RED));
+         } else {
