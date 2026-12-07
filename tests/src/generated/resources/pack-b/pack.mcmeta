@@ -2,6 +2,9 @@
   "pack": {
     "description": "MultiPack Test - Pack B",
     "max_format": 128,
-    "min_format": 128
+    "min_format": [
+      128,
+      2
+    ]
   }
 }
