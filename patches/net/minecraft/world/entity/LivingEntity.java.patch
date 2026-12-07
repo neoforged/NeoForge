@@ -583,19 +583,17 @@
      }
  
      protected float getWaterSlowDown() {
-@@ -2500,9 +_,11 @@
+@@ -2500,7 +_,9 @@
          boolean isFalling = this.getDeltaMovement().y <= 0.0;
          double oldY = this.getY();
          double baseGravity = this.getEffectiveGravity();
+-        if (this.isInWater()) {
 +        // Neo: allow the entity and the fluid to take control over fluid movement (always returns false for vanilla fluids)
-+        if (!this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity)))
-         if (this.isInWater()) {
++        if (this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity))) {
++        } else if (!this.isInLava()) { // Neo: apply water movement handling to any non-lava fluid without custom movement
              this.travelInWater(input, baseGravity, isFalling, oldY);
--        } else {
-+        } else if (this.isInLava()) { // Neo: only apply lava movement if the player is actually in lava and not another fluid
+         } else {
              this.travelInLava(input, baseGravity, isFalling, oldY);
-         }
- 
 @@ -2526,6 +_,7 @@
              slowDown = 0.96F;
          }
