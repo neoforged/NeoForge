@@ -95,7 +95,7 @@ public class FluidTypeTest {
                     .bucketItem(getTestFluidBucket())
                     .supportsBoating(true)
                     .canHydrate(true)
-                    .dripstoneTransfer(.25, ParticleTypes.SCULK_SOUL, Blocks.POWDER_SNOW_CAULDRON, SoundEvents.END_PORTAL_SPAWN),
+                    .dripstoneTransfer(.25, ParticleTypes.SCULK_SOUL, () -> Blocks.POWDER_SNOW_CAULDRON, SoundEvents.END_PORTAL_SPAWN),
             FluidTypeTest::getTestFluidBlock));
     private static final DeferredBlock<LiquidBlock> TEST_FLUID_BLOCK = BLOCKS.registerBlock("test_fluid_block", props -> new LiquidBlock(TEST_FLUID.get(), props), props -> props.noCollision().strength(100.0F).noLootTable());
     private static final DeferredItem<Item> TEST_FLUID_BUCKET = ITEMS.registerItem("test_fluid_bucket", props -> new BucketItem(TEST_FLUID.get(), props.craftRemainder(Items.BUCKET).stacksTo(1).dispensed(DispenseBehaviorIds.FILLED_BUCKET)));

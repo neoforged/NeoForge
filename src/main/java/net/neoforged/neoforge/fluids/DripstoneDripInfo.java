@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.fluids;
 
+import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.level.block.Block;
 import org.jspecify.annotations.Nullable;
@@ -13,4 +14,4 @@ import org.jspecify.annotations.Nullable;
 ///
 /// @param dripParticle   The particle that spawns randomly from the tip of the Pointed Dripstone when this fluid is above it
 /// @param filledCauldron The block the Pointed Dripstone should replace an empty cauldron with when it successfully tries to fill the cauldron
-public record DripstoneDripInfo(@Nullable ParticleOptions dripParticle, Block filledCauldron) {}
+public record DripstoneDripInfo(@Nullable ParticleOptions dripParticle, Supplier<? extends Block> filledCauldron) {}

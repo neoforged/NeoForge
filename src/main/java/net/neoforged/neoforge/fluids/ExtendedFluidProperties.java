@@ -7,6 +7,7 @@ package net.neoforged.neoforge.fluids;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
@@ -180,7 +181,7 @@ public final class ExtendedFluidProperties {
             this.rarity = rarity;
         }
 
-        public void dripstoneTransfer(ParticleOptions dripParticle, Block cauldron, @Nullable SoundEvent fillSound) {
+        public void dripstoneTransfer(ParticleOptions dripParticle, Supplier<? extends Block> cauldron, @Nullable SoundEvent fillSound) {
             if (fillSound != null) {
                 sound(SoundActions.CAULDRON_DRIP, fillSound);
             }

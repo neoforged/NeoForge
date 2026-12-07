@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -137,7 +138,7 @@ public interface FluidPropertiesExtension {
     /// @param fillSound    The sound that plays when the Pointed Dripstone successfully tries to fill an empty cauldron. If null, no sound will play. Note that if your block class does not extend [CauldronBlock], this sound will not play regardless.
     /// @return the property holder instance
     @SuppressWarnings("deprecation")
-    default Fluid.Properties dripstoneTransfer(double chance, ParticleOptions dripParticle, Block cauldron, @Nullable SoundEvent fillSound) {
+    default Fluid.Properties dripstoneTransfer(double chance, ParticleOptions dripParticle, Supplier<? extends Block> cauldron, @Nullable SoundEvent fillSound) {
         getExtendedProperties().dripstoneTransfer(dripParticle, cauldron, fillSound);
         return self().dripstoneTransferProbability(chance);
     }
@@ -189,7 +190,7 @@ public interface FluidPropertiesExtension {
                 .dripstoneTransfer(
                         PointedDripstoneBlock.MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK,
                         ParticleTypes.DRIPPING_DRIPSTONE_WATER,
-                        Blocks.WATER_CAULDRON,
+                        () -> Blocks.WATER_CAULDRON,
                         SoundEvents.POINTED_DRIPSTONE_DRIP_WATER_INTO_CAULDRON);
     }
 
@@ -205,7 +206,7 @@ public interface FluidPropertiesExtension {
                 .dripstoneTransfer(
                         PointedDripstoneBlock.MINIMUM_TRANSFER_PROBABILITY_PER_RANDOM_TICK / 3F,
                         ParticleTypes.DRIPPING_DRIPSTONE_LAVA,
-                        Blocks.LAVA_CAULDRON,
+                        () -> Blocks.LAVA_CAULDRON,
                         SoundEvents.POINTED_DRIPSTONE_DRIP_LAVA_INTO_CAULDRON);
     }
 

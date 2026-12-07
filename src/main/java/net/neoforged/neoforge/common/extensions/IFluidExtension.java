@@ -189,7 +189,7 @@ public interface IFluidExtension {
     /// @return `true` if a cauldron is successfully filled, `false` otherwise
     default boolean handleCauldronDrip(Fluid fluid, Level level, BlockPos cauldronPos) {
         if (fluid instanceof FlowingFluid flowing && fluid.isSource(flowing.getSource()) && getDripInfo() != null) {
-            BlockState cauldronBlock = getDripInfo().filledCauldron().defaultBlockState();
+            BlockState cauldronBlock = getDripInfo().filledCauldron().get().defaultBlockState();
             level.setBlockAndUpdate(cauldronPos, cauldronBlock);
             level.gameEvent(GameEvent.BLOCK_CHANGE, cauldronPos, GameEvent.Context.of(cauldronBlock));
             SoundEvent dripSound = getSound(SoundActions.CAULDRON_DRIP);
