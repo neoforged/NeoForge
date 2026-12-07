@@ -7,7 +7,11 @@ package net.neoforged.neoforge.registries.datamaps.builtin;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.function.BiConsumer;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidIds;
 
 /// Data map value for [fluid temperatures][NeoForgeDataMaps#FLUID_TEMPERATURES].
 ///
@@ -30,5 +34,10 @@ public record FluidTemperature(int kelvin) {
     /// {@return the temperature of the fluid in degree Fahrenheit}
     public int fahrenheit() {
         return Math.round(celcius() * 9F / 5F + 32);
+    }
+
+    static void buildClientDefaults(BiConsumer<ResourceKey<Fluid>, FluidTemperature> appender) {
+        appender.accept(FluidIds.WATER, new FluidTemperature(WATER_TEMPERATURE));
+        appender.accept(FluidIds.LAVA, new FluidTemperature(LAVA_TEMPERATURE));
     }
 }

@@ -87,9 +87,10 @@ public class NeoForgeDataMaps {
     /// - `temperature`, an int - the temperature of the fluid in Kelvin
     ///
     /// The use of an int as the value is possible, though discouraged in case more options are added in the future.
-    public static final DataMapType<Fluid, FluidTemperature> FLUID_TEMPERATURES = DataMapType
+    public static final DataMapType<Fluid, FluidTemperature> FLUID_TEMPERATURES = AdvancedDataMapType
             .builder(id("fluid_temperatures"), Registries.FLUID, FluidTemperature.CODEC)
             .synced(FluidTemperature.KELVIN_CODEC, false)
+            .clientDefaults(FluidTemperature::buildClientDefaults)
             .build();
 
     /**
