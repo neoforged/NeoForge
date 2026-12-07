@@ -16,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameType;
@@ -36,11 +37,14 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.neoforged.neoforge.transfer.fluid.BucketResourceHandler;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
@@ -171,14 +175,17 @@ public class FluidTests {
 
     @GameTest
     @EmptyTemplate("3x5x3")
-    @TestHolder(description = "Tests that a custom bucket can opt out of fluidlogging by overriding canBlockContainFluid")
+    @TestHolder(description = "Tests that a custom bucket can opt out of fluidlogging by overriding canBlockContainFluid", enabledByDefault = true)
     static void customBucketFluidlogging(final DynamicTest test, final RegistrationHelper reg) {
         final var container = reg.blocks().registerBlock("lava_loggable_block", LavaLoggableBlock::new);
         final var bucket = reg.items().registerItem("no_fluidlogging_bucket", props -> new BucketItem(Fluids.LAVA, props.stacksTo(1)) {
             @Override
-            protected boolean canBlockContainFluid(@Nullable Player player, Level level, BlockPos pos, BlockState clicked) {
+            protected boolean canBlockContainFluid(@Nullable Player player, Level level, BlockPos pos, BlockState clicked, ItemStack containerItem) {
                 return false;
             }
+        });
+        test.eventListeners().mod().addListener((RegisterCapabilitiesEvent event) -> {
+            event.registerItem(Capabilities.Fluid.ITEM, (_, access) -> new BucketResourceHandler(access), bucket.value());
         });
 
         test.onGameTest(TestHelper.class, helper -> {

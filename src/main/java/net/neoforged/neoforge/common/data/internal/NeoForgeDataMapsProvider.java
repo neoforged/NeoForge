@@ -36,12 +36,14 @@ import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
 import net.minecraft.world.level.levelgen.feature.MonsterRoomFeature;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.common.data.DataMapProvider;
 import net.neoforged.neoforge.registries.datamaps.builtin.AcceptableVillagerDistance;
 import net.neoforged.neoforge.registries.datamaps.builtin.BiomeVillagerType;
 import net.neoforged.neoforge.registries.datamaps.builtin.Flammable;
+import net.neoforged.neoforge.registries.datamaps.builtin.FluidTemperature;
 import net.neoforged.neoforge.registries.datamaps.builtin.MonsterRoomMob;
 import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
 import net.neoforged.neoforge.registries.datamaps.builtin.Oxidizable;
@@ -105,5 +107,9 @@ public class NeoForgeDataMapsProvider extends DataMapProvider {
             int burnOddsValue = burnOdds.getOrDefault(block, 0);
             flammables.add(block.builtInRegistryHolder(), new Flammable(value, burnOddsValue), false);
         });
+
+        var fluidTemperatures = builder(NeoForgeDataMaps.FLUID_TEMPERATURES);
+        fluidTemperatures.add(FluidIds.WATER, new FluidTemperature(FluidTemperature.WATER_TEMPERATURE), false);
+        fluidTemperatures.add(FluidIds.LAVA, new FluidTemperature(FluidTemperature.LAVA_TEMPERATURE), false);
     }
 }

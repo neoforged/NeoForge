@@ -12,6 +12,7 @@ import net.minecraft.server.commands.TimeCommand;
 import net.minecraft.tags.BlockItemTagId;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -1634,6 +1635,8 @@ public class Tags {
          * Holds all fluids that are gaseous at room temperature.
          */
         public static final TagKey<Fluid> GASEOUS = tag("gaseous");
+        /// Holds all fluids that are lighter than air at room temperature.
+        public static final TagKey<Fluid> LIGHTER_THAN_AIR = tag("lighter_than_air");
         /**
          * Holds all fluids related to honey.
          * <p>
@@ -1685,8 +1688,18 @@ public class Tags {
          */
         public static final TagKey<Fluid> HIDDEN_FROM_RECIPE_VIEWERS = tag("hidden_from_recipe_viewers");
 
+        /// Holds all fluids which cause the rider to be dismounted if its eyes are in it and the vehicle
+        /// is tagged as [EntityTypeTags#DISMOUNTS_UNDERWATER].
+        public static final TagKey<Fluid> DISMOUNTS_ENTITIES = neoforgeTag("dismounts_entities");
+        /// Holds all fluids which cause a Zombie submerged in it to be converted to a Drowned.
+        public static final TagKey<Fluid> CONVERTS_ZOMBIES_TO_DROWNED = neoforgeTag("converts_zombies_to_drowned");
+
         private static TagKey<Fluid> tag(String name) {
             return FluidTags.create(Identifier.fromNamespaceAndPath("c", name));
+        }
+
+        private static TagKey<Fluid> neoforgeTag(String name) {
+            return FluidTags.create(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, name));
         }
     }
 

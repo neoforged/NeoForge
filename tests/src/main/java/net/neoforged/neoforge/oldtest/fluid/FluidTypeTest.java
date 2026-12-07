@@ -5,7 +5,6 @@
 
 package net.neoforged.neoforge.oldtest.fluid;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -17,10 +16,11 @@ import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.environment.FogEnvironment;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.item.BucketItem;
@@ -33,28 +33,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.fluid.CustomFluidRenderer;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.client.fluid.FluidTintSources;
-import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.joml.Vector4f;
@@ -80,32 +78,33 @@ public class FluidTypeTest {
     protected static final String ID = "fluid_type_test";
     private static Logger logger;
 
-    private static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, ID);
     private static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(BuiltInRegistries.FLUID, ID);
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
 
-    private static BaseFlowingFluid.Properties fluidProperties() {
-        return new BaseFlowingFluid.Properties(TEST_FLUID_TYPE::value, TEST_FLUID, TEST_FLUID_FLOWING)
-                .block(TEST_FLUID_BLOCK)
-                .bucket(TEST_FLUID_BUCKET);
+    private static LiquidBlock getTestFluidBlock() {
+        return TEST_FLUID_BLOCK.value();
     }
 
-    private static final Holder<FluidType> TEST_FLUID_TYPE = FLUID_TYPES.register("test_fluid", () -> new FluidType(FluidType.Properties.create()
-            .supportsBoating(true)
-            .canHydrate(true)
-            .addDripstoneDripping(0.25F, ParticleTypes.SCULK_SOUL, Blocks.POWDER_SNOW_CAULDRON, SoundEvents.END_PORTAL_SPAWN)));
-    private static final DeferredHolder<Fluid, FlowingFluid> TEST_FLUID = FLUIDS.register("test_fluid", () -> new BaseFlowingFluid.Source(fluidProperties()));
-    private static final DeferredHolder<Fluid, Fluid> TEST_FLUID_FLOWING = FLUIDS.register("test_fluid_flowing", () -> new BaseFlowingFluid.Flowing(fluidProperties()));
+    private static ResourceKey<Item> getTestFluidBucket() {
+        return TEST_FLUID_BUCKET.key();
+    }
+
+    private static final DeferredHolder<Fluid, FlowingFluid> TEST_FLUID = FLUIDS.register("test_fluid", () -> new BaseFlowingFluid(
+            Fluid.Properties.of()
+                    .bucketItem(getTestFluidBucket())
+                    .supportsBoating(true)
+                    .canHydrate(true)
+                    .dripstoneTransfer(.25, ParticleTypes.SCULK_SOUL, Blocks.POWDER_SNOW_CAULDRON, SoundEvents.END_PORTAL_SPAWN),
+            FluidTypeTest::getTestFluidBlock));
     private static final DeferredBlock<LiquidBlock> TEST_FLUID_BLOCK = BLOCKS.registerBlock("test_fluid_block", props -> new LiquidBlock(TEST_FLUID.get(), props), props -> props.noCollision().strength(100.0F).noLootTable());
-    private static final DeferredItem<Item> TEST_FLUID_BUCKET = ITEMS.registerItem("test_fluid_bucket", props -> new BucketItem(TEST_FLUID.get(), props.craftRemainder(Items.BUCKET).stacksTo(1)));
+    private static final DeferredItem<Item> TEST_FLUID_BUCKET = ITEMS.registerItem("test_fluid_bucket", props -> new BucketItem(TEST_FLUID.get(), props.craftRemainder(Items.BUCKET).stacksTo(1).dispensed(DispenseBehaviorIds.FILLED_BUCKET)));
 
     public FluidTypeTest(IEventBus modEventBus) {
         if (ENABLE) {
             logger = LogManager.getLogger();
             NeoForgeMod.enableMilkFluid();
 
-            FLUID_TYPES.register(modEventBus);
             FLUIDS.register(modEventBus);
             BLOCKS.register(modEventBus);
             ITEMS.register(modEventBus);
@@ -126,11 +125,8 @@ public class FluidTypeTest {
 
     private void commonSetup(FMLCommonSetupEvent event) {
         // Add Interactions for sources
-        FluidInteractionRegistry.addInteraction(TEST_FLUID_TYPE.value(), new FluidInteractionRegistry.InteractionInformation(NeoForgeMod.LAVA_TYPE.value(), Blocks.GOLD_BLOCK.defaultBlockState()));
-        FluidInteractionRegistry.addInteraction(NeoForgeMod.WATER_TYPE.value(), new FluidInteractionRegistry.InteractionInformation(TEST_FLUID_TYPE.value(), state -> state.isSource() ? Blocks.DIAMOND_BLOCK.defaultBlockState() : Blocks.IRON_BLOCK.defaultBlockState()));
-
-        // Log Fluid Types for all fluids
-        event.enqueueWork(() -> BuiltInRegistries.FLUID.forEach(fluid -> logger.info("Fluid {} has FluidType {}", BuiltInRegistries.FLUID.getKey(fluid), NeoForgeRegistries.FLUID_TYPES.getKey(fluid.getFluidType()))));
+        FluidInteractionRegistry.addInteraction(TEST_FLUID.value(), new FluidInteractionRegistry.InteractionInformation(Fluids.LAVA, Blocks.GOLD_BLOCK.defaultBlockState()));
+        FluidInteractionRegistry.addInteraction(Fluids.WATER, new FluidInteractionRegistry.InteractionInformation(TEST_FLUID.value(), state -> state.isSource() ? Blocks.DIAMOND_BLOCK.defaultBlockState() : Blocks.IRON_BLOCK.defaultBlockState()));
     }
 
     private static class FluidTypeTestClient {
@@ -145,16 +141,16 @@ public class FluidTypeTest {
         }
 
         private static void registerFluidModels(RegisterFluidModelsEvent event) {
-            event.register(new FluidModel.Unbaked(
+            event.register(TEST_FLUID.value(), new FluidModel.Unbaked(
                     new Material(Identifier.withDefaultNamespace("block/water_still")),
                     new Material(Identifier.withDefaultNamespace("block/water_flow")),
                     new Material(Identifier.withDefaultNamespace("block/obsidian")),
                     getTestTintSource(),
-                    new TestCustomFluidRenderer()), TEST_FLUID.value(), TEST_FLUID_FLOWING.value());
+                    new TestCustomFluidRenderer()));
         }
 
         private static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-            event.registerFluidType(new IClientFluidTypeExtensions() {
+            event.registerFluidType(new IClientFluidExtensions() {
                 private static final Identifier VIEW_OVERLAY = Identifier.withDefaultNamespace("textures/block/obsidian.png");
 
                 private final FluidTintSource tintSource = getTestTintSource();
@@ -175,7 +171,7 @@ public class FluidTypeTest {
                     fogData.environmentalStart = -8F;
                     fogData.environmentalEnd = 24F;
                 }
-            }, TEST_FLUID_TYPE.value());
+            }, TEST_FLUID.value());
         }
 
         private static FluidTintSource getTestTintSource() {
@@ -188,11 +184,9 @@ public class FluidTypeTest {
                 FluidRenderer.Output wrappedOutput = output;
                 // Flip RGB to BGR *only* for fluid blocks rendered at Y 100
                 if (pos.getY() == 100) {
-                    wrappedOutput = layer -> new VertexConsumerWrapper(output.getBuilder(layer)) {
-                        @Override
-                        public VertexConsumer setColor(int color) {
-                            return super.setColor(ARGB.blue(color), ARGB.green(color), ARGB.red(color), ARGB.alpha(color));
-                        }
+                    wrappedOutput = (layer, x, y, z, quad, tintColor, brightness, lightCoords) -> {
+                        tintColor = ARGB.color(ARGB.alpha(tintColor), ARGB.blue(tintColor), ARGB.green(tintColor), ARGB.red(tintColor));
+                        output.put(layer, x, y, z, quad, tintColor, brightness, lightCoords);
                     };
                 }
                 // Replace vanilla fluid rendering

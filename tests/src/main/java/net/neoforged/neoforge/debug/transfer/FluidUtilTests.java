@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -65,7 +65,7 @@ public class FluidUtilTests {
                 null,
                 null);
         helper.assertValueEqual(Fluids.WATER, pickupResult.getFluid(), "picked up fluid");
-        helper.assertValueEqual(FluidType.BUCKET_VOLUME, pickupResult.getAmount(), "picked up amount");
+        helper.assertValueEqual(FluidInstance.BUCKET_VOLUME, pickupResult.getAmount(), "picked up amount");
         helper.assertBlockState(waterPos, finalState);
 
         var mainHandItem = player.getMainHandItem();
@@ -133,7 +133,7 @@ public class FluidUtilTests {
                 false,
                 null);
         helper.assertValueEqual(Fluids.WATER, placementResult.getFluid(), "placed fluid");
-        helper.assertValueEqual(FluidType.BUCKET_VOLUME, placementResult.getAmount(), "placed amount");
+        helper.assertValueEqual(FluidInstance.BUCKET_VOLUME, placementResult.getAmount(), "placed amount");
         helper.assertBlockState(waterPos, finalState);
 
         // Bucket should have been emptied
@@ -163,7 +163,7 @@ public class FluidUtilTests {
                 false,
                 null);
         helper.assertValueEqual(Fluids.WATER, thirdPlacementResult.getFluid(), "third placed fluid");
-        helper.assertValueEqual(FluidType.BUCKET_VOLUME, thirdPlacementResult.getAmount(), "third placed amount");
+        helper.assertValueEqual(FluidInstance.BUCKET_VOLUME, thirdPlacementResult.getAmount(), "third placed amount");
         helper.assertBlockState(waterPos, finalState);
 
         // Bucket should have been emptied

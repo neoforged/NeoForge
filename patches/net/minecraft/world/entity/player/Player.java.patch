@@ -53,7 +53,15 @@
                  this.stopSleepInBed(false, true);
              }
          } else if (this.sleepCounter > 0) {
-@@ -296,6 +_,7 @@
+@@ -290,12 +_,14 @@
+             this.lastItemInMainHand = mainHandItemStack.copy();
+         }
+ 
+-        if (!this.isEyeInFluid(FluidTags.WATER) && this.isEquipped(Items.TURTLE_HELMET)) {
++        // Neo: take non-water drowning fluids into account
++        if (!this.isEyeInFluidMatching(this, (entity, type, _) -> !entity.canBreatheUnderFluid(type.value())) && this.isEquipped(Items.TURTLE_HELMET)) {
+             this.turtleHelmetTick();
+         }
  
          this.cooldowns.tick();
          this.updatePlayerPose();
@@ -97,6 +105,15 @@
          float speed = this.inventory.getSelectedItem().getDestroySpeed(state);
          if (speed > 1.0F) {
              speed += (float)this.getAttributeValue(Attributes.MINING_EFFICIENCY);
+@@ -609,7 +_,7 @@
+         }
+ 
+         speed *= (float)this.getAttributeValue(Attributes.BLOCK_BREAK_SPEED);
+-        if (this.isEyeInFluid(FluidTags.WATER)) {
++        if (this.isEyeInFluidMatching(this, (player, fluid, _) -> fluid.value().isReducedMiningSpeed(player))) {
+             speed *= (float)this.getAttribute(Attributes.SUBMERGED_MINING_SPEED).getValue();
+         }
+ 
 @@ -617,9 +_,16 @@
              speed /= 5.0F;
          }

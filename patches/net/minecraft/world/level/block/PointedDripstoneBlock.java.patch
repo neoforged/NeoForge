@@ -1,0 +1,16 @@
+--- a/net/minecraft/world/level/block/PointedDripstoneBlock.java
++++ b/net/minecraft/world/level/block/PointedDripstoneBlock.java
+@@ -172,6 +_,13 @@
+         if (fluidAbove == Fluids.EMPTY) {
+             return level.environmentAttributes().getValue(EnvironmentAttributes.DEFAULT_DRIPSTONE_PARTICLE, posAbove);
+         } else {
++            // Neo: let the fluid control its drip particle (vanilla fluids are patched to have a DripstoneDripInfo)
++            if (fluidAbove != null) {
++                if (fluidAbove.getDripInfo() != null) {
++                    return fluidAbove.getDripInfo().dripParticle();
++                }
++                return level.environmentAttributes().getValue(EnvironmentAttributes.DEFAULT_DRIPSTONE_PARTICLE, posAbove);
++            }
+             return fluidAbove == Fluids.LAVA ? ParticleTypes.DRIPPING_DRIPSTONE_LAVA : ParticleTypes.DRIPPING_DRIPSTONE_WATER;
+         }
+     }

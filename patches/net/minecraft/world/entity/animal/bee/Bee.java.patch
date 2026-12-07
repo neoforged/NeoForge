@@ -10,3 +10,13 @@
          }
      }
  
+@@ -639,7 +_,8 @@
+ 
+     @Override
+     protected void jumpInLiquid(List<Holder<Fluid>> fluidTypes) {
+-        this.addDeltaMovement(0.0, 0.01, 0.0);
++        // Neo: apply swim speed attribute to swimmable fluids
++        this.jumpInLiquid(fluidTypes, 0.0, 0.01, 0.0);
+     }
+ 
+     @Override

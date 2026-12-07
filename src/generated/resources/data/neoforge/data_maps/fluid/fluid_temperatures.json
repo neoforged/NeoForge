@@ -1,0 +1,10 @@
+{
+  "values": {
+    "minecraft:lava": {
+      "temperature": 1300
+    },
+    "minecraft:water": {
+      "temperature": 300
+    }
+  }
+}

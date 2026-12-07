@@ -24,9 +24,9 @@ import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidStackTemplate;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay;
 import org.jspecify.annotations.Nullable;
 
@@ -58,7 +58,7 @@ public class DataComponentFluidIngredient extends FluidIngredient {
         this.components = components;
         this.strict = strict;
         this.templates = fluids.stream()
-                .map(i -> new FluidStackTemplate(i, FluidType.BUCKET_VOLUME, components.asPatch()))
+                .map(i -> new FluidStackTemplate(i, FluidInstance.BUCKET_VOLUME, components.asPatch()))
                 .toArray(FluidStackTemplate[]::new);
     }
 

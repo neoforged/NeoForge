@@ -8,8 +8,8 @@ package net.neoforged.neoforge.event.level.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.common.extensions.IFluidStateExtension;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
@@ -18,18 +18,24 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * This can be used to manipulate if fluids are allowed to create sources dynamically.
  */
 public class CreateFluidSourceEvent extends BlockEvent {
+    private final FlowingFluid fluid;
     private final boolean vanillaResult;
     private boolean canConvert;
 
-    public CreateFluidSourceEvent(ServerLevel level, BlockPos pos, BlockState state) {
+    public CreateFluidSourceEvent(FlowingFluid fluid, ServerLevel level, BlockPos pos, BlockState state) {
         super(level, pos, state);
-        this.vanillaResult = state.getFluidState().canConvertToSource(level, pos);
+        this.fluid = fluid;
+        this.vanillaResult = fluid.canConvertToSource(state.getFluidState(), level, pos);
         this.canConvert = this.vanillaResult;
     }
 
     @Override
     public ServerLevel getLevel() {
         return (ServerLevel) super.getLevel();
+    }
+
+    public FlowingFluid getFluid() {
+        return fluid;
     }
 
     public FluidState getFluidState() {
@@ -39,7 +45,7 @@ public class CreateFluidSourceEvent extends BlockEvent {
     /**
      * Returns if the fluid would normally be converted to a source block.
      * <p>
-     * This is computed by calling {@link IFluidStateExtension#canConvertToSource(ServerLevel, BlockPos)}.
+     * This is computed by calling {@link FlowingFluid#canConvertToSource(FluidState, ServerLevel, BlockPos)}.
      */
     public boolean getVanillaResult() {
         return this.vanillaResult;

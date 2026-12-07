@@ -1,0 +1,126 @@
+--- a/net/minecraft/world/entity/EntityFluidInteraction.java
++++ b/net/minecraft/world/entity/EntityFluidInteraction.java
+@@ -26,6 +_,11 @@
+     private final List<EntityFluidInteraction.Tracker> fluidTrackers = new ArrayList<>();
+ 
+     public boolean update(Entity entity, boolean ignoreCurrent) {
++        return this.update(entity, _ -> !ignoreCurrent);
++    }
++
++    /// Neo: overload of [#update(Entity, boolean)] supporting per-fluid sensitivity for fluid pushing
++    public boolean update(Entity entity, java.util.function.Predicate<Fluid> fluidPushPredicate) {
+         this.fluidTrackers.removeIf(EntityFluidInteraction.Tracker::reset);
+         AABB box = entity.getFluidInteractionBox();
+         if (box == null) {
+@@ -65,8 +_,11 @@
+                             if (fluidType != lastFluidType) {
+                                 lastFluidType = fluidType;
+                                 tracker = this.getOrCreateTrackerFor(fluidType);
+-                                if (!ignoreCurrent) {
++                                // Neo: check fluid-specific sensitivity to fluid pushing
++                                if (fluidPushPredicate.test(lastFluidType.value())) {
+                                     current = tracker.getOrCreateCurrentAccumulator();
++                                } else {
++                                    current = null;
+                                 }
+                             }
+ 
+@@ -292,6 +_,98 @@
+     public void visitedFluidDuringMovement(Fluid type) {
+         EntityFluidInteraction.Tracker fluidTracker = this.getOrCreateTrackerFor(type.builtInRegistryHolder());
+         fluidTracker.touchedWhileMoving = true;
++    }
++
++    /// Neo: {@return whether the entity is in any fluid matching the given predicate}
++    public <E extends Entity> boolean isInFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.height > 0.0 && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    /// Neo: {@return whether the entity's eyes are in the given fluid}
++    public boolean isEyeInFluid(Fluid fluid) {
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.eyesInside && tracker.fluidType.value() == fluid) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    /// Neo: {@return whether the entity's eyes are in any fluid matching the given predicate}
++    public <E extends Entity> boolean isEyeInFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.eyesInside && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    /// Neo: {@return the height of the given fluid}
++    public double getFluidHeight(Fluid fluid) {
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.fluidType.value() == fluid) {
++                return tracker.height;
++            }
++        }
++        return 0D;
++    }
++
++    /// Neo: {@return the highest fluid}
++    public Fluid getMaxHeightFluid() {
++        double height = 0.0;
++        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.height > height) {
++                height = tracker.height;
++                fluid = tracker.fluidType.value();
++            }
++        }
++        return fluid;
++    }
++
++    /// Neo: {@return the highest fluid with the given tag}
++    public Fluid getMaxHeightFluid(TagKey<Fluid> fluidTag) {
++        double height = 0.0;
++        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.height > height && tracker.fluidType.is(fluidTag)) {
++                height = tracker.height;
++                fluid = tracker.fluidType.value();
++            }
++        }
++        return fluid;
++    }
++
++    /// Neo: {@return the highest fluid matching the given predicate}
++    public <E extends Entity> Fluid getMaxHeightFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
++        double maxHeight = 0D;
++        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
++        for (Tracker tracker : this.fluidTrackers) {
++            if (tracker.height > maxHeight && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                maxHeight = tracker.height;
++                fluid = tracker.fluidType.value();
++            }
++        }
++        return fluid;
++    }
++
++    /// Neo: {@return the first tracked fluid covering the entity's eyes}
++    public Fluid getFirstEyeInFluid() {
++        for (Tracker tracker : this.fluidTrackers) {
++            if (tracker.eyesInside) {
++                return tracker.fluidType.value();
++            }
++        }
++        return net.minecraft.world.level.material.Fluids.EMPTY;
+     }
+ 
+     private static class CurrentAccumulator {

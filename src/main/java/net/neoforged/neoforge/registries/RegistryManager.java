@@ -38,6 +38,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -85,6 +86,10 @@ public class RegistryManager {
 
     public static Table<Block, Block, Block> getFlowerPotBlockTable() {
         return NeoForgeRegistryCallbacks.BlockCallbacks.EMPTY_POT_AND_FLOWER_TO_FULL_POT_TABLE;
+    }
+
+    public static IdMapper<FluidState> getFluidStateIdMap() {
+        return NeoForgeRegistryCallbacks.FluidCallbacks.FLUIDSTATE_TO_ID_MAP;
     }
 
     /**
