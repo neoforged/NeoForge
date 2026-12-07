@@ -1,7 +1,11 @@
 --- a/net/minecraft/world/entity/EntityFluidInteraction.java
 +++ b/net/minecraft/world/entity/EntityFluidInteraction.java
-@@ -26,6 +_,11 @@
+@@ -24,8 +_,20 @@
+ 
+ public class EntityFluidInteraction {
      private final List<EntityFluidInteraction.Tracker> fluidTrackers = new ArrayList<>();
++    /// Neo: holds the call depth of `InFluidPredicate`-based checks
++    private int predicateDepth = 0;
  
      public boolean update(Entity entity, boolean ignoreCurrent) {
 +        return this.update(entity, _ -> !ignoreCurrent);
@@ -9,6 +13,11 @@
 +
 +    /// Neo: overload of [#update(Entity, boolean)] supporting per-fluid sensitivity for fluid pushing
 +    public boolean update(Entity entity, java.util.function.Predicate<Fluid> fluidPushPredicate) {
++        // Neo: prevent triggering an update while iterating the trackers in a `InFluidPredicate`-based check
++        if (this.predicateDepth > 0) {
++            throw new IllegalStateException("Cannot update interactions while iterating");
++        }
++
          this.fluidTrackers.removeIf(EntityFluidInteraction.Tracker::reset);
          AABB box = entity.getFluidInteractionBox();
          if (box == null) {
@@ -25,7 +34,7 @@
                                  }
                              }
  
-@@ -292,6 +_,98 @@
+@@ -292,6 +_,106 @@
      public void visitedFluidDuringMovement(Fluid type) {
          EntityFluidInteraction.Tracker fluidTracker = this.getOrCreateTrackerFor(type.builtInRegistryHolder());
          fluidTracker.touchedWhileMoving = true;
@@ -33,11 +42,14 @@
 +
 +    /// Neo: {@return whether the entity is in any fluid matching the given predicate}
 +    public <E extends Entity> boolean isInFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
++        this.predicateDepth++;
 +        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
 +            if (tracker.height > 0.0 && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                this.predicateDepth--;
 +                return true;
 +            }
 +        }
++        this.predicateDepth--;
 +
 +        return false;
 +    }
@@ -55,11 +67,14 @@
 +
 +    /// Neo: {@return whether the entity's eyes are in any fluid matching the given predicate}
 +    public <E extends Entity> boolean isEyeInFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
++        this.predicateDepth++;
 +        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
 +            if (tracker.eyesInside && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                this.predicateDepth--;
 +                return true;
 +            }
 +        }
++        this.predicateDepth--;
 +
 +        return false;
 +    }
@@ -102,6 +117,7 @@
 +
 +    /// Neo: {@return the highest fluid matching the given predicate}
 +    public <E extends Entity> Fluid getMaxHeightFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
++        this.predicateDepth++;
 +        double maxHeight = 0D;
 +        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
 +        for (Tracker tracker : this.fluidTrackers) {
@@ -110,6 +126,7 @@
 +                fluid = tracker.fluidType.value();
 +            }
 +        }
++        this.predicateDepth--;
 +        return fluid;
 +    }
 +

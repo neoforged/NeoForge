@@ -22,6 +22,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
@@ -41,9 +43,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.transfer.fluid.BucketResourceHandler;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -254,40 +254,36 @@ public class FluidTests {
     @EmptyTemplate(value = "6x3x3")
     @TestHolder(description = "Tests the interactions between two fluids", enabledByDefault = true)
     static void fluidInteractions(final DynamicTest test, final RegistrationHelper reg) {
-        // Register fluid types
-        DeferredRegister<FluidType> fluidTypes = reg.registrar(NeoForgeRegistries.Keys.FLUID_TYPES);
-        Supplier<FluidType> fluidType1 = fluidTypes.register("fluid_1", () -> new FluidType(FluidType.Properties.create()));
-        Supplier<FluidType> fluidType2 = fluidTypes.register("fluid_2", () -> new FluidType(FluidType.Properties.create()));
-
         // Create mutable lookups
-        MutableSupplier<FlowingFluid> fluid1Source = new MutableSupplier<>();
-        MutableSupplier<FlowingFluid> fluid1Flowing = new MutableSupplier<>();
+        MutableSupplier<FlowingFluid> fluid1 = new MutableSupplier<>();
         MutableSupplier<LiquidBlock> fluid1Block = new MutableSupplier<>();
-        BaseFlowingFluid.Properties fluid1Props = new BaseFlowingFluid.Properties(
-                fluidType1, fluid1Source, fluid1Flowing).block(fluid1Block).tickRate(2);
-
-        MutableSupplier<FlowingFluid> fluid2Source = new MutableSupplier<>();
-        MutableSupplier<FlowingFluid> fluid2Flowing = new MutableSupplier<>();
+        MutableSupplier<FlowingFluid> fluid2 = new MutableSupplier<>();
         MutableSupplier<LiquidBlock> fluid2Block = new MutableSupplier<>();
-        BaseFlowingFluid.Properties fluid2Props = new BaseFlowingFluid.Properties(
-                fluidType2, fluid2Source, fluid2Flowing).block(fluid2Block).tickRate(2);
 
         // Register fluids
         DeferredRegister<Fluid> fluids = reg.registrar(Registries.FLUID);
-        fluid1Source.set(fluids.register("fluid_1_source", () -> new BaseFlowingFluid.Source(fluid1Props)));
-        fluid1Flowing.set(fluids.register("fluid_1_flowing", () -> new BaseFlowingFluid.Flowing(fluid1Props)));
-        fluid2Source.set(fluids.register("fluid_2_source", () -> new BaseFlowingFluid.Source(fluid2Props)));
-        fluid2Flowing.set(fluids.register("fluid_2_flowing", () -> new BaseFlowingFluid.Flowing(fluid2Props)));
+        fluid1.set(fluids.register("fluid_1_source", () -> new BaseFlowingFluid(Fluid.Properties.of(), fluid1Block) {
+            @Override
+            public int getTickDelay(LevelReader level) {
+                return 2;
+            }
+        }));
+        fluid2.set(fluids.register("fluid_2_source", () -> new BaseFlowingFluid(Fluid.Properties.of(), fluid2Block) {
+            @Override
+            public int getTickDelay(LevelReader level) {
+                return 2;
+            }
+        }));
 
         // Register blocks
-        fluid1Block.set(reg.blocks().registerBlock("fluid_1_block", props -> new LiquidBlock(fluid1Source.get(), props), props -> props.noCollision().strength(100.0F).noLootTable()));
-        fluid2Block.set(reg.blocks().registerBlock("fluid_2_block", props -> new LiquidBlock(fluid2Source.get(), props), props -> props.noCollision().strength(100.0F).noLootTable()));
+        fluid1Block.set(reg.blocks().registerBlock("fluid_1_block", props -> new LiquidBlock(fluid1.get(), props), props -> props.noCollision().strength(100.0F).noLootTable()));
+        fluid2Block.set(reg.blocks().registerBlock("fluid_2_block", props -> new LiquidBlock(fluid2.get(), props), props -> props.noCollision().strength(100.0F).noLootTable()));
 
         // Register interactions
         test.eventListeners().mod().addListener((FMLCommonSetupEvent event) -> {
             // Fluid 1 + Fluid 2 = Diamond Block (Source 1) / Iron Block (Flowing 1)
-            FluidInteractionRegistry.addInteraction(fluidType1.get(), new FluidInteractionRegistry.InteractionInformation(
-                    fluidType2.get(),
+            FluidInteractionRegistry.addInteraction(fluid1.get(), new FluidInteractionRegistry.InteractionInformation(
+                    fluid2.get(),
                     fluidState -> fluidState.isSource() ? Blocks.DIAMOND_BLOCK.defaultBlockState() : Blocks.IRON_BLOCK.defaultBlockState()));
         });
 

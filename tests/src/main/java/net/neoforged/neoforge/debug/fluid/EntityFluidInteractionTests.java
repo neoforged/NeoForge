@@ -5,7 +5,6 @@
 
 package net.neoforged.neoforge.debug.fluid;
 
-import java.util.ConcurrentModificationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -1046,12 +1045,11 @@ public class EntityFluidInteractionTests {
 
     @GameTest
     @EmptyTemplate(value = "5x5x3", floor = true)
-    @TestHolder(description = "Makes sure a CME isn't triggered when updating fluid interactions in a loop.")
+    @TestHolder(description = "Makes sure fluid interactions cannot be updated while in a loop over the trackers.")
     static void updateFluidInteractionsWhileMatching(final TestHelper helper) {
         helper.requireDifficulty(Difficulty.NORMAL);
 
         final BlockPos seedOilPos = new BlockPos(1, 2, 1);
-        final BlockPos awayFromOil = new BlockPos(3, 2, 3);
         helper.fillFluidColumn(SEED_OIL, seedOilPos);
 
         final Zombie zombie = helper.spawnZombieWithNoFreeWill(seedOilPos);
@@ -1059,17 +1057,19 @@ public class EntityFluidInteractionTests {
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     try {
-                        zombie.isInFluidType((e, type, height) -> {
-                            // Force entity to not be in original non-water-like fluid.
-                            e.setPos(Vec3.atBottomCenterOf(helper.absolutePos(awayFromOil)));
-                            e.getFluidInteraction().update(e, false);
-                            // Called twice to force tracker removal.
+                        zombie.isInFluidMatching((e, _, _) -> {
                             e.getFluidInteraction().update(e, false);
                             return false;
                         });
-                        helper.succeed();
-                    } catch (ConcurrentModificationException e) {
-                        helper.fail("Modifying entity fluid interactions while looping triggered a CME.");
+                        helper.fail("Update did not fail");
+                    } catch (IllegalStateException e) {
+                        if (e.getMessage().equals("Cannot update interactions while iterating")) {
+                            helper.succeed();
+                        } else {
+                            helper.fail("Update failed incorrectly");
+                        }
+                    } catch (Throwable t) {
+                        helper.fail("Update failed incorrectly");
                     }
                 });
     }

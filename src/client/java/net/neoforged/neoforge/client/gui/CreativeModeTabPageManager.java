@@ -17,6 +17,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.common.CreativeModeTabRegistry;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -38,8 +39,8 @@ public final class CreativeModeTabPageManager {
     public CreativeModeTabPageManager(CreativeModeInventoryScreen owner, Runnable rebuildWidgets) {
         this.owner = owner;
         this.rebuildWidgets = rebuildWidgets;
-        this.buttonDecrement = Button.builder(Component.literal("<"), this::decrementPage).size(NAV_BTN_SIZE, NAV_BTN_SIZE).build();
-        this.buttonIncrement = Button.builder(Component.literal(">"), this::incrementPage).size(NAV_BTN_SIZE, NAV_BTN_SIZE).build();
+        this.buttonDecrement = Button.builder(ClientHooks.getPageButtonComponent(true), this::decrementPage).size(NAV_BTN_SIZE, NAV_BTN_SIZE).build();
+        this.buttonIncrement = Button.builder(ClientHooks.getPageButtonComponent(false), this::incrementPage).size(NAV_BTN_SIZE, NAV_BTN_SIZE).build();
     }
 
     public void update(CreativeModeTab selectedTab, boolean initial) {
