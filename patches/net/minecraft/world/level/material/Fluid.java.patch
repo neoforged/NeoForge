@@ -80,7 +80,7 @@
          private OptionalDouble dripstoneTransferProbability = OptionalDouble.empty();
 +        private final net.neoforged.neoforge.fluids.ExtendedFluidProperties.Builder extendedProperties = new net.neoforged.neoforge.fluids.ExtendedFluidProperties.Builder();
  
-         protected Properties() {
+         private Properties() {
          }
 @@ -246,6 +_,8 @@
              return this;
