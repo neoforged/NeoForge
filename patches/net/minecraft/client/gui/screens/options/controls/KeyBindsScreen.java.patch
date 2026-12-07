@@ -27,3 +27,80 @@
              }
  
              this.keyBindsList.resetMappingAndUpdateButtons();
+@@ -90,15 +_,63 @@
+     @Override
+     public boolean keyPressed(KeyEvent event) {
+         if (this.selectedKey != null) {
++            InputConstants.Key key = InputConstants.getKey(event);
++            if (key.equals(InputConstants.UNKNOWN)) {
++                return true;
++            }
++            // Neo: capture the pressed key for use in keyReleased to allow combining with a modifier
++            if (this.lastPressedModifier == InputConstants.UNKNOWN && net.neoforged.neoforge.client.settings.KeyModifier.isKeyCodeModifier(key)) {
++                this.lastPressedModifier = key;
++                this.isLastModifierHeldDown = true;
++            } else {
++                this.lastPressedKey = key;
++                this.isLastKeyHeldDown = true;
++            }
++            return true;
++        } else {
++            return super.keyPressed(event);
++        }
++    }
++
++    @Override
++    public boolean keyReleased(KeyEvent event) {
++        // Neo: apply captured key and modifier
++        if (!this.ignoreNextRelease && this.selectedKey != null) {
+             if (event.isEscape()) {
++                this.selectedKey.setKeyModifierAndCode(net.neoforged.neoforge.client.settings.KeyModifier.NONE, InputConstants.UNKNOWN);
+                 this.selectedKey.setKey(InputConstants.UNKNOWN);
++                this.lastPressedKey = InputConstants.UNKNOWN;
++                this.lastPressedModifier = InputConstants.UNKNOWN;
++                this.isLastKeyHeldDown = false;
++                this.isLastModifierHeldDown = false;
+             } else {
+                 InputConstants.Key key = InputConstants.getKey(event);
+-                if (key.equals(InputConstants.UNKNOWN)) {
++
++                if (this.lastPressedKey.equals(key)) {
++                    this.isLastKeyHeldDown = false;
++                } else if (this.lastPressedModifier.equals(key)) {
++                    this.isLastModifierHeldDown = false;
++                }
++
++                if (!this.isLastKeyHeldDown && !this.isLastModifierHeldDown) {
++                    if (!this.lastPressedKey.equals(InputConstants.UNKNOWN)) {
++                        this.selectedKey.setKeyModifierAndCode(
++                              net.neoforged.neoforge.client.settings.KeyModifier.getKeyModifier(this.lastPressedModifier),
++                              this.lastPressedKey
++                        );
++                        this.selectedKey.setKey(this.lastPressedKey);
++                    } else {
++                        this.selectedKey.setKeyModifierAndCode(
++                              net.neoforged.neoforge.client.settings.KeyModifier.NONE,
++                              this.lastPressedModifier
++                        );
++                        this.selectedKey.setKey(this.lastPressedModifier);
++                    }
++                    this.lastPressedKey = InputConstants.UNKNOWN;
++                    this.lastPressedModifier = InputConstants.UNKNOWN;
++                } else {
+                     return true;
+                 }
+-
+-                this.selectedKey.setKey(key);
+             }
+ 
+             this.selectedKey = null;
+@@ -106,7 +_,8 @@
+             this.keyBindsList.resetMappingAndUpdateButtons();
+             return true;
+         } else {
+-            return super.keyPressed(event);
++            this.ignoreNextRelease = false;
++            return super.keyReleased(event);
+         }
+     }
+ }
