@@ -273,7 +273,7 @@ public class ClientNeoForgeMod {
 
     @SubscribeEvent
     static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(new IClientFluidExtensions() {
+        event.registerFluid(new IClientFluidExtensions() {
             @Override
             public Identifier getRenderOverlayTexture(Minecraft mc) {
                 return ScreenEffectRenderer.UNDERWATER_LOCATION;

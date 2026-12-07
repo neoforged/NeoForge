@@ -97,7 +97,7 @@ public final class RegisterClientExtensionsEvent extends Event implements IModBu
     /**
      * Register the given {@link IClientFluidExtensions} for the given {@link Fluid}s
      */
-    public void registerFluidType(IClientFluidExtensions extensions, Fluid... fluids) {
+    public void registerFluid(IClientFluidExtensions extensions, Fluid... fluids) {
         ClientExtensionsManager.register(extensions, ClientExtensionsManager.FLUID_EXTENSIONS, fluids);
     }
 
@@ -105,14 +105,14 @@ public final class RegisterClientExtensionsEvent extends Event implements IModBu
      * Register the given {@link IClientFluidExtensions} for the given {@link Fluid}s
      */
     @SafeVarargs
-    public final void registerFluidType(IClientFluidExtensions extensions, Holder<Fluid>... fluids) {
-        registerFluidType(extensions, Arrays.stream(fluids).map(Holder::value).toArray(Fluid[]::new));
+    public final void registerFluid(IClientFluidExtensions extensions, Holder<Fluid>... fluids) {
+        registerFluid(extensions, Arrays.stream(fluids).map(Holder::value).toArray(Fluid[]::new));
     }
 
     /**
      * {@return whether a {@link IClientFluidExtensions} has been registered for the given {@link Fluid}}
      */
-    public boolean isFluidTypeRegistered(Fluid fluid) {
+    public boolean isFluidRegistered(Fluid fluid) {
         return ClientExtensionsManager.FLUID_EXTENSIONS.containsKey(fluid);
     }
 }

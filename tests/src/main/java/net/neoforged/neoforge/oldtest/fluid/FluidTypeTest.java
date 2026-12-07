@@ -150,7 +150,7 @@ public class FluidTypeTest {
         }
 
         private static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-            event.registerFluidType(new IClientFluidExtensions() {
+            event.registerFluid(new IClientFluidExtensions() {
                 private static final Identifier VIEW_OVERLAY = Identifier.withDefaultNamespace("textures/block/obsidian.png");
 
                 private final FluidTintSource tintSource = getTestTintSource();
