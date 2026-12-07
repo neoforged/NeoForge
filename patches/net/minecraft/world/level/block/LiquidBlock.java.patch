@@ -5,7 +5,7 @@
      @Override
      protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 -        if (this.shouldSpreadLiquid(level, pos, state)) {
-+        if (net.neoforged.neoforge.fluids.FluidInteractionRegistry.canInteract(level, pos)) {
++        if (!net.neoforged.neoforge.fluids.FluidInteractionRegistry.canInteract(level, pos)) {
              level.scheduleTick(pos, state.getFluidState().getType(), this.fluid.getTickDelay(level));
          }
  
