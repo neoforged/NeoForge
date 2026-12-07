@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.FluidTagsProvider;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.material.FluidIds;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.Tags.Fluids;
@@ -34,6 +35,6 @@ public final class NeoForgeFluidTagsProvider extends FluidTagsProvider {
         tag(Fluids.BEETROOT_SOUP);
         tag(Fluids.HIDDEN_FROM_RECIPE_VIEWERS);
         tag(Fluids.DISMOUNTS_ENTITIES).add(FluidIds.WATER);
-        tag(Fluids.CONVERTS_ZOMBIES_TO_DROWNED).add(FluidIds.WATER);
+        tag(Fluids.CONVERTS_ZOMBIES_TO_DROWNED).addTag(FluidTags.WATER);
     }
 }

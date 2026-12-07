@@ -130,6 +130,16 @@
          if (this.level() instanceof ServerLevel serverLevel) {
              serverLevel.addFreshEntity(newMob);
          }
+@@ -1423,7 +_,8 @@
+         if (this.getNavigation().canFloat()) {
+             super.jumpInLiquid(fluidTypes);
+         } else {
+-            this.addDeltaMovement(0.0, 0.3, 0.0);
++            // Neo: apply swim speed attribute to swimmable fluids
++            this.jumpInLiquid(fluidTypes, 0.0, 0.3, 0.0);
+         }
+     }
+ 
 @@ -1506,5 +_,36 @@
  
      public void swing(InteractionHand hand, SwingAnimation animation) {

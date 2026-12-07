@@ -27,6 +27,14 @@
      }
  
      protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
+@@ -83,6 +_,7 @@
+         return this.defaultFluidState;
+     }
+ 
++    /// Neo: prefer [#getBucket(net.neoforged.neoforge.fluids.FluidStack)] and [#getBucket(BlockGetter, BlockPos, FluidState)] where applicable.
+     public ResourceKey<Item> getBucket() {
+         return this.bucketItem;
+     }
 @@ -101,6 +_,10 @@
      }
  
