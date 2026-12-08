@@ -50,6 +50,18 @@ public class DeferredHolder<R, T extends R> extends Holder.Reference<R> implemen
         return new DeferredHolder<>(registryKey, valueKey);
     }
 
+    /// Creates a new [DeferredHolder] targeting the specified value.
+    ///
+    /// Assumes the target registry is correctly defined within the `valueKey`.
+    /// This is commonly used for common registries and not client registries.
+    ///
+    /// @param <T>      The type of the target value.
+    /// @param <R>      The registry type.
+    /// @param valueKey The resource key of the target value.
+    public static <R, T extends R> DeferredHolder<R, T> createCommon(ResourceKey<R> valueKey) {
+        return create(valueKey.registryKey(), valueKey);
+    }
+
     /// The key of the containing registry.
     private final ResourceKey<? extends Registry<R>> registryKey;
     /// The currently cached value.
