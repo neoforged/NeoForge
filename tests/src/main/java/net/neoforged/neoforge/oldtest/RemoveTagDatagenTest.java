@@ -61,6 +61,9 @@ public class RemoveTagDatagenTest {
             protected void addTags(HolderLookup.Provider provider) {
                 new BlockItems(tagId -> BlockItemTagsProvider.wrapForItems(this.tag(tagId.item()))).run();
 
+                this.tag(TEST_TAG.item())
+                        .remove(ItemTags.BANNERS);
+
                 // This is for testing if it is functional, remove spruce_planks from planks, which makes us unable to craft beds with them.
                 this.tag(ItemTags.PLANKS).remove(BlockItemIds.SPRUCE_PLANKS.item());
                 // This is for testing deep values, removing a entry in a tag that is referenced by another tag
