@@ -150,6 +150,7 @@ public abstract class RunProductionClient extends JavaExec {
             spec.workingDir(installDir);
 
             spec.environment(getEnvironment());
+            spec.systemProperties(getSystemProperties());
             applyVersionManifest(installDir, versionId, placeholders, librariesDir, spec);
             spec.args("--offlineDeveloperMode"); // Suppress complaints about the invalid access token
         });
