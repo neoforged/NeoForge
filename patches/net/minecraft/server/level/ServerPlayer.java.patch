@@ -193,6 +193,14 @@
      }
  
      @Override
+@@ -1429,6 +_,7 @@
+         this.containerCounter = this.containerCounter % 100 + 1;
+     }
+ 
++    /// Neo: See [IMenuProviderExtension.writeClientSideData][net.neoforged.neoforge.common.extensions.IMenuProviderExtension#writeClientSideData(ServerPlayer, AbstractContainerMenu, net.minecraft.network.RegistryFriendlyByteBuf)] for encoding additional client side data
+     @Override
+     public OptionalInt openMenu(@Nullable MenuProvider provider) {
+         if (provider == null) {
 @@ -1436,6 +_,10 @@
          }
  
