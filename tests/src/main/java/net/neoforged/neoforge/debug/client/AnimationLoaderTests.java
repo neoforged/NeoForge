@@ -5,7 +5,16 @@
 
 package net.neoforged.neoforge.debug.client;
 
+import com.google.common.collect.Sets;
+import com.google.gson.JsonElement;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.animation.AnimationChannel;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.Keyframe;
+import net.minecraft.client.animation.definitions.BreezeAnimation;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -28,11 +37,14 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.entity.animation.json.AnimationLoader;
+import net.neoforged.neoforge.client.entity.animation.json.AnimationParser;
+import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
 import org.joml.Matrix4fc;
+import org.jspecify.annotations.Nullable;
 
 @ForEachTest(side = Dist.CLIENT, groups = "client.animation")
 public class AnimationLoaderTests {
@@ -48,6 +60,62 @@ public class AnimationLoaderTests {
                 .<EntityRendererProvider<TestEntity>>register(entity.key().identifier().getPath(), () -> context -> new TestEntityRenderer(context, test));
         test.registrationHelper().registrar(ClientRegistries.ITEM_MODEL_TYPE)
                 .register(itemModelId.getPath(), () -> new TestItemModel(test).codec);
+    }
+
+    @TestHolder(description = "Tests that animations survive a serialization roundtrip", enabledByDefault = true)
+    static void breezeRoundTripTest(final DynamicTest test) {
+        test.eventListeners().forge().addListener((ClientResourceLoadFinishedEvent event) -> {
+            if (!event.isInitial()) {
+                return;
+            }
+
+            AnimationDefinition beforeSerialize = BreezeAnimation.JUMP;
+            JsonElement serialized = AnimationParser.CODEC.encodeStart(JsonOps.INSTANCE, beforeSerialize).getOrThrow();
+            AnimationDefinition afterDeserialize = AnimationParser.CODEC.parse(JsonOps.INSTANCE, serialized).getOrThrow();
+            String mismatch = checkAnimationsMatch(beforeSerialize, afterDeserialize);
+            if (mismatch != null) {
+                test.fail("Breeze animation did not survive serialization roundtrip: " + mismatch);
+            } else {
+                test.pass();
+            }
+        });
+    }
+
+    private static @Nullable String checkAnimationsMatch(AnimationDefinition before, AnimationDefinition after) {
+        if (before.lengthInSeconds() != after.lengthInSeconds()) {
+            return "length";
+        }
+        if (before.looping() != after.looping()) {
+            return "looping";
+        }
+        if (!Sets.symmetricDifference(before.boneAnimations().keySet(), after.boneAnimations().keySet()).isEmpty()) {
+            return "bone count";
+        }
+        for (Map.Entry<String, List<AnimationChannel>> entry : before.boneAnimations().entrySet()) {
+            List<AnimationChannel> channelsBefore = entry.getValue();
+            List<AnimationChannel> channelsAfter = before.boneAnimations().get(entry.getKey());
+            if (channelsBefore.size() != channelsAfter.size()) {
+                return "channel count in bone " + entry.getKey();
+            }
+            for (int channel = 0; channel < channelsBefore.size(); channel++) {
+                AnimationChannel channelBefore = channelsBefore.get(channel);
+                AnimationChannel channelAfter = channelsAfter.get(channel);
+                if (channelBefore.target() != channelAfter.target()) {
+                    return "target in channel " + channel + " in bone " + entry.getKey();
+                }
+                Keyframe[] keyframesBefore = channelBefore.keyframes();
+                Keyframe[] keyframesAfter = channelAfter.keyframes();
+                if (keyframesBefore.length != keyframesAfter.length) {
+                    return "keyframe count in channel " + channel + " in bone " + entry.getKey();
+                }
+                for (int keyframe = 0; keyframe < keyframesBefore.length; keyframe++) {
+                    if (!keyframesBefore[keyframe].equals(keyframesAfter[keyframe])) {
+                        return "keyframe " + keyframe + " in channel " + channel + " in bone " + entry.getKey();
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private static final class TestEntity extends Entity {
