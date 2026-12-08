@@ -55,7 +55,7 @@ public final class NeoForgeBlockTagsProvider extends BlockTagsProvider {
         tag(Tags.Blocks.RELOCATION_NOT_SUPPORTED);
         tag(Tags.BlockItems.ICE).add(BlockIds.FROSTED_ICE); // Frosted ice is not an item
 
-        tag(Tags.BlockItems.OVERWORLD_NATURAL_LOGS).addTag(BlockTags.OVERWORLD_NATURAL_LOGS); // Overworld natural logs does not have an item tag
+        tag(Tags.BlockItems.OVERWORLD_NATURAL_LOGS).addOptionalTag(BlockTags.OVERWORLD_NATURAL_LOGS); // Overworld natural logs does not have an item tag
 
         tag(Tags.Blocks.VILLAGER_JOB_SITES).add(
                 Blocks.BARREL, Blocks.BLAST_FURNACE, Blocks.BREWING_STAND, Blocks.CARTOGRAPHY_TABLE,

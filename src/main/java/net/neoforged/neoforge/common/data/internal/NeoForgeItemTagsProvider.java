@@ -97,25 +97,11 @@ public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
         ColorCollection.zipApply(dyesBuilders, ItemIds.DYE, NeoForgeItemTagsProvider.Appender::add);
         addColoredTags(tag(Tags.Items.DYES)::addTags, Tags.Items.DYES);
         tag(Tags.BlockItems.DYEABLE_UNDYED_SIMPLE)
-                .add(Items.BUNDLE)
-                .add(Items.CANDLE)
-                .add(Items.GLASS)
-                .add(Items.GLASS_PANE)
-                .add(Items.SHULKER_BOX)
-                .add(Items.TERRACOTTA);
+                .add(Items.BUNDLE);
         tag(Tags.BlockItems.DYEABLE_REDYEABLE_SIMPLE)
-                .addOptionalTag(BlockItemTags.BEDS)
                 .addAll(Items.DYED_BUNDLE)
                 .addOptionalTag(ItemTags.CUSHIONS)
-                .addOptionalTag(ItemTags.HARNESSES)
-                .addOptionalTag(BlockItemTags.WOOL)
-                .addOptionalTag(BlockItemTags.WOOL_CARPETS)
-                .addOptionalTag(BlockItemTags.WOOL_SLABS)
-                .addOptionalTag(BlockItemTags.WOOL_STAIRS)
-                .addAll(BlockItemIds.DYED_SHULKER_BOX.map(BlockItemId::item).asList());
-        tag(Tags.BlockItems.DYEABLE_SIMPLE)
-                .addTag(Tags.BlockItems.DYEABLE_UNDYED_SIMPLE)
-                .addTag(Tags.BlockItems.DYEABLE_REDYEABLE_SIMPLE);
+                .addOptionalTag(ItemTags.HARNESSES);
         tag(Tags.BlockItems.DYEABLE_DYNAMIC)
                 .add(Items.LEATHER_HELMET)
                 .add(Items.LEATHER_CHESTPLATE)
@@ -124,9 +110,6 @@ public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
                 .add(Items.LEATHER_HORSE_ARMOR)
                 .add(Items.WOLF_ARMOR)
                 .add(Items.FIREWORK_STAR);
-        tag(Tags.BlockItems.DYEABLE)
-                .addTag(Tags.BlockItems.DYEABLE_SIMPLE)
-                .addTag(Tags.BlockItems.DYEABLE_DYNAMIC);
 
         tag(Tags.Items.DUSTS).addTags(Tags.Items.DUSTS_GLOWSTONE, Tags.Items.DUSTS_REDSTONE);
         tag(Tags.Items.DUSTS_GLOWSTONE).add(Items.GLOWSTONE_DUST);
@@ -173,7 +156,6 @@ public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
         tag(Tags.Items.GEMS_QUARTZ).add(Items.QUARTZ);
         tag(Tags.Items.GUNPOWDERS).add(Items.GUNPOWDER);
         tag(Tags.Items.HIDDEN_FROM_RECIPE_VIEWERS);
-        tag(Tags.BlockItems.ICE).add(Items.ICE, Items.PACKED_ICE, Items.BLUE_ICE);
         tag(Tags.Items.INGOTS).addTags(Tags.Items.INGOTS_COPPER, Tags.Items.INGOTS_GOLD, Tags.Items.INGOTS_IRON, Tags.Items.INGOTS_NETHERITE);
         tag(Tags.Items.INGOTS_COPPER).add(Items.COPPER_INGOT);
         tag(Tags.Items.INGOTS_GOLD).add(Items.GOLD_INGOT);
