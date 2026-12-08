@@ -117,7 +117,7 @@ public class CustomHeadTest {
     @Mod(value = MODID, dist = Dist.CLIENT)
     public static class ClientEvents {
         static final ModelLayerLocation BLAZE_HEAD_LAYER = new ModelLayerLocation(BLAZE_HEAD.getId(), "main");
-        private static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = new DeferredClientRegister.BlockEntityRenderers(MODID);
+        private static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = DeferredClientRegister.createBlockEntityRenderers(MODID);
 
         public ClientEvents(IEventBus modBus) {
             BLOCK_ENTITY_RENDERERS.register(modBus);

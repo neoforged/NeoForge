@@ -83,7 +83,7 @@ public class CustomItemDisplayContextTest {
     @Mod(value = MODID, dist = Dist.CLIENT)
     public static class RendererEvents {
         public static final ItemDisplayContext HANGING = ItemDisplayContext.valueOf("NEOTESTS_HANGING");
-        private static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = new DeferredClientRegister.BlockEntityRenderers(MODID);
+        private static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = DeferredClientRegister.createBlockEntityRenderers(MODID);
 
         public RendererEvents(IEventBus modBus) {
             BLOCK_ENTITY_RENDERERS.register(modBus);

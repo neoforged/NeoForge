@@ -69,7 +69,7 @@ public class EntityRendererEventsTest {
         private static final ModelLayerLocation MAIN_LAYER = new ModelLayerLocation(MY_ENTITY, "main");
         private static final ModelLayerLocation OUTER_LAYER = new ModelLayerLocation(MY_ENTITY, "main");
         private static final ModelLayerLocation ADDED_LAYER = new ModelLayerLocation(MY_ENTITY, "added");
-        private static final DeferredClientRegister.EntityRenderers ENTITY_RENDERERS = new DeferredClientRegister.EntityRenderers("entity_renderer_events_test");
+        private static final DeferredClientRegister.EntityRenderers ENTITY_RENDERERS = DeferredClientRegister.createEntityRenderers("entity_renderer_events_test");
 
         public EntityRenderEventsTestClientModStuff(IEventBus modBus) {
             ENTITY_RENDERERS.register(modBus);

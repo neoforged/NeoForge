@@ -78,7 +78,7 @@ public class CustomSignsTest {
 
     @Mod(value = MODID, dist = Dist.CLIENT)
     public static final class Client {
-        private static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = new DeferredClientRegister.BlockEntityRenderers(MODID);
+        private static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = DeferredClientRegister.createBlockEntityRenderers(MODID);
 
         public Client(IEventBus modBus) {
             if (ENABLE) {

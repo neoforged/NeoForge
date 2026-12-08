@@ -9,7 +9,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.core.registries.ClientRegistries;
-import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.MenuScreens.ScreenConstructor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.particle.ParticleProvider;
@@ -41,7 +41,73 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /// @see EntityRenderers
 /// @see ParticleProviders
 public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
-    public DeferredClientRegister(ResourceKey<? extends Registry<B>> registryKey, String namespace) {
+    /// [DeferredClientRegister] factory for modded client registries or [vanilla client registries][BuiltInClientRegistries].
+    ///
+    /// If the registry is never created, any [DeferredHolder]s made from this [DeferredClientRegister] will throw an exception.
+    ///
+    /// @param registry  the client registry to register to
+    /// @param namespace the namespace for all objects registered to this [DeferredClientRegister]
+    /// @see #createClient(ResourceKey, String)
+    /// @see #createMenus(String)
+    /// @see #createBlockEntityRenderers(String)
+    /// @see #createEntityRenderers(String)
+    /// @see #createParticleProviders(String)
+    public static <A, B> DeferredClientRegister<A, B> createClient(Registry<B> registry, String namespace) {
+        return createClient(registry.key(), namespace);
+    }
+
+    /// [DeferredClientRegister] factory for modded client registries or [vanilla client registries][BuiltInClientRegistries] to lookup based on the provided registry key. Supports both client registries that already exist or do not exist yet.
+    ///
+    /// If the registry is never created, any [DeferredHolder]s made from this [DeferredClientRegister] will throw an exception.
+    ///
+    /// @param registryKey the key of the client registry to reference. May come from another [DeferredRegister] through [#getRegistryKey()].
+    /// @param namespace   the namespace for all objects registered to this [DeferredClientRegister]
+    /// @see #createClient(Registry, String)
+    /// @see #createMenus(String)
+    /// @see #createBlockEntityRenderers(String)
+    /// @see #createEntityRenderers(String)
+    /// @see #createParticleProviders(String)
+    public static <A, B> DeferredClientRegister<A, B> createClient(ResourceKey<? extends Registry<B>> registryKey, String namespace) {
+        return new DeferredClientRegister<>(registryKey, namespace);
+    }
+
+    /// Factory for a specialized [DeferredClientRegister] for [`MenuScreens`][ScreenConstructor].
+    ///
+    /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
+    /// @see #createClient(Registry, String)
+    /// @see #createClient(ResourceKey, String)
+    public static MenuScreen createMenus(String namespace) {
+        return new MenuScreen(namespace);
+    }
+
+    /// Factory for a specialized [DeferredClientRegister] for [`BlockEntityRenderers`][BlockEntityRendererProvider].
+    ///
+    /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
+    /// @see #createClient(Registry, String)
+    /// @see #createClient(ResourceKey, String)
+    public static BlockEntityRenderers createBlockEntityRenderers(String namespace) {
+        return new BlockEntityRenderers(namespace);
+    }
+
+    /// Factory for a specialized [DeferredClientRegister] for [`EntityRenderers`][EntityRendererProvider].
+    ///
+    /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
+    /// @see #createClient(Registry, String)
+    /// @see #createClient(ResourceKey, String)
+    public static EntityRenderers createEntityRenderers(String namespace) {
+        return new EntityRenderers(namespace);
+    }
+
+    /// Factory for a specialized [DeferredClientRegister] for [`ParticleProviders`][ParticleProvider].
+    ///
+    /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
+    /// @see #createClient(Registry, String)
+    /// @see #createClient(ResourceKey, String)
+    public static ParticleProviders createParticleProviders(String namespace) {
+        return new ParticleProviders(namespace);
+    }
+
+    protected DeferredClientRegister(ResourceKey<? extends Registry<B>> registryKey, String namespace) {
         super(registryKey, namespace);
     }
 
@@ -61,21 +127,21 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
         return identifier.getPath();
     }
 
-    /// Dedicated implementation for [MenuScreens.ScreenConstructor]s, ensuring type-safety between the [MenuType] and screen constructor.
-    public static final class MenuScreen extends DeferredClientRegister<MenuType<?>, MenuScreens.ScreenConstructor<?, ?>> {
-        public MenuScreen(String namespace) {
+    /// Dedicated implementation for [ScreenConstructor]s, ensuring type-safety between the [MenuType] and screen constructor.
+    public static final class MenuScreen extends DeferredClientRegister<MenuType<?>, ScreenConstructor<?, ?>> {
+        private MenuScreen(String namespace) {
             super(ClientRegistries.MENU_SCREEN, namespace);
         }
 
-        public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> DeferredHolder<MenuScreens.ScreenConstructor<?, ?>, MenuScreens.ScreenConstructor<M, S>> registerScreen(
-                DeferredHolder<MenuType<?>, MenuType<M>> holder, MenuScreens.ScreenConstructor<M, S> constructor) {
+        public <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> DeferredHolder<ScreenConstructor<?, ?>, ScreenConstructor<M, S>> registerScreen(
+                DeferredHolder<MenuType<?>, MenuType<M>> holder, ScreenConstructor<M, S> constructor) {
             return super.register(holder, () -> constructor);
         }
     }
 
     /// Dedicated implementation for [BlockEntityRendererProvider]s, ensuring type-safety between the [BlockEntityType] and renderer.
     public static final class BlockEntityRenderers extends DeferredClientRegister<BlockEntityType<?>, BlockEntityRendererProvider<?, ?>> {
-        public BlockEntityRenderers(String namespace) {
+        private BlockEntityRenderers(String namespace) {
             super(ClientRegistries.BLOCK_ENTITY_RENDERER, namespace);
         }
 
@@ -87,7 +153,7 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
 
     /// Dedicated implementation for [EntityRendererProvider]s, ensuring type-safety between the [EntityType] and renderer.
     public static final class EntityRenderers extends DeferredClientRegister<EntityType<?>, EntityRendererProvider<?>> {
-        public EntityRenderers(String namespace) {
+        private EntityRenderers(String namespace) {
             super(ClientRegistries.ENTITY_RENDERER, namespace);
         }
 
@@ -100,7 +166,7 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
     /// Dedicated implementation for [ParticleProvider]s, ensuring type-safety between the [ParticleType] and particle provider
     /// and allowing registration of [ParticleResources.SpriteParticleRegistration]s.
     public static final class ParticleProviders extends DeferredClientRegister<ParticleType<?>, ParticleProvider<?>> {
-        public ParticleProviders(String namespace) {
+        private ParticleProviders(String namespace) {
             super(ClientRegistries.PARTICLE_PROVIDER, namespace);
         }
 

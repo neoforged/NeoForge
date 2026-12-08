@@ -78,7 +78,7 @@ public class RecipeBookExtensionTest {
 
     @Mod(value = MOD_ID, dist = Dist.CLIENT)
     public static class ClientHandler {
-        private static final DeferredClientRegister.MenuScreen MENU_SCREENS = new DeferredClientRegister.MenuScreen(MOD_ID);
+        private static final DeferredClientRegister.MenuScreen MENU_SCREENS = DeferredClientRegister.createMenus(MOD_ID);
 
         public ClientHandler(IEventBus modBus) {
             if (ENABLED) {

@@ -58,7 +58,7 @@ public class PartEntityTest {
 
     @Mod(value = MOD_ID, dist = Dist.CLIENT)
     public static class ClientEvents {
-        private static final DeferredClientRegister.EntityRenderers ENTITY_RENDERERS = new DeferredClientRegister.EntityRenderers(MOD_ID);
+        private static final DeferredClientRegister.EntityRenderers ENTITY_RENDERERS = DeferredClientRegister.createEntityRenderers(MOD_ID);
 
         public ClientEvents(IEventBus modBus) {
             if (!ENABLED) {
