@@ -17,6 +17,9 @@
   "net/minecraft/client/data/models/ItemModelGenerators": [
     "net/neoforged/neoforge/client/extensions/ItemModelGeneratorsExtension"
   ],
+  "net/minecraft/client/data/models/ItemModelOutput": [
+    "net/neoforged/neoforge/client/extensions/ItemModelOutputExtension"
+  ],
   "net/minecraft/client/gui/Font": [
     "net/neoforged/neoforge/client/extensions/IFontExtension"
   ],
@@ -31,6 +34,12 @@
   ],
   "net/minecraft/client/renderer/SubmitNodeStorage": [
     "net/neoforged/neoforge/client/extensions/SubmitNodeStorageExtension"
+  ],
+  "net/minecraft/client/renderer/block/BlockModelLighter": [
+    "net/neoforged/neoforge/client/extensions/BlockModelLighterExtension"
+  ],
+  "net/minecraft/client/renderer/block/BlockStateModelSet": [
+    "net/neoforged/neoforge/client/extensions/BlockStateModelSetExtension"
   ],
   "net/minecraft/client/renderer/block/dispatch/BlockStateModel": [
     "net/neoforged/neoforge/client/extensions/BlockStateModelExtension"
@@ -50,8 +59,17 @@
   "net/minecraft/client/renderer/blockentity/BlockEntityRenderer": [
     "net/neoforged/neoforge/client/extensions/IBlockEntityRendererExtension<T>"
   ],
+  "net/minecraft/client/renderer/special/SpecialModelRenderer$BakingContext": [
+    "net/neoforged/neoforge/client/extensions/SpecialModelRendererBakingContextExtension"
+  ],
+  "net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader": [
+    "net/neoforged/neoforge/client/extensions/SpriteResourceLoaderExtension"
+  ],
   "net/minecraft/client/renderer/texture/atlas/SpriteSource": [
     "net/neoforged/neoforge/client/extensions/SpriteSourceExtension"
+  ],
+  "net/minecraft/client/resources/model/EquipmentClientInfo$LayerType": [
+    "net/neoforged/fml/common/asm/enumextension/IExtensibleEnum"
   ],
   "net/minecraft/client/resources/model/ModelBaker": [
     "net/neoforged/neoforge/client/extensions/ModelBakerExtension"
@@ -70,6 +88,9 @@
   ],
   "net/minecraft/client/resources/model/geometry/UnbakedGeometry": [
     "net/neoforged/neoforge/client/extensions/UnbakedGeometryExtension"
+  ],
+  "net/minecraft/client/resources/sounds/SoundInstance": [
+    "net/neoforged/neoforge/client/extensions/SoundInstanceExtension"
   ],
   "net/minecraft/commands/CommandSource": [
     "net/neoforged/neoforge/common/extensions/ICommandSourceExtension"
@@ -104,6 +125,9 @@
   "net/minecraft/core/RegistrySetBuilder$UniversalLookup": [
     "net/minecraft/core/HolderLookup<java.lang.Object>"
   ],
+  "net/minecraft/core/component/DataComponentGetter": [
+    "net/neoforged/neoforge/common/extensions/DataComponentGetterExtension"
+  ],
   "net/minecraft/core/component/DataComponentHolder": [
     "net/neoforged/neoforge/common/extensions/IDataComponentHolderExtension"
   ],
@@ -128,11 +152,23 @@
   "net/minecraft/data/worldgen/BootstrapContextAccess": [
     "net/neoforged/neoforge/common/extensions/BootstrapContextAccessExtension"
   ],
+  "net/minecraft/locale/Language": [
+    "net/neoforged/neoforge/common/extensions/LanguageExtension"
+  ],
+  "net/minecraft/nbt/NbtAccounter": [
+    "net/neoforged/neoforge/common/extensions/NbtAccounterExtension"
+  ],
+  "net/minecraft/network/ConnectionProtocol": [
+    "net/neoforged/neoforge/common/extensions/ConnectionProtocolExtension"
+  ],
   "net/minecraft/network/FriendlyByteBuf": [
     "net/neoforged/neoforge/common/extensions/IFriendlyByteBufExtension"
   ],
   "net/minecraft/network/PacketProcessor$ListenerAndPacket": [
     "net/neoforged/neoforge/network/handling/QueuedPacket"
+  ],
+  "net/minecraft/network/protocol/BundlerInfo": [
+    "net/neoforged/neoforge/common/extensions/BundlerInfoExtension"
   ],
   "net/minecraft/network/protocol/PacketFlow": [
     "net/neoforged/neoforge/common/extensions/IPacketFlowExtension"
@@ -143,11 +179,17 @@
   "net/minecraft/network/protocol/common/ServerCommonPacketListener": [
     "net/neoforged/neoforge/common/extensions/IServerCommonPacketListenerExtension"
   ],
+  "net/minecraft/network/protocol/common/custom/CustomPacketPayload": [
+    "net/neoforged/neoforge/common/extensions/CustomPacketPayloadExtension"
+  ],
   "net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener": [
     "net/neoforged/neoforge/common/extensions/IServerConfigurationPacketListenerExtension"
   ],
   "net/minecraft/network/protocol/game/ServerGamePacketListener": [
     "net/neoforged/neoforge/common/extensions/IServerGamePacketListenerExtension"
+  ],
+  "net/minecraft/resources/FileToIdConverter": [
+    "net/neoforged/neoforge/common/extensions/FileToIdConverterExtension"
   ],
   "net/minecraft/resources/ResourceKey": [
     "java/lang/Comparable<ResourceKey<?>>"
@@ -157,6 +199,9 @@
   ],
   "net/minecraft/server/level/ServerChunkCache": [
     "net/neoforged/neoforge/common/extensions/IServerChunkCacheExtension"
+  ],
+  "net/minecraft/server/level/ServerPlayer": [
+    "net/neoforged/neoforge/common/extensions/ServerPlayerExtension"
   ],
   "net/minecraft/server/packs/PackMetadataResources": [
     "net/neoforged/neoforge/common/extensions/PackMetadataResourcesExtension"
@@ -170,11 +215,17 @@
   "net/minecraft/tags/TagBuilder": [
     "net/neoforged/neoforge/common/extensions/ITagBuilderExtension"
   ],
+  "net/minecraft/util/TriState": [
+    "net/neoforged/neoforge/common/extensions/TriStateExtension"
+  ],
   "net/minecraft/world/Container": [
     "net/neoforged/neoforge/common/extensions/ContainerExtension"
   ],
   "net/minecraft/world/MenuProvider": [
     "net/neoforged/neoforge/common/extensions/IMenuProviderExtension"
+  ],
+  "net/minecraft/world/clock/ClockManager": [
+    "net/neoforged/neoforge/common/extensions/ClockManagerExtension"
   ],
   "net/minecraft/world/effect/MobEffect": [
     "net/neoforged/neoforge/common/extensions/IMobEffectExtension"
@@ -200,6 +251,9 @@
   "net/minecraft/world/inventory/MenuType": [
     "net/neoforged/neoforge/common/extensions/IMenuTypeExtension<T>"
   ],
+  "net/minecraft/world/item/ArrowItem": [
+    "net/neoforged/neoforge/common/extensions/ArrowItemExtension"
+  ],
   "net/minecraft/world/item/BlockItem": [
     "net/neoforged/neoforge/common/extensions/BlockItemExtension"
   ],
@@ -212,6 +266,9 @@
   "net/minecraft/world/item/Item$Properties": [
     "net/neoforged/neoforge/common/extensions/IItemPropertiesExtensions"
   ],
+  "net/minecraft/world/item/Item$TooltipContext": [
+    "net/neoforged/neoforge/common/extensions/ItemTooltipContextExtension"
+  ],
   "net/minecraft/world/item/ItemInstance": [
     "net/neoforged/neoforge/common/extensions/ItemInstanceExtension"
   ],
@@ -222,11 +279,17 @@
   "net/minecraft/world/item/TooltipFlag": [
     "net/neoforged/neoforge/common/extensions/TooltipFlagExtension"
   ],
+  "net/minecraft/world/item/ProjectileWeaponItem": [
+    "net/neoforged/neoforge/common/extensions/ProjectileWeaponItemExtension"
+  ],
   "net/minecraft/world/level/BaseSpawner": [
     "net/neoforged/neoforge/common/extensions/IOwnedSpawner"
   ],
   "net/minecraft/world/level/BlockGetter": [
     "net/neoforged/neoforge/common/extensions/IBlockGetterExtension"
+  ],
+  "net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessor": [
+    "net/neoforged/neoforge/common/extensions/StructureProcessorExtension"
   ],
   "net/minecraft/world/level/Level": [
     "net/neoforged/neoforge/common/extensions/ILevelExtension"
@@ -248,6 +311,12 @@
   ],
   "net/minecraft/world/level/block/Fallable": [
     "net/neoforged/neoforge/common/extensions/IFallableExtension"
+  ],
+  "net/minecraft/world/level/block/FireBlock": [
+    "net/neoforged/neoforge/common/extensions/FireBlockExtension"
+  ],
+  "net/minecraft/world/level/block/FlowerPotBlock": [
+    "net/neoforged/neoforge/common/extensions/FlowerPotBlockExtension"
   ],
   "net/minecraft/world/level/block/LeavesBlock": [
     "net/neoforged/neoforge/common/IShearable"
@@ -294,6 +363,12 @@
   "net/minecraft/world/level/storage/ValueOutput": [
     "net/neoforged/neoforge/common/extensions/ValueOutputExtension"
   ],
+  "net/minecraft/world/phys/AABB": [
+    "net/neoforged/neoforge/common/extensions/AABBExtension"
+  ],
+  "net/minecraft/client/data/models/model/ModelTemplate": [
+    "net/neoforged/neoforge/client/extensions/ModelTemplateExtension"
+  ],
   "net/minecraft/client/data/models/model/TexturedModel": [
     "net/neoforged/neoforge/client/extensions/ITexturedModelExtension"
   ],
@@ -304,7 +379,7 @@
     "net/neoforged/neoforge/client/extensions/ITexturedModelExtension$ProviderExtension"
   ],
   "net/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection": [
-    "net/neoforged/neoforge/client/IRenderableSection"
+    "net/neoforged/neoforge/client/extensions/RenderSectionExtension"
   ],
   "net/minecraft/client/gui/Hud$HeartType": [
     "net/neoforged/fml/common/asm/enumextension/IExtensibleEnum"
@@ -349,9 +424,6 @@
     "net/neoforged/fml/common/asm/enumextension/IExtensibleEnum"
   ],
   "net/minecraft/world/level/biome/BiomeSpecialEffects$GrassColorModifier": [
-    "net/neoforged/fml/common/asm/enumextension/IExtensibleEnum"
-  ],
-  "net/minecraft/client/resources/model/EquipmentClientInfo$LayerType": [
     "net/neoforged/fml/common/asm/enumextension/IExtensibleEnum"
   ],
   "net/minecraft/gametest/framework/GameTestHelper": [

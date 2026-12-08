@@ -9,7 +9,7 @@
  
      public static TagBuilder create() {
          return new TagBuilder();
-@@ -46,5 +_,23 @@
+@@ -46,5 +_,18 @@
  
      public TagBuilder addOptionalTag(Identifier id) {
          return this.add(TagEntry.optionalTag(id));
@@ -21,11 +21,6 @@
 +    public TagBuilder remove(TagEntry entry) {
 +        this.removeEntries.add(entry);
 +        return this;
-+    }
-+
-+    /// Neo: Shorthand for `setReplace(true)`.
-+    public TagBuilder replace() {
-+        return this.setReplace(true);
 +    }
 +
 +    /// Neo: {@return the entries to be removed from this tag}

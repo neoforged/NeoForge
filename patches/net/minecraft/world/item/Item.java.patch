@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/item/Item.java
 +++ b/net/minecraft/world/item/Item.java
-@@ -125,7 +_,7 @@
+@@ -126,7 +_,7 @@
              : DataResult.success(item)
      );
      private static final Logger LOGGER = LogUtils.getLogger();
@@ -9,7 +9,7 @@
      public static final Identifier BASE_ATTACK_DAMAGE_ID = Identifier.withDefaultNamespace("base_attack_damage");
      public static final Identifier BASE_ATTACK_SPEED_ID = Identifier.withDefaultNamespace("base_attack_speed");
      public static final int DEFAULT_MAX_STACK_SIZE = 64;
-@@ -136,6 +_,9 @@
+@@ -137,6 +_,9 @@
      private final @Nullable ItemStackTemplate craftingRemainingItem;
      protected final String descriptionId;
      private final FeatureFlagSet requiredFeatures;
@@ -19,7 +19,7 @@
  
      public static int getId(Item item) {
          return item == null ? 0 : BuiltInRegistries.ITEM.getId(item);
-@@ -156,7 +_,9 @@
+@@ -157,7 +_,9 @@
          BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.add(properties.itemIdOrThrow(), componentInitializer);
          this.craftingRemainingItem = properties.craftingRemainingItem;
          this.requiredFeatures = properties.requiredFeatures;
@@ -30,7 +30,7 @@
              String className = this.getClass().getSimpleName();
              if (!className.endsWith("Item")) {
                  LOGGER.error("Item classes should end with Item and {} doesn't.", className);
-@@ -180,6 +_,8 @@
+@@ -181,6 +_,8 @@
      public void onUseTick(Level level, LivingEntity livingEntity, ItemStack itemStack, int ticksRemaining) {
      }
  
@@ -39,7 +39,7 @@
      public void onDestroyed(ItemEntity itemEntity) {
      }
  
-@@ -298,6 +_,8 @@
+@@ -299,6 +_,8 @@
          return BuiltInRegistries.ITEM.wrapAsHolder(this).getRegisteredName();
      }
  
@@ -48,7 +48,7 @@
      public final @Nullable ItemStackTemplate getCraftingRemainder() {
          return this.craftingRemainingItem;
      }
-@@ -371,6 +_,10 @@
+@@ -372,6 +_,10 @@
          return new ItemStack(this);
      }
  
@@ -59,7 +59,7 @@
      public boolean canFitInsideContainerItems() {
          return true;
      }
-@@ -384,6 +_,27 @@
+@@ -385,6 +_,27 @@
          return false;
      }
  
@@ -87,7 +87,7 @@
      public static class Properties implements IItemPropertiesExtensions {
          private static final DependantName<Item, String> BLOCK_DESCRIPTION_ID = id -> Util.makeDescriptionId("block", id.identifier());
          private static final DependantName<Item, String> ITEM_DESCRIPTION_ID = id -> Util.makeDescriptionId("item", id.identifier());
-@@ -393,6 +_,14 @@
+@@ -394,6 +_,14 @@
          private @Nullable ResourceKey<Item> id;
          private DependantName<Item, String> descriptionId = ITEM_DESCRIPTION_ID;
          private final DependantName<Item, Identifier> model = ResourceKey::identifier;
@@ -102,7 +102,7 @@
  
          private static void initDefault(DataComponentMap.Builder builder, HolderLookup.Provider context) {
              builder.addAll(DataComponents.COMMON_ITEM_COMPONENTS);
-@@ -699,7 +_,11 @@
+@@ -700,7 +_,11 @@
          }
  
          public <T> Item.Properties delayedHolderComponent(DataComponentType<Holder<T>> type, ResourceKey<T> valueKey) {
@@ -115,22 +115,9 @@
              return this;
          }
  
-@@ -769,7 +_,24 @@
- 
+@@ -771,6 +_,11 @@
          boolean isPeaceful();
  
-+        /// Neo: {@return the level, if available}
-+        @Nullable
-+        default Level level() {
-+            return null;
-+        }
-+
-+        /// Neo: {@return the player for whom tooltips are being generated, if known}
-+        @Nullable
-+        default Player player() {
-+            return null;
-+        }
-+
          static Item.TooltipContext of(@Nullable Level level) {
 +            return of(level, null);
 +        }
@@ -140,7 +127,7 @@
              return level == null ? EMPTY : new Item.TooltipContext() {
                  @Override
                  public HolderLookup.Provider registries() {
-@@ -789,6 +_,19 @@
+@@ -790,6 +_,19 @@
                  @Override
                  public boolean isPeaceful() {
                      return level.getDifficulty() == Difficulty.PEACEFUL;

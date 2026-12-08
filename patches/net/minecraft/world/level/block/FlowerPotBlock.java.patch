@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/level/block/FlowerPotBlock.java
 +++ b/net/minecraft/world/level/block/FlowerPotBlock.java
-@@ -30,12 +_,43 @@
- public class FlowerPotBlock extends Block {
+@@ -32,12 +_,43 @@
+ public class FlowerPotBlock extends Block implements FlowerPotBlockExtension {
      private static final Map<Block, Block> POTTED_BY_CONTENT = new HashMap<>();
      private static final VoxelShape SHAPE = Block.column(6.0, 0.0, 6.0);
 +    /// Neo: Field accesses are redirected to [#getPotted()] with a coremod.
@@ -46,7 +46,7 @@
      }
  
      @Override
-@@ -48,7 +_,7 @@
+@@ -50,7 +_,7 @@
          ItemStack itemStack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
      ) {
          BlockState newContents = (itemStack.getItem() instanceof BlockItem blockItem
@@ -55,7 +55,7 @@
                  : Blocks.AIR)
              .defaultBlockState();
          if (newContents.isAir()) {
-@@ -77,7 +_,7 @@
+@@ -79,7 +_,7 @@
              player.drop(plant, false, Prediction.PREDICTED);
          }
  
@@ -64,7 +64,7 @@
          level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
          return InteractionResult.SUCCESS;
      }
-@@ -108,7 +_,33 @@
+@@ -110,7 +_,12 @@
      }
  
      public Block getPotted() {
@@ -75,27 +75,6 @@
 +    /// Neo: {@return the empty variant of this pot or this pot if it is itself the empty pot}
 +    public FlowerPotBlock getEmptyPot() {
 +        return this.emptyPot == null ? this : this.emptyPot.get();
-+    }
-+
-+    /// Neo: {@return an unmodifiable view of the map of plant blocks to their associated full pot block}
-+    ///
-+    /// @throws IllegalStateException if this is called on a non-empty pot
-+    public Map<Block, Block> getFullPots() {
-+        if (this.emptyPot != null) {
-+            throw new IllegalStateException("Full pots can only be queried from the empty pot");
-+        }
-+        return java.util.Collections.unmodifiableMap(net.neoforged.neoforge.registries.RegistryManager.getFlowerPotBlockTable().row(this));
-+    }
-+
-+    /// Neo: {@return the full pot associated with the given plant block, or [Blocks#AIR] if there is no associated full pot}
-+    ///
-+    /// @param plant the plant block
-+    /// @throws IllegalStateException if this is called on a non-empty pot
-+    public Block getFullPot(Block plant) {
-+        if (this.emptyPot != null) {
-+            throw new IllegalStateException("Full pots can only be queried from the empty pot");
-+        }
-+        return net.neoforged.neoforge.registries.RegistryManager.getFlowerPotBlockTable().row(this).getOrDefault(plant, Blocks.AIR);
      }
  
      @Override
