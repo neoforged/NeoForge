@@ -1,24 +1,24 @@
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-@@ -46,6 +_,8 @@
-     private boolean closed = false;
+@@ -55,6 +_,8 @@
      private int latency;
      private volatile boolean suspendFlushingOnServerThread = false;
+     private final ClientDebugInfo debugInfo;
 +    /// Neo: Holds the current connection type, based on the types of payloads that have been received so far.
 +    protected net.neoforged.neoforge.network.connection.ConnectionType connectionType;
  
      public ServerCommonPacketListenerImpl(MinecraftServer server, Connection connection, CommonListenerCookie cookie) {
          this.server = server;
-@@ -53,6 +_,8 @@
-         this.keepAliveTime = Util.getMillis();
+@@ -63,6 +_,8 @@
          this.latency = cookie.latency();
          this.transferred = cookie.transferred();
+         this.debugInfo = cookie.debugInfo();
 +        // Neo: Set the connection type based on the cookie from the previous phase.
 +        this.connectionType = cookie.connectionType();
      }
  
      private void close() {
-@@ -93,12 +_,39 @@
+@@ -104,6 +_,33 @@
  
      @Override
      public void handleCustomPayload(ServerboundCustomPayloadPacket packet) {
@@ -48,8 +48,11 @@
 +                }
 +            }
 +        }
-     }
- 
++
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
+         switch (packet.payload()) {
+             case BrandPayload(String brand):
+@@ -119,7 +_,8 @@
      @Override
      public void handleCustomClickAction(ServerboundCustomClickActionPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
@@ -59,7 +62,7 @@
      }
  
      @Override
-@@ -157,7 +_,10 @@
+@@ -178,7 +_,10 @@
          this.send(packet, null);
      }
  
@@ -70,14 +73,14 @@
          if (packet.isTerminal()) {
              this.close();
          }
-@@ -199,7 +_,33 @@
-         return this.latency;
+@@ -229,7 +_,33 @@
+         return this.debugInfo;
      }
  
 +    /// @deprecated Neo: Use [#createCookie(ClientInformation, net.neoforged.neoforge.network.connection.ConnectionType)] instead, keeping the connection type information available.
 +    @Deprecated
      protected CommonListenerCookie createCookie(ClientInformation clientInformation) {
-         return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred);
+         return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.debugInfo);
 +    }
 +
 +    /// Neo: Creates a new cookie with connection type info for this connection.
@@ -86,7 +89,7 @@
 +    /// @param connectionType    Whether the connection is modded.
 +    /// @return the cookie.
 +    protected CommonListenerCookie createCookie(ClientInformation clientInformation, net.neoforged.neoforge.network.connection.ConnectionType connectionType) {
-+        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, connectionType);
++        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.debugInfo, connectionType);
 +    }
 +
 +    @Override

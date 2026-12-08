@@ -9,7 +9,6 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -21,11 +20,12 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionProviderCheck;
-import net.neoforged.neoforge.server.command.EnumArgument;
 import net.neoforged.testframework.Test;
 import net.neoforged.testframework.group.Group;
 import net.neoforged.testframework.group.Groupable;
@@ -35,10 +35,10 @@ import org.jetbrains.annotations.ApiStatus;
 public record Commands(MutableTestFramework framework) {
     public void register(LiteralArgumentBuilder<CommandSourceStack> node) {
         final BiFunction<LiteralArgumentBuilder<CommandSourceStack>, Boolean, LiteralArgumentBuilder<CommandSourceStack>> commandEnabling = (stack, enabling) -> stack.requires(getCommandRequirement())
-                .then(argument("id", StringArgumentType.greedyString())
+                .then(argument("id", StringArgument.greedyString())
                         .suggests(suggestGroupable(it -> !(it instanceof Test test) || framework.tests().isEnabled(test.id()) != enabling))
                         .executes(ctx -> {
-                            final String id = StringArgumentType.getString(ctx, "id");
+                            final String id = StringArgument.getString(ctx, "id");
                             parseGroupable(ctx.getSource(), id, group -> {
                                 final List<Test> all = group.resolveAll();
                                 if (all.stream().allMatch(it -> framework.tests().isEnabled(it.id()) == enabling)) {
@@ -63,10 +63,10 @@ public record Commands(MutableTestFramework framework) {
 
         node.then(literal("status")
                 .then(literal("get")
-                        .then(argument("id", StringArgumentType.greedyString())
+                        .then(argument("id", StringArgument.greedyString())
                                 .suggests(suggestTest(test -> framework.tests().isEnabled(test.id())))
                                 .executes(ctx -> {
-                                    final String id = StringArgumentType.getString(ctx, "id");
+                                    final String id = StringArgument.getString(ctx, "id");
                                     parseGroupable(ctx.getSource(), id,
                                             group -> ctx.getSource().sendFailure(Component.literal("This command does not support groups!")),
                                             test -> ctx.getSource().sendSuccess(
@@ -75,16 +75,16 @@ public record Commands(MutableTestFramework framework) {
                                 })))
                 .then(literal("set")
                         .requires(getCommandRequirement())
-                        .then(argument("id", StringArgumentType.string())
+                        .then(argument("id", StringArgument.string())
                                 .suggests(suggestTest(test -> framework.tests().isEnabled(test.id())))
-                                .then(argument("result", EnumArgument.enumArgument(Test.Result.class))
+                                .then(argument("result", TestResultArgument.testResult())
                                         .executes(it -> processSetStatus(it, ""))
-                                        .then(argument("message", StringArgumentType.greedyString())
-                                                .executes(it -> processSetStatus(it, StringArgumentType.getString(it, "message"))))))));
+                                        .then(argument("message", StringArgument.greedyString())
+                                                .executes(it -> processSetStatus(it, StringArgument.getString(it, "message"))))))));
     }
 
-    private <T> SuggestionProvider<T> suggestGroupable(Predicate<Groupable> predicate) {
-        return (context, builder) -> {
+    private SuggestionProvider<CommandSourceStack> suggestGroupable(Predicate<Groupable> predicate) {
+        return SuggestionProviders.serverOnly((_, _, builder) -> {
             String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
             Stream.concat(
                     framework.tests().all().stream(),
@@ -94,11 +94,11 @@ public record Commands(MutableTestFramework framework) {
                     .filter(it -> it.toLowerCase(Locale.ROOT).startsWith(remaining))
                     .forEach(builder::suggest);
             return builder.buildFuture();
-        };
+        });
     }
 
-    private <T> SuggestionProvider<T> suggestTest(Predicate<Test> predicate) {
-        return (context, builder) -> {
+    private SuggestionProvider<CommandSourceStack> suggestTest(Predicate<Test> predicate) {
+        return SuggestionProviders.serverOnly((_, _, builder) -> {
             String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
             framework.tests().all().stream()
                     .filter(predicate)
@@ -106,7 +106,7 @@ public record Commands(MutableTestFramework framework) {
                     .filter(it -> it.toLowerCase(Locale.ROOT).startsWith(remaining))
                     .forEach(builder::suggest);
             return builder.buildFuture();
-        };
+        });
     }
 
     private void parseGroupable(CommandSourceStack stack, String id, Consumer<Group> isGroup, Consumer<Test> isTest) {
@@ -128,11 +128,11 @@ public record Commands(MutableTestFramework framework) {
     }
 
     private int processSetStatus(CommandContext<CommandSourceStack> ctx, String message) {
-        final String id = StringArgumentType.getString(ctx, "id");
+        final String id = StringArgument.getString(ctx, "id");
         parseGroupable(ctx.getSource(), id,
                 group -> ctx.getSource().sendFailure(Component.literal("This command does not support groups!")),
                 test -> {
-                    final Test.Result result = ctx.getArgument("result", Test.Result.class);
+                    final Test.Result result = TestResultArgument.getTestResult(ctx, "result");
                     final Test.Status status = new Test.Status(result, message);
                     framework.changeStatus(test, status, ctx.getSource().getEntity());
                     ctx.getSource().sendSuccess(

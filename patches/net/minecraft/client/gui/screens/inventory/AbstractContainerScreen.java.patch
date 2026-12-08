@@ -1,180 +1,134 @@
 --- a/net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java
 +++ b/net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java
-@@ -90,6 +_,7 @@
+@@ -180,6 +_,7 @@
      @Override
-     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-         this.extractContents(graphics, mouseX, mouseY, a);
-+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Render.Foreground(this, graphics, mouseX, mouseY, a));
-         this.extractCarriedItem(graphics, mouseX, mouseY);
-         this.extractTooltip(graphics, mouseX, mouseY);
+     public void extractRenderState(GuiGraphicsExtractor graphics) {
+         this.extractContents(graphics);
++        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Render.Foreground(this, graphics));
+         this.extractCarriedItem(graphics);
      }
-@@ -170,7 +_,8 @@
-             ItemStack item = this.hoveredSlot.getItem();
-             if (this.menu.getCarried().isEmpty() || this.showTooltipWithItemInHand(item)) {
-                 graphics.setTooltipForNextFrame(
--                    this.font, this.getTooltipFromContainerItem(item), item.getTooltipImage(), mouseX, mouseY, item.get(DataComponents.TOOLTIP_STYLE), true
-+                    // Neo: add stack to tooltip context
-+                    this.font, this.getTooltipFromContainerItem(item), item.getTooltipImage(), item, mouseX, mouseY, item.get(DataComponents.TOOLTIP_STYLE), true
-                 );
-             }
-         }
-@@ -186,7 +_,8 @@
  
-     private void extractFloatingItem(GuiGraphicsExtractor graphics, ItemStack carried, int x, int y, @Nullable String itemCount) {
+@@ -256,7 +_,8 @@
+ 
+     private void extractFloatingItem(GuiGraphicsExtractor graphics, ItemStack carried, int x, int y) {
          graphics.item(carried, x, y);
--        graphics.itemDecorations(this.font, carried, x, y, itemCount);
+-        graphics.itemDecorations(this.font, carried, x, y);
 +        var font = net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(carried).getFont(carried, net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.FontContext.ITEM_COUNT);
-+        graphics.itemDecorations(font != null ? font : this.font, carried, x, y, itemCount);
++        graphics.itemDecorations(font != null ? font : this.font, carried, x, y);
      }
  
-     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-@@ -237,6 +_,15 @@
-                 graphics.fill(x, y, x + 16, y + 16, -2130706433);
-             }
- 
-+            renderSlotContents(graphics, itemStack, slot, itemCount);
-+        }
-+    }
-+
-+    /// Neo: extract slot content rendering from [#extractSlot] to allow modifying content rendering without re-implementing the entire slot rendering.
-+    protected void renderSlotContents(GuiGraphicsExtractor graphics, ItemStack itemStack, Slot slot, @Nullable String itemCount) {
-+        {
-+            int x = slot.x;
-+            int y = slot.y;
-             int seed = slot.x + slot.y * this.imageWidth;
-             if (slot.isFake()) {
-                 graphics.fakeItem(itemStack, x, y, seed);
-@@ -244,7 +_,8 @@
-                 graphics.item(itemStack, x, y, seed);
-             }
- 
--            graphics.itemDecorations(this.font, itemStack, x, y, itemCount);
-+            var font = net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(itemStack).getFont(itemStack, net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.FontContext.ITEM_COUNT);
-+            graphics.itemDecorations(font != null ? font : this.font, itemStack, x, y, itemCount);
-         }
-     }
- 
-@@ -297,7 +_,9 @@
-             return true;
-         }
- 
+     protected void extractLabels(GuiGraphicsExtractor graphics) {
+@@ -341,7 +_,8 @@
+     @Override
+     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+         boolean mouseClickedResult = super.mouseClicked(event, doubleClick);
 -        boolean cloning = this.minecraft.options.keyPickItem.matchesMouse(event) && this.minecraft.player.hasInfiniteMaterials();
-+        var mouseKey = com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(event.button());
 +        // Neo: also check conflict context
-+        boolean cloning = this.minecraft.options.keyPickItem.isActiveAndMatches(mouseKey) && this.minecraft.player.hasInfiniteMaterials();
-         Slot slot = this.getHoveredSlot(event.x(), event.y());
-         this.doubleclick = this.lastClickSlot == slot && doubleClick;
-         this.skipNextRelease = false;
-@@ -307,6 +_,10 @@
-             int xo = this.leftPos;
-             int yo = this.topPos;
-             boolean clickedOutside = this.hasClickedOutside(event.x(), event.y(), xo, yo);
-+            if (slot != null) {
-+                // Neo: prevent dropping of items through slots outside of GUI boundaries
-+                clickedOutside = false;
-+            }
-             int slotId = -1;
-             if (slot != null) {
-                 slotId = slot.index;
-@@ -386,10 +_,17 @@
++        boolean cloning = this.minecraft.options.keyPickItem.isActiveAndMatchesMouse(event) && this.minecraft.player.hasInfiniteMaterials();
+         SlotWidget slotWidget = this.getHoveredSlot();
+         this.doubleclick = this.lastClickSlotWidget == slotWidget && doubleClick;
+         this.lastClickSlotWidget = slotWidget;
+@@ -355,7 +_,8 @@
+         }
+ 
+         int slotId;
+-        if (this.hasClickedOutside(event.x(), event.y())) {
++        // Neo: prevent dropping of items through slots outside of GUI boundaries
++        if (this.hasClickedOutside(event.x(), event.y()) && slotWidget == null) {
+             slotId = -999;
+         } else {
+             if (slotWidget == null) {
+@@ -452,9 +_,13 @@
  
      @Override
      public boolean mouseReleased(MouseButtonEvent event) {
 +        // Neo: call parent to release buttons
 +        super.mouseReleased(event);
-         Slot slot = this.getHoveredSlot(event.x(), event.y());
-         int xo = this.leftPos;
-         int yo = this.topPos;
-         boolean clickedOutside = this.hasClickedOutside(event.x(), event.y(), xo, yo);
-+        if (slot != null) {
-+            // Neo: prevent dropping of items through slots outside of GUI boundaries
-+            clickedOutside = false;
-+        }
-+        var mouseKey = com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(event.button());
-         int slotId = -1;
-         if (slot != null) {
-             slotId = slot.index;
-@@ -406,7 +_,8 @@
-                         if (target != null
-                             && target.mayPickup(this.minecraft.player)
-                             && target.hasItem()
--                            && target.container == slot.container
-+                            // Neo: allow custom slots to override comparison of their backing inventory
-+                            && target.isSameInventory(slot)
-                             && AbstractContainerMenu.canItemQuickReplace(target, this.lastQuickMoved, true)) {
-                             this.slotClicked(target, target.index, event, ContainerInput.QUICK_MOVE);
-                         }
-@@ -433,7 +_,8 @@
-             if (this.isQuickCrafting && !this.quickCraftSlots.isEmpty()) {
-                 this.quickCraftToSlots();
-             } else if (!this.menu.getCarried().isEmpty()) {
--                if (this.minecraft.options.keyPickItem.matchesMouse(event)) {
++
+         SlotWidget slotWidget = this.getHoveredSlot();
+         int slotId;
+-        if (this.hasClickedOutside(event.x(), event.y())) {
++        // Neo: prevent dropping of items through slots outside of GUI boundaries
++        if (this.hasClickedOutside(event.x(), event.y()) && slotWidget == null) {
+             slotId = -999;
+         } else if (slotWidget != null) {
+             slotId = slotWidget.slot().index;
+@@ -484,7 +_,8 @@
+             this.quickCraftToSlots();
+         } else if (!this.menu.getCarried().isEmpty()) {
+             this.releaseCarriedItem(
+-                slotWidget, slotId, getContainerClickButton(event), this.minecraft.options.keyPickItem.matchesMouse(event), event.hasShiftDown()
 +                // Neo: also check conflict context
-+                if (this.minecraft.options.keyPickItem.isActiveAndMatches(mouseKey)) {
-                     this.slotClicked(slot, slotId, event, ContainerInput.CLONE);
-                 } else {
-                     boolean quickKey = slotId != -999 && event.hasShiftDown();
-@@ -501,32 +_,44 @@
-             return true;
++                slotWidget, slotId, getContainerClickButton(event), this.minecraft.options.keyPickItem.isActiveAndMatchesMouse(event), event.hasShiftDown()
+             );
          }
  
+@@ -503,7 +_,8 @@
+                         Slot target = targetWidget.slot();
+                         if (target.mayPickup(this.minecraft.player)
+                             && target.hasItem()
+-                            && target.container == slotWidget.slot().container
++                            // Neo: allow custom slots to override comparison of their backing inventory
++                            && target.isSameInventory(slotWidget.slot())
+                             && AbstractContainerMenu.canItemQuickReplace(target, this.lastQuickMoved, true)) {
+                             this.slotClicked(targetWidget, target.index, button, ContainerInput.QUICK_MOVE);
+                         }
+@@ -566,12 +_,14 @@
+         }
+ 
+         boolean keyPressedResult = super.keyPressed(event);
 -        if (this.minecraft.options.keyInventory.matches(event)) {
-+        var key = com.mojang.blaze3d.platform.InputConstants.getKey(event);
 +        // Neo: also check conflict context
-+        if (this.minecraft.options.keyInventory.isActiveAndMatches(key)) {
++        if (this.minecraft.options.keyInventory.isActiveAndMatches(event)) {
              this.onClose();
              return true;
          }
  
 -        this.checkHotbarKeyPressed(event);
 +        // Neo: Needs to return true when the key is handled (MC-146650)
-+        boolean handled = this.checkHotbarKeyPressed(event);
-         if (this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
--            if (this.minecraft.options.keyPickItem.matches(event)) {
-+            // Neo: also check conflict context
-+            if (this.minecraft.options.keyPickItem.isActiveAndMatches(key)) {
-                 this.slotClicked(this.hoveredSlot, this.hoveredSlot.index, 0, ContainerInput.CLONE);
-+                handled = true;
-             } else if (this.minecraft.options.keyDrop.matches(event)) {
-                 this.slotClicked(this.hoveredSlot, this.hoveredSlot.index, event.hasControlDown() ? 1 : 0, ContainerInput.THROW);
-+                handled = true;
-             }
-+        } else if (this.minecraft.options.keyDrop.isActiveAndMatches(key)) { // Neo: also check conflict context
-+            // Neo: Emulate MC bug, so we don't drop from hotbar when pressing drop without hovering over an item (MC-146650)
-+            handled = true;
++        keyPressedResult |= this.checkHotbarKeyPressed(event);
+         boolean selectionPressed = event.isSelection() && !event.repeat();
+         if (selectionPressed) {
+             this.skipNextRelease = false;
+@@ -611,11 +_,17 @@
          }
  
--        return false;
-+        return handled;
+         if (slotWidget != null) {
+-            if (this.minecraft.options.keyPickItem.matches(event) && this.minecraft.player.hasInfiniteMaterials()) {
++            // Neo: also check conflict context
++            if (this.minecraft.options.keyPickItem.isActiveAndMatches(event) && this.minecraft.player.hasInfiniteMaterials()) {
+                 this.slotClicked(slotWidget, slotWidget.slot().index, 0, ContainerInput.CLONE);
+-            } else if (this.minecraft.options.keyDrop.matches(event)) {
++                keyPressedResult = true;
++            } else if (this.minecraft.options.keyDrop.isActiveAndMatches(event)) {
+                 this.slotClicked(slotWidget, slotWidget.slot().index, getContainerClickButton(event), ContainerInput.THROW);
++                keyPressedResult = true;
+             }
++        } else if (this.minecraft.options.keyDrop.isActiveAndMatches(event)) { // Neo: also check conflict context
++            // Neo: Emulate MC bug, so we don't drop from hotbar when pressing drop without hovering over an item (MC-146650)
++            keyPressedResult = true;
+         }
+ 
+         return keyPressedResult;
+@@ -652,7 +_,8 @@
      }
  
      protected boolean checkHotbarKeyPressed(KeyEvent event) {
-         if (this.menu.getCarried().isEmpty() && this.hoveredSlot != null) {
--            if (this.minecraft.options.keySwapOffhand.matches(event)) {
-+            var key = com.mojang.blaze3d.platform.InputConstants.getKey(event);
-+            // Neo: also check conflict context
-+            if (this.minecraft.options.keySwapOffhand.isActiveAndMatches(key)) {
-                 this.slotClicked(this.hoveredSlot, this.hoveredSlot.index, 40, ContainerInput.SWAP);
-                 return true;
-             }
+-        return this.checkHotbarSwap(keyMapping -> keyMapping.matches(event));
++        // Neo: also check conflict context
++        return this.checkHotbarSwap(keyMapping -> keyMapping.isActiveAndMatches(event));
+     }
  
-             for (int i = 0; i < 9; i++) {
--                if (this.minecraft.options.keyHotbarSlots[i].matches(event)) {
-+                // Neo: also check conflict context
-+                if (this.minecraft.options.keyHotbarSlots[i].isActiveAndMatches(key)) {
-                     this.slotClicked(this.hoveredSlot, this.hoveredSlot.index, i, ContainerInput.SWAP);
-                     return true;
-                 }
-@@ -598,5 +_,31 @@
-         }
+     protected @Nullable SlotWidget getFocusedSlotWidget() {
+@@ -731,5 +_,30 @@
  
+         this.minecraft.player.closeContainer();
          super.onClose();
 +    }
 +
 +    /// Neo: {@return the currently hovered slot}
-+    @Nullable
-+    public Slot getHoveredSlot() {
-+        return this.hoveredSlot;
++    public @Nullable Slot getRawHoveredSlot() {
++        return net.minecraft.Optionull.map(this.getHoveredSlot(), SlotWidget::slot);
 +    }
 +
 +    /// Neo: {@return the X coordinate of this container screen's content}

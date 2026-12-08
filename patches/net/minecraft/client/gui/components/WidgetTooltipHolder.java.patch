@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/components/WidgetTooltipHolder.java
++++ b/net/minecraft/client/gui/components/WidgetTooltipHolder.java
+@@ -54,6 +_,8 @@
+                     minecraft.font,
+                     this.tooltip.toCharSequence(minecraft),
+                     this.tooltip.component(),
++                    // Neo: include relevant stack in the tooltip context
++                    this.tooltip.getTooltipItem(),
+                     this.createTooltipPositioner(screenRectangle, isHovered, isFocused, this.tooltip.besideCursor()),
+                     mouseX,
+                     mouseY,

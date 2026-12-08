@@ -5,7 +5,9 @@
 
 package net.neoforged.neoforge.registries;
 
+import com.google.common.collect.Table;
 import com.mojang.logging.LogUtils;
+import io.netty.handler.codec.CodecException;
 import io.netty.util.AttributeKey;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -13,18 +15,37 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.SequencedSet;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.minecraft.core.Holder;
+import net.minecraft.core.IdMapper;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.fml.ModLoader;
+import net.neoforged.fml.loading.progress.StartupNotificationManager;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.CreativeModeTabRegistry;
+import net.neoforged.neoforge.common.crafting.RecipePropertySetManager;
+import net.neoforged.neoforge.common.tooltip.ItemTooltipHandler;
+import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.network.configuration.RegistryDataMapNegotiation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.payload.FrozenRegistryPayload;
@@ -41,11 +62,35 @@ import org.slf4j.MarkerFactory;
 public class RegistryManager {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Marker REGISTRIES = MarkerFactory.getMarker("REGISTRIES");
+    public static final RegistryManager INSTANCE = new RegistryManager();
+    @Nullable
     private static Set<Identifier> pendingModdedRegistries = new HashSet<>();
     private static Set<Identifier> vanillaRegistryKeys = Set.of();
     private static Map<Identifier, RegistrySnapshot> vanillaSnapshot = null;
     private static Map<Identifier, RegistrySnapshot> frozenSnapshot = null;
     private static Map<ResourceKey<Registry<?>>, Map<Identifier, DataMapType<?, ?>>> dataMaps = Map.of();
+
+    protected RegistryManager() {}
+
+    public static Map<Block, Item> getBlockItemMap() {
+        return NeoForgeRegistryCallbacks.ItemCallbacks.BLOCK_TO_ITEM_MAP;
+    }
+
+    public static IdMapper<BlockState> getBlockStateIDMap() {
+        return NeoForgeRegistryCallbacks.BlockCallbacks.BLOCKSTATE_TO_ID_MAP;
+    }
+
+    public static Map<BlockState, Holder<PoiType>> getBlockStatePointOfInterestTypeMap() {
+        return NeoForgeRegistryCallbacks.PoiTypeCallbacks.BLOCKSTATE_TO_POI_TYPE_MAP;
+    }
+
+    public static Table<Block, Block, Block> getFlowerPotBlockTable() {
+        return NeoForgeRegistryCallbacks.BlockCallbacks.EMPTY_POT_AND_FLOWER_TO_FULL_POT_TABLE;
+    }
+
+    public static IdMapper<FluidState> getFluidStateIdMap() {
+        return NeoForgeRegistryCallbacks.FluidCallbacks.FLUIDSTATE_TO_ID_MAP;
+    }
 
     /**
      * Called by {@link RegistryBuilder} to make sure that modders don't forget to register their registries.
@@ -62,6 +107,43 @@ public class RegistryManager {
         }
     }
 
+    protected static void registerRegistries(Registry<? extends Registry<?>> rootRegistry, List<Registry<?>> registries) {
+        ((BaseMappedRegistry<?>) rootRegistry).unfreeze(true);
+        for (Registry<?> registry : registries) {
+            registerToRootRegistry(rootRegistry, registry);
+        }
+        ((WritableRegistry<?>) rootRegistry).freeze();
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static void registerToRootRegistry(Registry<? extends Registry<?>> rootRegistry, Registry<?> registry) {
+        Identifier registryName = registry.key().identifier();
+        if (rootRegistry.containsKey(registryName)) {
+            throw new IllegalStateException("Attempted duplicate registration of registry " + registryName);
+        }
+
+        ((WritableRegistry) rootRegistry).register(registry.key(), registry, RegistrationInfo.BUILT_IN);
+    }
+
+    protected static void unfreezeRegistries(Registry<? extends Registry<?>> rootRegistry) {
+        rootRegistry.stream().filter(r -> r instanceof BaseMappedRegistry).forEach(r -> ((BaseMappedRegistry<?>) r).unfreeze(true));
+    }
+
+    protected static void freezeRegistries(Registry<? extends Registry<?>> rootRegistry) {
+        rootRegistry.stream().filter(r -> r instanceof MappedRegistry).forEach(r -> {
+            // HolderSet.Named may be used for registry objects, vanilla binds these tags so freeze doesn't throw for unbound tags
+            ((MappedRegistry<?>) r).bindAllTagsToEmpty();
+            ((MappedRegistry<?>) r).freeze();
+        });
+    }
+
+    protected static void postRegisterEvent(Registry<? extends Registry<?>> rootRegistry, Identifier registryName) {
+        Registry<?> registry = Objects.requireNonNull(rootRegistry.getValue(registryName));
+        RegisterEvent registerEvent = new RegisterEvent(registry);
+        StartupNotificationManager.modLoaderMessage("REGISTERING " + registryName);
+        ModLoader.postEventWrapContainerInModOrder(registerEvent);
+    }
+
     @Nullable
     public static <R> DataMapType<R, ?> getDataMap(ResourceKey<? extends Registry<R>> registry, Identifier key) {
         final var map = dataMaps.get(registry);
@@ -75,25 +157,62 @@ public class RegistryManager {
         return dataMaps;
     }
 
-    public static void postNewRegistryEvent() {
-        NewRegistryEvent staticEvent = new NewRegistryEvent();
-        NewDatapackRegistryEvent datapackEvent = new NewDatapackRegistryEvent();
+    public void postNewRegistryEvent() {
         vanillaRegistryKeys = Set.copyOf(BuiltInRegistries.REGISTRY.keySet());
 
+        NewRegistryEvent staticEvent = new NewRegistryEvent();
         ModLoader.postEventWrapContainerInModOrder(staticEvent);
-        ModLoader.postEventWrapContainerInModOrder(datapackEvent);
+        registerRegistries(BuiltInRegistries.REGISTRY, staticEvent.registries);
 
-        staticEvent.fill();
+        NewDatapackRegistryEvent datapackEvent = new NewDatapackRegistryEvent();
+        ModLoader.postEventWrapContainerInModOrder(datapackEvent);
         datapackEvent.process();
 
         ModLoader.postEvent(new ModifyRegistriesEvent());
+    }
 
-        pendingModdedRegistries.removeIf(BuiltInRegistries.REGISTRY::containsKey);
+    public final void validateRegistries() {
+        assert pendingModdedRegistries != null;
+
+        pendingModdedRegistries.removeIf(this::isKnownRegistry);
         if (!pendingModdedRegistries.isEmpty()) {
-            throw new IllegalStateException("The following registries were created but not registered to NewRegistryEvent:"
+            throw new IllegalStateException("The following registries were created but not registered to " + getNewRegistryEventNames() + ":"
                     + pendingModdedRegistries.stream().map(Identifier::toString).collect(Collectors.joining("\n\t - ", "\n\t - ", "")));
         }
         pendingModdedRegistries = null;
+    }
+
+    protected boolean isKnownRegistry(Identifier registry) {
+        return BuiltInRegistries.REGISTRY.containsKey(registry);
+    }
+
+    protected String getNewRegistryEventNames() {
+        return "NewRegistryEvent";
+    }
+
+    public void postRegisterEvents() {
+        unfreezeRegistries(BuiltInRegistries.REGISTRY);
+        for (Identifier registryName : getRegistrationOrder()) {
+            try {
+                postRegisterEvent(BuiltInRegistries.REGISTRY, registryName);
+            } catch (Throwable t) {
+                LOGGER.error("Failed to register some entries to {}, rolling back to VANILLA state", registryName, t);
+                revertToVanilla();
+                throw t;
+            }
+        }
+        freezeRegistries(BuiltInRegistries.REGISTRY);
+        takeFrozenSnapshot();
+    }
+
+    public static void runPostRegistrationTasks() {
+        CommonHooks.modifyAttributes();
+        SpawnPlacements.fireSpawnPlacementEvent();
+        ModLoader.postEvent(new BlockEntityTypeAddBlocksEvent());
+        CreativeModeTabRegistry.sortTabs();
+        GameRuleCategory.registerModdedCategories();
+        ItemTooltipHandler.init();
+        RecipePropertySetManager.init();
     }
 
     public static void initDataMaps() {
@@ -104,15 +223,15 @@ public class RegistryManager {
         dataMaps = Collections.unmodifiableMap(dataMapTypes);
     }
 
-    static void takeVanillaSnapshot() {
+    public static void takeVanillaSnapshot() {
         vanillaSnapshot = takeSnapshot(SnapshotType.FULL);
     }
 
-    static void takeFrozenSnapshot() {
+    private static void takeFrozenSnapshot() {
         frozenSnapshot = takeSnapshot(SnapshotType.SYNC_TO_CLIENT);
     }
 
-    public static void revertToVanilla() {
+    private static void revertToVanilla() {
         applySnapshot(vanillaSnapshot, true);
     }
 
@@ -247,6 +366,26 @@ public class RegistryManager {
         return vanillaRegistryKeys;
     }
 
+    /// Creates a set containing the ordered list of registry names in the registration order.
+    ///
+    /// The order is as follows:
+    /// - Attributes, Data Component Types, Particle Types
+    /// - The remaining vanilla registries in vanilla order
+    /// - Modded registries in alphabetical order
+    ///
+    /// Due to static init issues, this is not necessarily the order that vanilla objects are bootstrapped in.
+    ///
+    /// @return A set containing the registration order
+    public static SequencedSet<Identifier> getRegistrationOrder() {
+        SequencedSet<Identifier> ordered = new LinkedHashSet<>();
+        ordered.add(Registries.ATTRIBUTE.identifier()); // Vanilla order is incorrect, both Item and MobEffect depend on Attribute at construction time.
+        ordered.add(Registries.DATA_COMPONENT_TYPE.identifier()); // Vanilla order is incorrect, Item depends on data components at construction time.
+        ordered.add(Registries.PARTICLE_TYPE.identifier()); // Vanilla order is incorrect, both Block and MobEffect depend on ParticleType at construction time.
+        ordered.addAll(BuiltInRegistries.getVanillaRegistrationOrder());
+        BuiltInRegistries.REGISTRY.keySet().stream().sorted(Identifier::compareNamespaced).forEach(ordered::add);
+        return ordered;
+    }
+
     public enum SnapshotType {
         /**
          * The snapshot can be synced to clients.
@@ -267,10 +406,11 @@ public class RegistryManager {
         context.finishCurrentTask(RegistryDataMapNegotiation.TYPE);
     }
 
-    public static boolean isNonSyncedBuiltInRegistry(Registry<?> registry) {
-        if (!BuiltInRegistries.REGISTRY.containsKey((ResourceKey) registry.key())) {
-            return false; // Dynamic registry
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public static void assertIsSyncedBuiltInRegistry(ResourceKey<? extends Registry<?>> registryKey) {
+        Registry<?> value = BuiltInRegistries.REGISTRY.getValue((ResourceKey) registryKey);
+        if (value != null && !value.doesSync()) {
+            throw new CodecException("Cannot use ID syncing for non-synced built-in registry: " + registryKey.identifier());
         }
-        return !registry.doesSync();
     }
 }

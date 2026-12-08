@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/player/LocalPlayer.java
 +++ b/net/minecraft/client/player/LocalPlayer.java
-@@ -560,7 +_,16 @@
+@@ -575,7 +_,16 @@
  
      @Override
      public void playSound(SoundEvent sound, float volume, float pitch) {
@@ -18,7 +18,7 @@
      }
  
      @Override
-@@ -803,6 +_,7 @@
+@@ -824,6 +_,7 @@
              && this.canPlayerFitWithinBlocksAndEntitiesWhen(Pose.CROUCHING)
              && (this.isShiftKeyDown() || !this.isSleeping() && !this.canPlayerFitWithinBlocksAndEntitiesWhen(Pose.STANDING));
          this.input.tick();
@@ -26,7 +26,7 @@
          this.minecraft.getTutorial().onInput(this.input);
          boolean wasAutoJump = false;
          if (this.autoJumpTime > 0) {
-@@ -847,7 +_,8 @@
+@@ -868,7 +_,8 @@
          }
  
          boolean justToggledCreativeFlight = false;
@@ -36,26 +36,39 @@
              if (this.minecraft.gameMode.isSpectator()) {
                  if (!abilities.flying) {
                      abilities.flying = true;
-@@ -944,7 +_,7 @@
+@@ -896,8 +_,9 @@
+         }
+ 
+         this.wasFallFlying = this.isFallFlying();
+-        if (this.isInWater() && this.input.keyPresses.shift() && this.isAffectedByFluids()) {
+-            this.goDownInWater();
++        // Neo: allow going down in any swimmable fluid
++        if (this.isInSwimmableLiquid() && this.input.keyPresses.shift() && this.isAffectedByFluids()) {
++            this.goDownInLiquid(this.getMaxHeightFluid(FluidTags.SWIMMABLE));
+         }
+ 
+         if (this.isEyeInFluid(FluidTags.WATER)) {
+@@ -1024,6 +_,13 @@
      }
  
-     private boolean shouldStopSwimSprinting() {
--        return !this.isSprintingPossible(true) || !this.isInWater() || !this.input.hasForwardImpulse() && !this.onGround() && !this.input.keyPresses.shift();
-+        return !this.isSprintingPossible(true) || !(this.isInWater() || this.getFluidInteraction().isInFluidMatching(this, (entity, fluidType, _) -> entity.canSwimInFluidType(fluidType))) || !this.input.hasForwardImpulse() && !this.onGround() && !this.input.keyPresses.shift();
-     }
- 
-     public Portal.Transition getActivePortalLocalTransition() {
-@@ -999,6 +_,13 @@
- 
-     public float getSpinningEffectAngle(float partialTick) {
-         return this.spinningEffectTime + partialTick * this.spinningEffectSpeed;
-+    }
-+
-+    @Override
+     @Override
 +    protected boolean canGlide() {
 +        // Neo: Override canGlide for the client to check if it is connected to a NeoForge server, and if not then fall back to checking the worn items.
 +        // This way when Player#tryToStartFallFlying is called, on the client, it is able to check for the vanilla components on equipped items
 +        return !this.getAbilities().flying && this.canGlide(this.connection.getConnectionType().isNeoForge());
++    }
++
++    @Override
+     public void rideTick() {
+         super.rideTick();
+         this.handsBusy = false;
+@@ -1191,7 +_,8 @@
+     private boolean isSprintingPossible(boolean allowedInShallowWater) {
+         return !this.isMobilityRestricted()
+             && (this.isPassenger() ? this.vehicleCanSprint(this.getVehicle()) : this.hasEnoughFoodToDoExhaustiveManoeuvres())
+-            && (allowedInShallowWater || !this.isInShallowWater());
++            // Neo: take all swimmable fluids into account
++            && (allowedInShallowWater || !this.isInShallowLiquid());
      }
  
-     @Override
+     private boolean canStartSprinting() {

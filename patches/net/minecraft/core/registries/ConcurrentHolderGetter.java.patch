@@ -1,0 +1,12 @@
+--- a/net/minecraft/core/registries/ConcurrentHolderGetter.java
++++ b/net/minecraft/core/registries/ConcurrentHolderGetter.java
+@@ -43,4 +_,9 @@
+     public boolean canSerialize(HolderOwner<T> owner) {
+         return this.original.canSerialize(owner);
+     }
++
++    @Override
++    public Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
++        return this.original.getCompleteHolderSet();
++    }
+ }

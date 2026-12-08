@@ -27,7 +27,8 @@ import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.SolidDebugger;
-import net.minecraft.world.level.levelgen.DebugLevelSource;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.registries.callback.AddCallback;
 import net.neoforged.neoforge.registries.callback.BakeCallback;
 import net.neoforged.neoforge.registries.callback.ClearCallback;
@@ -75,16 +76,6 @@ class NeoForgeRegistryCallbacks {
                 if (block instanceof FlowerPotBlock potBlock && potBlock.getEmptyPot() != potBlock) {
                     EMPTY_POT_AND_FLOWER_TO_FULL_POT_TABLE.put(potBlock.getEmptyPot(), potBlock.getPotted(), potBlock);
                 }
-            }
-
-            DebugLevelSource.initValidStates();
-        }
-
-        private static class ClearableObjectIntIdentityMap<T> extends IdMapper<T> {
-            void clear() {
-                this.tToId.clear();
-                this.idToT.clear();
-                this.nextId = 0;
             }
         }
     }
@@ -135,6 +126,34 @@ class NeoForgeRegistryCallbacks {
         public void onClear(Registry<PoiType> registry, boolean full) {
             if (full)
                 BLOCKSTATE_TO_POI_TYPE_MAP.clear();
+        }
+    }
+
+    static class FluidCallbacks implements BakeCallback<Fluid>, ClearCallback<Fluid> {
+        static final FluidCallbacks INSTANCE = new FluidCallbacks();
+        static final ClearableObjectIntIdentityMap<FluidState> FLUIDSTATE_TO_ID_MAP = new ClearableObjectIntIdentityMap<>();
+
+        @Override
+        public void onClear(Registry<Fluid> registry, boolean full) {
+            FLUIDSTATE_TO_ID_MAP.clear();
+        }
+
+        @Override
+        public void onBake(Registry<Fluid> registry) {
+            // Vanilla does this in Fluids.<clinit>
+            for (Fluid fluid : registry) {
+                for (FluidState state : fluid.getStateDefinition().getPossibleStates()) {
+                    FLUIDSTATE_TO_ID_MAP.add(state);
+                }
+            }
+        }
+    }
+
+    private static class ClearableObjectIntIdentityMap<T> extends IdMapper<T> {
+        void clear() {
+            this.tToId.clear();
+            this.idToT.clear();
+            this.nextId = 0;
         }
     }
 }

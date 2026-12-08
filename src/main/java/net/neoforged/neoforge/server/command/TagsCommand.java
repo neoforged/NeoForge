@@ -5,22 +5,26 @@
 
 package net.neoforged.neoforge.server.command;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Iterator;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IdentifierArgument;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.ClickEvent;
@@ -31,7 +35,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 
 /**
  * The {@code /neoforge tags} command for listing a registry's tags, getting the elements of tags, and querying the tags of a
@@ -56,11 +59,15 @@ class TagsCommand {
     // ample room for the explanatory text (see #createMessage() below).
     private static final long CLIPBOARD_TEXT_LIMIT = 32600;
     private static final long PAGE_SIZE = 8;
-    private static final ResourceKey<Registry<Registry<?>>> ROOT_REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.withDefaultNamespace("root"));
 
     private static final DynamicCommandExceptionType UNKNOWN_REGISTRY = new DynamicCommandExceptionType(key -> CommandUtils.makeTranslatableWithFallback("commands.neoforge.tags.error.unknown_registry", key.toString()));
     private static final Dynamic2CommandExceptionType UNKNOWN_TAG = new Dynamic2CommandExceptionType((tag, registry) -> CommandUtils.makeTranslatableWithFallback("commands.neoforge.tags.error.unknown_tag", tag.toString(), registry.toString()));
     private static final Dynamic2CommandExceptionType UNKNOWN_ELEMENT = new Dynamic2CommandExceptionType((tag, registry) -> CommandUtils.makeTranslatableWithFallback("commands.neoforge.tags.error.unknown_element", tag.toString(), registry.toString()));
+
+    private static SuggestionProvider<CommandSourceStack> getSuggestion(SuggestionContext.ElementSuggestionType suggestionType) {
+        return SuggestionProviders.serverOnly((_, context, builder) -> context.getSource()
+                .suggestRegistryElements(context, ResourceKey.createRegistryKey(IdentifierArgument.getId(context, "registry")), suggestionType, builder));
+    }
 
     public static ArgumentBuilder<CommandSourceStack, ?> register() {
         /*
@@ -69,37 +76,36 @@ class TagsCommand {
          * /neoforge tags <registry> query <element> [page]
          */
         return Commands.literal("tags")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.argument("registry", ResourceKeyArgument.key(ROOT_REGISTRY_KEY))
-                        .suggests(CommandUtils::suggestRegistries)
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                .then(Commands.argument("registry", IdentifierArgument.id())
+                        .suggests(SuggestionProviders.serverOnly(CommandUtils::suggestRegistries))
                         .then(Commands.literal("list")
                                 .executes(ctx -> listTags(ctx, 1))
-                                .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                        .executes(ctx -> listTags(ctx, IntegerArgumentType.getInteger(ctx, "page")))))
+                                .then(Commands.argument("page", IntegerArgument.integer(1))
+                                        .executes(ctx -> listTags(ctx, IntegerArgument.getInteger(ctx, "page")))))
                         .then(Commands.literal("get")
                                 .then(Commands.argument("tag", IdentifierArgument.id())
-                                        .suggests(CommandUtils.suggestFromRegistry(r -> r.getTags().map(HolderSet.Named::key).map(TagKey::location)::iterator, "registry", ROOT_REGISTRY_KEY))
+                                        .suggests(getSuggestion(SuggestionContext.ElementSuggestionType.TAGS_WITHOUT_PREFIX))
                                         .executes(ctx -> listTagElements(ctx, 1))
-                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                                .executes(ctx -> listTagElements(ctx, IntegerArgumentType.getInteger(ctx, "page"))))))
+                                        .then(Commands.argument("page", IntegerArgument.integer(1))
+                                                .executes(ctx -> listTagElements(ctx, IntegerArgument.getInteger(ctx, "page"))))))
                         .then(Commands.literal("query")
                                 .then(Commands.argument("element", IdentifierArgument.id())
-                                        .suggests(CommandUtils.suggestFromRegistry(Registry::keySet, "registry", ROOT_REGISTRY_KEY))
+                                        .suggests(getSuggestion(SuggestionContext.ElementSuggestionType.ELEMENTS))
                                         .executes(ctx -> queryElementTags(ctx, 1))
-                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                                .executes(ctx -> queryElementTags(ctx, IntegerArgumentType.getInteger(ctx, "page")))))));
+                                        .then(Commands.argument("page", IntegerArgument.integer(1))
+                                                .executes(ctx -> queryElementTags(ctx, IntegerArgument.getInteger(ctx, "page")))))));
     }
 
     private static int listTags(final CommandContext<CommandSourceStack> ctx, final int page) throws CommandSyntaxException {
-        final ResourceKey<? extends Registry<?>> registryKey = CommandUtils.getResourceKey(ctx, "registry", ROOT_REGISTRY_KEY)
-                .orElseThrow(); // Expect to always retrieve a resource key for the root registry (registry key)
-        final Registry<?> registry = ctx.getSource().getServer().registryAccess().lookup(registryKey)
-                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryKey.identifier()));
+        final Identifier registryId = IdentifierArgument.getId(ctx, "registry");
+        final Registry<?> registry = ctx.getSource().getServer().registryAccess().lookup(ResourceKey.createRegistryKey(registryId))
+                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryId));
 
         final long tagCount = registry.getTags().count();
 
         ctx.getSource().sendSuccess(() -> createMessage(
-                CommandUtils.makeTranslatableWithFallback("commands.neoforge.tags.registry_key", Component.literal(registryKey.identifier().toString()).withStyle(ChatFormatting.GOLD)),
+                CommandUtils.makeTranslatableWithFallback("commands.neoforge.tags.registry_key", Component.literal(registryId.toString()).withStyle(ChatFormatting.GOLD)),
                 "commands.neoforge.tags.tag_count",
                 "commands.neoforge.tags.copy_tag_names",
                 tagCount,
@@ -112,18 +118,17 @@ class TagsCommand {
         return (int) tagCount;
     }
 
-    private static int listTagElements(final CommandContext<CommandSourceStack> ctx, final int page) throws CommandSyntaxException {
-        final ResourceKey<? extends Registry<?>> registryKey = CommandUtils.getResourceKey(ctx, "registry", ROOT_REGISTRY_KEY)
-                .orElseThrow(); // Expect to always retrieve a resource key for the root registry (registry key)
-        final Registry<?> registry = ctx.getSource().getServer().registryAccess().lookup(registryKey)
-                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryKey.identifier()));
+    private static <T> int listTagElements(final CommandContext<CommandSourceStack> ctx, final int page) throws CommandSyntaxException {
+        final Identifier registryId = IdentifierArgument.getId(ctx, "registry");
+        ResourceKey<Registry<T>> registryKey = ResourceKey.createRegistryKey(registryId);
+        final Registry<T> registry = ctx.getSource().getServer().registryAccess().lookup(registryKey)
+                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryId));
 
         final Identifier tagLocation = IdentifierArgument.getId(ctx, "tag");
-        final TagKey<?> tagKey = TagKey.create(cast(registryKey), tagLocation);
+        final TagKey<T> tagKey = TagKey.create(registryKey, tagLocation);
 
-        @SuppressWarnings({ "unchecked", "rawtypes" })
-        Optional<HolderSet.Named<?>> optional = registry.get(TagsCommand.<TagKey>cast(tagKey));
-        final HolderSet.Named<?> tag = optional.orElseThrow(() -> UNKNOWN_TAG.create(tagKey.location(), registryKey.identifier()));
+        Optional<HolderSet.Named<T>> optional = registry.get(tagKey);
+        final HolderSet.Named<?> tag = optional.orElseThrow(() -> UNKNOWN_TAG.create(tagLocation, registryId));
 
         ctx.getSource().sendSuccess(() -> createMessage(
                 CommandUtils.makeTranslatableWithFallback("commands.neoforge.tags.tag_key",
@@ -139,24 +144,23 @@ class TagsCommand {
         return tag.size();
     }
 
-    private static int queryElementTags(final CommandContext<CommandSourceStack> ctx, final int page) throws CommandSyntaxException {
-        final ResourceKey<? extends Registry<?>> registryKey = CommandUtils.getResourceKey(ctx, "registry", ROOT_REGISTRY_KEY)
-                .orElseThrow(); // Expect to always retrieve a resource key for the root registry (registry key)
-        final Registry<?> registry = ctx.getSource().getServer().registryAccess().lookup(registryKey)
-                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryKey.identifier()));
+    private static <T> int queryElementTags(final CommandContext<CommandSourceStack> ctx, final int page) throws CommandSyntaxException {
+        final Identifier registryId = IdentifierArgument.getId(ctx, "registry");
+        ResourceKey<Registry<T>> registryKey = ResourceKey.createRegistryKey(registryId);
+        final Registry<T> registry = ctx.getSource().getServer().registryAccess().lookup(registryKey)
+                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryId));
 
         final Identifier elementLocation = IdentifierArgument.getId(ctx, "element");
-        final ResourceKey<?> elementKey = ResourceKey.create(cast(registryKey), elementLocation);
+        final ResourceKey<T> elementKey = ResourceKey.create(registryKey, elementLocation);
 
-        @SuppressWarnings({ "unchecked", "rawtypes" })
-        final Optional<Holder<?>> elementHolderOpt = registry.get(TagsCommand.<ResourceKey>cast(elementKey));
-        final Holder<?> elementHolder = elementHolderOpt.orElseThrow(() -> UNKNOWN_ELEMENT.create(elementLocation, registryKey.identifier()));
+        final Optional<Reference<T>> elementHolderOpt = registry.get(elementKey);
+        final Holder<?> elementHolder = elementHolderOpt.orElseThrow(() -> UNKNOWN_ELEMENT.create(elementLocation, registryId));
 
         final long containingTagsCount = elementHolder.tags().count();
 
         ctx.getSource().sendSuccess(() -> createMessage(
                 CommandUtils.makeTranslatableWithFallback("commands.neoforge.tags.element",
-                        Component.literal(registryKey.identifier().toString()).withStyle(ChatFormatting.GOLD),
+                        Component.literal(registryId.toString()).withStyle(ChatFormatting.GOLD),
                         Component.literal(elementLocation.toString()).withStyle(ChatFormatting.YELLOW)),
                 "commands.neoforge.tags.containing_tag_count",
                 "commands.neoforge.tags.copy_tag_names",
@@ -176,7 +180,7 @@ class TagsCommand {
             final ChatFormatting elementColor,
             final Supplier<Stream<String>> names) {
         final long totalPages = (count - 1) / PAGE_SIZE + 1;
-        final long actualPage = (long) Mth.clamp(currentPage, 1, totalPages);
+        final long actualPage = Math.clamp(currentPage, 1, totalPages);
 
         MutableComponent containsComponent = CommandUtils.makeTranslatableWithFallback(containsText, count);
         if (count > 0) // Highlight the count text, make it clickable, and append page counters
@@ -230,10 +234,5 @@ class TagsCommand {
                 .forEach(tagElements::append);
 
         return header.append("\n").append(tagElements);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <O> O cast(final Object input) {
-        return (O) input;
     }
 }

@@ -26,6 +26,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
 import net.minecraft.world.level.levelgen.feature.MonsterRoomFeature;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.DataMapHooks;
 import net.neoforged.neoforge.common.NeoForgeMod;
@@ -75,6 +76,21 @@ public class NeoForgeDataMaps {
             .builder(id("flammable"), Registries.BLOCK, Flammable.CODEC)
             .synced(Flammable.CODEC, false)
             .clientDefaults(Flammable::buildClientDefaults)
+            .build();
+
+    /// The [Fluid] data map that allows specifying the temperature of a fluid.
+    ///
+    /// Fluids which are missing an explicit value should be assumed to have the same temperature
+    /// as water ({@value FluidTemperature#WATER_TEMPERATURE} Kelvin);
+    ///
+    /// The location of this data map is `neoforge/data_maps/fluid/fluid_temperatures.json`. and the values are objects with 1 field:
+    /// - `temperature`, an int - the temperature of the fluid in Kelvin
+    ///
+    /// The use of an int as the value is possible, though discouraged in case more options are added in the future.
+    public static final DataMapType<Fluid, FluidTemperature> FLUID_TEMPERATURES = AdvancedDataMapType
+            .builder(id("fluid_temperatures"), Registries.FLUID, FluidTemperature.CODEC)
+            .synced(FluidTemperature.KELVIN_CODEC, false)
+            .clientDefaults(FluidTemperature::buildClientDefaults)
             .build();
 
     /**
@@ -206,6 +222,7 @@ public class NeoForgeDataMaps {
         event.register(ACCEPTABLE_VILLAGER_DISTANCES);
         event.register(BLOCK_TRANSFORM_APPENDERS);
         event.register(FLAMMABLE);
+        event.register(FLUID_TEMPERATURES);
         event.register(MONSTER_ROOM_MOBS);
         event.register(OXIDIZABLES);
         event.register(PARROT_IMITATIONS);

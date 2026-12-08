@@ -1,22 +1,12 @@
 --- a/com/mojang/blaze3d/vertex/VertexConsumer.java
 +++ b/com/mojang/blaze3d/vertex/VertexConsumer.java
-@@ -62,7 +_,8 @@
-         for (int vertex = 0; vertex < 4; vertex++) {
-             Vector3fc pos = quad.position(vertex);
+@@ -67,11 +_,14 @@
              long packedUv = quad.packedUV(vertex);
--            int vertexColor = instance.getColor(vertex);
+             short brightness = instance.getBrightness(vertex);
+             int tint = instance.getColor();
+-            int vertexColor = ARGB.scaleRGB(tint, brightness);
 +            // Neo: apply baked color from the quad
-+            int vertexColor = net.minecraft.util.ARGB.multiply(instance.getColor(vertex), quad.bakedColors().color(vertex));
-             int light = instance.getLightCoordsWithEmission(vertex, lightEmission);
-             float u = UVPair.unpackU(packedUv);
-             float v = UVPair.unpackV(packedUv);
-@@ -79,11 +_,14 @@
-         for (int vertex = 0; vertex < 4; vertex++) {
-             Vector3fc position = quad.position(vertex);
-             long packedUv = quad.packedUV(vertex);
--            int vertexColor = instance.getColor(vertex);
-+            // Neo: apply baked color from the quad
-+            int vertexColor = net.minecraft.util.ARGB.multiply(instance.getColor(vertex), quad.bakedColors().color(vertex));
++            int vertexColor = ARGB.scaleRGB(ARGB.multiply(tint, quad.bakedColors().color(vertex)), brightness);
              int light = instance.getLightCoordsWithEmission(vertex, lightEmission);
              Vector3f pos = matrix.transformPosition(position, new Vector3f());
              float u = UVPair.unpackU(packedUv);

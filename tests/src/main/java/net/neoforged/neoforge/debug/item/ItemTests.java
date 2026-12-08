@@ -22,8 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -38,10 +37,10 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.DispensibleContainerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -60,7 +59,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.testframework.DynamicTest;
@@ -137,39 +135,21 @@ public class ItemTests {
                 EntityTypes.COW,
                 Fluids.WATER,
                 SoundEvents.BUCKET_EMPTY_FISH,
-                props.stacksTo(1)))
+                props.stacksTo(1).dispensed(DispenseBehaviorIds.FILLED_BUCKET)))
                 .withLang("Cow bucket");
-        test.framework().modEventBus().addListener((final FMLCommonSetupEvent event) -> {
-            DispenserBlock.registerBehavior(cowBucket, new DefaultDispenseItemBehavior() {
-                private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
-
-                @Override
-                public ItemStack execute(BlockSource p_302435_, ItemStack p_123562_) {
-                    DispensibleContainerItem dispensiblecontaineritem = (DispensibleContainerItem) p_123562_.getItem();
-                    BlockPos blockpos = p_302435_.pos().relative(p_302435_.state().getValue(DispenserBlock.FACING));
-                    Level level = p_302435_.level();
-                    if (dispensiblecontaineritem.emptyContents(null, level, blockpos, null, p_123562_)) {
-                        dispensiblecontaineritem.checkExtraContent(null, level, p_123562_, blockpos);
-                        return new ItemStack(Items.BUCKET);
-                    } else {
-                        return this.defaultDispenseItemBehavior.dispense(p_302435_, p_123562_);
-                    }
-                }
-            });
-        });
 
         test.registerGameTestTemplate(StructureTemplateBuilder.withSize(3, 4, 3)
                 .placeWaterConfinement(1, 1, 1, Blocks.IRON_BLOCK.defaultBlockState(), true)
                 .placeWaterConfinement(1, 2, 1, Blocks.GOLD_BLOCK.defaultBlockState(), false));
 
         test.onGameTest(helper -> helper.startSequence()
-                .thenExecute(() -> helper.setBlock(1, 1, 1, net.minecraft.world.level.block.Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, net.minecraft.core.Direction.UP)))
+                .thenExecute(() -> helper.setBlock(1, 1, 1, net.minecraft.world.level.block.Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.UP)))
                 .thenExecute(() -> helper.getBlockEntity(1, 1, 1, DispenserBlockEntity.class).setItem(0, cowBucket.get().getDefaultInstance()))
-                .thenExecute(() -> helper.pulseRedstone(new net.minecraft.core.BlockPos(1, 1, 2), 3))
+                .thenExecute(() -> helper.pulseRedstone(new BlockPos(1, 1, 2), 3))
                 .thenIdle(5)
-                .thenExecute(() -> helper.assertBlockPresent(net.minecraft.world.level.block.Blocks.WATER, new net.minecraft.core.BlockPos(1, 2, 1)))
-                .thenExecute(() -> helper.assertEntityPresent(net.minecraft.world.entity.EntityTypes.COW, 1, 3, 1))
-                .thenExecute(() -> helper.killAllEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class))
+                .thenExecute(() -> helper.assertBlockPresent(Blocks.WATER, new BlockPos(1, 2, 1)))
+                .thenExecute(() -> helper.assertEntityPresent(EntityTypes.COW, 1, 3, 1))
+                .thenExecute(() -> helper.killAllEntitiesOfClass(Cow.class))
                 .thenSucceed());
     }
 
@@ -184,7 +164,7 @@ public class ItemTests {
                 .withRenderer(() -> PigRenderer::new)
                 .withLang("Test Pig spawn egg");
 
-        final var egg = reg.items().registerItem("test_spawn_egg", props -> new SpawnEggItem(props.spawnEgg(testEntity.get())) {
+        final var egg = reg.items().registerItem("test_spawn_egg", props -> new SpawnEggItem(props.spawns(testEntity.get()).dispensed(DispenseBehaviorIds.SPAWN_EGG)) {
             @Override
             public InteractionResult useOn(UseOnContext ctx) {
                 final var result = super.useOn(ctx);

@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.registries.callback.BakeCallback;
 import net.neoforged.neoforge.registries.callback.ClearCallback;
 import net.neoforged.neoforge.registries.callback.RegistryCallback;
 import net.neoforged.neoforge.registries.datamaps.DataMapType;
+import net.neoforged.neoforge.registries.holdersets.AnyHolderSet;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -28,6 +30,7 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
     protected final List<ClearCallback<T>> clearCallbacks = new ArrayList<>();
     final Map<Identifier, Identifier> aliases = new HashMap<>();
     final Map<DataMapType<T, ?>, Map<ResourceKey<T>, ?>> dataMaps = new IdentityHashMap<>();
+    private final Optional<AnyHolderSet<T>> completeSet = Optional.of(new AnyHolderSet<>(this));
 
     private int maxId = Integer.MAX_VALUE - 1;
     private boolean sync;
@@ -131,5 +134,10 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
 
     public Map<DataMapType<T, ?>, Map<ResourceKey<T>, ?>> getDataMaps() {
         return dataMaps;
+    }
+
+    @Override
+    public Optional<AnyHolderSet<T>> getCompleteHolderSet() {
+        return this.completeSet;
     }
 }

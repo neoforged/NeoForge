@@ -30,10 +30,10 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.extensions.ILevelExtension;
-import net.neoforged.neoforge.fluids.FluidType;
 
 public abstract class LanguageProvider implements DataProvider {
     private static final Codec<Map<String, Component>> CODEC = Codec.unboundedMap(Codec.STRING, ComponentSerialization.CODEC);
@@ -150,12 +150,12 @@ public abstract class LanguageProvider implements DataProvider {
         add(gameRule.get(), value, description);
     }
 
-    public void add(FluidType fluidType, String value) {
-        add(fluidType.getDescriptionId(), value);
+    public void add(Fluid fluid, String value) {
+        add(fluid.getDescriptionId(), value);
     }
 
-    public void addFluidType(Supplier<? extends FluidType> fluidType, String value) {
-        add(fluidType.get(), value);
+    public void addFluid(Supplier<? extends Fluid> fluid, String value) {
+        add(fluid.get(), value);
     }
 
     public void addKey(ResourceKey<?> registryKey, String type, String value) {

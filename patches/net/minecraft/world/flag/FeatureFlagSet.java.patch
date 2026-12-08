@@ -176,7 +176,7 @@
      }
  
      @Override
-     public boolean equals(Object o) {
+     public boolean equals(@Nullable Object o) {
 -        return this == o ? true : o instanceof FeatureFlagSet that && this.universe == that.universe && this.mask == that.mask;
 +        // Neo: check extended masks
 +        return this == o ? true : o instanceof FeatureFlagSet that && this.universe == that.universe && this.mask == that.mask && Arrays.equals(this.extendedMask, that.extendedMask);

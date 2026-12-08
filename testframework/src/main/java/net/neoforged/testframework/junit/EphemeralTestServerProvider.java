@@ -206,7 +206,7 @@ public class EphemeralTestServerProvider implements ParameterResolver, Extension
                 PackRepository pack,
                 WorldStem stem,
                 Path tempDir) {
-            super(thread, access, pack, stem, Optional.of(TEST_GAME_RULES), Proxy.NO_PROXY, DataFixers.getDataFixer(), NO_SERVICES, LoggingLevelLoadListener.forDedicatedServer(), true, new NotificationManager());
+            super(thread, access, pack, stem, Optional.of(TEST_GAME_RULES), Proxy.NO_PROXY, DataFixers.getDataFixer(), NO_SERVICES, LoggingLevelLoadListener.forDedicatedServer(), true, new NotificationManager(), DEFAULT_MIN_REKEY_TIME_MS);
             this.tempDir = tempDir;
         }
 
@@ -241,7 +241,7 @@ public class EphemeralTestServerProvider implements ParameterResolver, Extension
         public void stopServer() {
             LOGGER.info("Stopping server");
             this.getConnection().stop();
-            getPlayerList().removeAll();
+            getPlayerList().removeAllForShutdown();
 
             try {
                 storageSource.deleteLevel();

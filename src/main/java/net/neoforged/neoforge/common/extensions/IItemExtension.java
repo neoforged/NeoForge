@@ -22,7 +22,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -313,7 +312,7 @@ public interface IItemExtension {
      * @return the damage value
      */
     default int getDamage(ItemStack stack) {
-        return Mth.clamp(stack.getOrDefault(DataComponents.DAMAGE, 0), 0, stack.getMaxDamage());
+        return Math.clamp(stack.getOrDefault(DataComponents.DAMAGE, 0), 0, stack.getMaxDamage());
     }
 
     /**
@@ -346,7 +345,7 @@ public interface IItemExtension {
      * @param damage the new damage value
      */
     default void setDamage(ItemStack stack, int damage) {
-        stack.set(DataComponents.DAMAGE, Mth.clamp(damage, 0, stack.getMaxDamage()));
+        stack.set(DataComponents.DAMAGE, Math.clamp(damage, 0, stack.getMaxDamage()));
     }
 
     /**

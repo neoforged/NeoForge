@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
-@@ -79,6 +_,9 @@
+@@ -80,6 +_,9 @@
      private boolean handlingFault;
      private volatile @Nullable DisconnectionDetails delayedDisconnect;
      private @Nullable BandwidthDebugMonitor bandwidthDebugMonitor;
@@ -10,7 +10,7 @@
  
      public Connection(PacketFlow receiving) {
          this.receiving = receiving;
-@@ -92,11 +_,13 @@
+@@ -97,11 +_,13 @@
          if (this.delayedDisconnect != null) {
              this.disconnect(this.delayedDisconnect);
          }
@@ -24,7 +24,7 @@
      }
  
      @Override
-@@ -113,6 +_,13 @@
+@@ -118,6 +_,13 @@
                  } else {
                      Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + cause);
                      PacketListener listener = this.packetListener;
@@ -38,7 +38,7 @@
                      DisconnectionDetails details;
                      if (listener != null) {
                          details = listener.createDisconnectionInfo(reason, cause);
-@@ -199,6 +_,8 @@
+@@ -198,6 +_,8 @@
              throw new IllegalStateException("Invalid inbound protocol: " + protocol.id());
          }
  
@@ -47,7 +47,7 @@
          this.packetListener = packetListener;
          this.disconnectListener = null;
          UnconfiguredPipelineHandler.InboundConfigurationTask configMessage = UnconfiguredPipelineHandler.setupInboundProtocol(protocol);
-@@ -220,7 +_,12 @@
+@@ -219,7 +_,12 @@
          BundlerInfo bundlerInfo = protocol.bundlerInfo();
          if (bundlerInfo != null) {
              PacketBundleUnpacker newUnbundler = new PacketBundleUnpacker(bundlerInfo);
@@ -59,9 +59,9 @@
 +                net.neoforged.neoforge.network.filters.NetworkFilters.injectIfNecessary(this);
 +            });
          }
- 
-         boolean isLoginProtocol = protocol.id() == ConnectionProtocol.LOGIN;
-@@ -379,7 +_,7 @@
+         Connection.ClientboundDisconnectPacketType pendingDisconnectPacketType = switch (protocol.id()) {
+             case HANDSHAKING, STATUS -> Connection.ClientboundDisconnectPacketType.NONE;
+@@ -387,7 +_,7 @@
          if (this.address == null) {
              return "local";
          } else {
@@ -70,7 +70,7 @@
          }
      }
  
-@@ -422,6 +_,7 @@
+@@ -441,6 +_,7 @@
      }
  
      public static ChannelFuture connect(InetSocketAddress address, EventLoopGroupHolder eventLoopGroupHolder, Connection connection) {
@@ -78,7 +78,7 @@
          return new Bootstrap().group(eventLoopGroupHolder.eventLoopGroup()).handler(new ChannelInitializer<Channel>() {
              @Override
              protected void initChannel(Channel channel) {
-@@ -588,5 +_,20 @@
+@@ -630,6 +_,21 @@
  
      public void setBandwidthLogger(LocalSampleLogger bandwidthLogger) {
          this.bandwidthDebugMonitor = new BandwidthDebugMonitor(bandwidthLogger);
@@ -98,4 +98,5 @@
 +    public ProtocolInfo<?> getInboundProtocol() {
 +        return Objects.requireNonNull(this.inboundProtocol, "Inbound protocol not set?");
      }
- }
+ 
+     public enum ClientboundDisconnectPacketType {

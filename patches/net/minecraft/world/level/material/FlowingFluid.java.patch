@@ -1,15 +1,15 @@
 --- a/net/minecraft/world/level/material/FlowingFluid.java
 +++ b/net/minecraft/world/level/material/FlowingFluid.java
-@@ -167,7 +_,7 @@
+@@ -178,7 +_,7 @@
              BlockState blockState = level.getBlockState(relativePos);
              FluidState fluidState = blockState.getFluidState();
-             if (fluidState.getType().isSame(this) && canPassThroughWall(direction, level, pos, state, relativePos, blockState)) {
+             if (fluidState.is(this) && canPassThroughWall(direction, level, pos, state, relativePos, blockState)) {
 -                if (fluidState.isSource()) {
-+                if (fluidState.isSource() && net.neoforged.neoforge.event.EventHooks.canCreateFluidSource(level, relativePos, blockState)) {
++                if (fluidState.isSource() && net.neoforged.neoforge.event.EventHooks.canCreateFluidSource(this, level, relativePos, blockState)) {
                      neighbourSources++;
                  }
  
-@@ -175,7 +_,8 @@
+@@ -186,7 +_,8 @@
              }
          }
  
@@ -19,11 +19,16 @@
              BlockState belowState = level.getBlockState(mutablePos.setWithOffset(pos, Direction.DOWN));
              FluidState belowFluid = belowState.getFluidState();
              if (belowState.isSolid() || this.isSourceBlockOfThisType(belowFluid)) {
-@@ -257,6 +_,13 @@
-         return this.getSource().defaultFluidState().setValue(FALLING, falling);
+@@ -274,6 +_,18 @@
+         return !fluidState.getValue(SOURCE) && fluidState.getAmount() == 8;
      }
  
-+    @Override
++    /// Neo: Returns whether the fluid can create a source.
++    ///
++    /// @param state the state of the fluid
++    /// @param level the level that can get the fluid
++    /// @param pos   the location of the fluid
++    /// @return `true` if the fluid can create a source, `false` otherwise
 +    public boolean canConvertToSource(FluidState state, ServerLevel level, BlockPos pos) {
 +        return this.canConvertToSource(level);
 +    }

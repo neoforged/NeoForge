@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
 +++ b/net/minecraft/world/entity/vehicle/minecart/AbstractMinecartContainer.java
-@@ -94,6 +_,11 @@
+@@ -90,6 +_,11 @@
  
      @Override
      public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {

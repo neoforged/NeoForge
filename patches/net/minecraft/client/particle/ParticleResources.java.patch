@@ -1,45 +1,20 @@
 --- a/net/minecraft/client/particle/ParticleResources.java
 +++ b/net/minecraft/client/particle/ParticleResources.java
-@@ -44,7 +_,8 @@
-     private static final Logger LOGGER = LogUtils.getLogger();
-     private static final FileToIdConverter PARTICLE_LISTER = FileToIdConverter.json("particles");
-     private final Map<Identifier, ParticleResources.MutableSpriteSet> spriteSets = Maps.newHashMap();
--    private final Int2ObjectMap<ParticleProvider<?>> providers = new Int2ObjectOpenHashMap<>();
-+    // Neo: store the providers by identifier instead of int ID
-+    private final Map<Identifier, ParticleProvider<?>> providers = new java.util.HashMap<>();
-     private @Nullable Runnable onReload;
- 
-     public ParticleResources() {
-@@ -186,14 +_,20 @@
-         this.register(ParticleTypes.SULFUR_CUBE_GOO, BreakingItemParticle.SulfurCubeProvider::new);
+@@ -321,6 +_,17 @@
+         return (ParticleProvider<T>)this.providers.get(options.getType());
      }
  
-+    /// @deprecated Register via [net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent]
-+    @Deprecated
-     public <T extends ParticleOptions> void register(ParticleType<T> type, ParticleProvider<T> provider) {
--        this.providers.put(BuiltInRegistries.PARTICLE_TYPE.getId(type), provider);
-+        // Neo: store the providers by name instead of by int ID
-+        this.providers.put(BuiltInRegistries.PARTICLE_TYPE.getKey(type), provider);
-     }
- 
-+    /// @deprecated Register via [net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent]
-+    @Deprecated
-     public <T extends ParticleOptions> void register(ParticleType<T> type, ParticleResources.SpriteParticleRegistration<T> provider) {
-         ParticleResources.MutableSpriteSet spriteSet = new ParticleResources.MutableSpriteSet();
-         this.spriteSets.put(BuiltInRegistries.PARTICLE_TYPE.getKey(type), spriteSet);
--        this.providers.put(BuiltInRegistries.PARTICLE_TYPE.getId(type), provider.create(spriteSet));
-+        // Neo: store the providers by name instead of by int ID
-+        this.providers.put(BuiltInRegistries.PARTICLE_TYPE.getKey(type), provider.create(spriteSet));
-     }
- 
-     @Override
-@@ -283,7 +_,8 @@
-         }
-     }
- 
--    public Int2ObjectMap<ParticleProvider<?>> getProviders() {
-+    // Neo: store the providers by identifier instead of int ID
-+    public Map<Identifier, ParticleProvider<?>> getProviders() {
-         return this.providers;
-     }
++    /// Neo: Instantiate the given [SpriteParticleRegistration] for the given [ParticleType].
++    ///
++    /// Note: This method **must** only be called in the lambda passed to a `DeferredRegister` or from a `RegisterEvent` listener.
++    /// Prefer using [net.neoforged.neoforge.client.registries.DeferredClientRegister.ParticleProviders].
++    public static <T extends ParticleOptions> ParticleProvider<T> instantiateSpriteParticleRegistration(ParticleType<T> type, SpriteParticleRegistration<T> registration) {
++        ParticleResources.MutableSpriteSet spriteSet = new ParticleResources.MutableSpriteSet();
++        ResourceKey<ParticleProvider<?>> key = particleTypeKey(type);
++        SPRITE_SETS.put(key, spriteSet);
++        return registration.create(spriteSet);
++    }
++
+     private static class MutableSpriteSet implements SpriteSet {
+         private List<TextureAtlasSprite> sprites;
  

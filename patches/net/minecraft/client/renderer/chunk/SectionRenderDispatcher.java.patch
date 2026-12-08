@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
 +++ b/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
-@@ -296,20 +_,38 @@
+@@ -315,21 +_,39 @@
              }
          }
  
@@ -13,9 +13,10 @@
 +        private SectionRenderDispatcher.RenderSection.SectionTask createCompileTask(RenderSectionRegion region, java.util.List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers) {
              this.cancelTasks();
              boolean isRecompile = this.sectionMesh.get() != CompiledSectionMesh.UNCOMPILED;
--            this.lastCompileTask = new SectionRenderDispatcher.RenderSection.CompileTask(region, isRecompile);
-+            this.lastCompileTask = new SectionRenderDispatcher.RenderSection.CompileTask(region, isRecompile, additionalRenderers);
-             return this.lastCompileTask;
+-            SectionRenderDispatcher.RenderSection.CompileTask task = new SectionRenderDispatcher.RenderSection.CompileTask(region, isRecompile);
++            SectionRenderDispatcher.RenderSection.CompileTask task = new SectionRenderDispatcher.RenderSection.CompileTask(region, isRecompile, additionalRenderers);
+             this.currentCompileTask.set(task);
+             return task;
          }
  
 +        /// @deprecated Neo: use [#compileAsync(RenderSectionRegion, java.util.List)] instead
@@ -39,10 +40,10 @@
 +
 +        public void compileSync(RenderSectionRegion region, java.util.List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers) {
 +            SectionRenderDispatcher.RenderSection.SectionTask task = this.createCompileTask(region, additionalRenderers);
-             task.doTask(SectionRenderDispatcher.this.fixedBuffers);
+             task.runTask(SectionRenderDispatcher.this.fixedBuffers);
          }
  
-@@ -405,14 +_,28 @@
+@@ -425,14 +_,28 @@
              return success;
          }
  
@@ -71,7 +72,7 @@
              }
  
              @Override
-@@ -432,7 +_,8 @@
+@@ -452,7 +_,8 @@
                  SectionCompiler.Results results;
                  try (Zone ignored = Profiler.get().zone("Compile Section")) {
                      results = SectionRenderDispatcher.this.sectionCompiler

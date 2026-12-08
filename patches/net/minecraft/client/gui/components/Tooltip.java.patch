@@ -1,0 +1,63 @@
+--- a/net/minecraft/client/gui/components/Tooltip.java
++++ b/net/minecraft/client/gui/components/Tooltip.java
+@@ -34,6 +_,8 @@
+     private final boolean extraSpaceAfterTitle;
+     private final boolean besideCursor;
+     private final boolean splitLines;
++    /// Neo: holds the item this tooltip was created for
++    private final ItemStack item;
+ 
+     private Tooltip(Component message, @Nullable Component narration, Optional<TooltipComponent> component, @Nullable Identifier style) {
+         this(null, List.of(message), narration, component, style, false, false, true);
+@@ -49,6 +_,22 @@
+         boolean besideCursor,
+         boolean splitLines
+     ) {
++        this(title, messages, narration, component, style, extraSpaceAfterTitle, besideCursor, splitLines, ItemStack.EMPTY);
++    }
++
++    /// Neo: Allow capturing the item the tooltip was constructed for
++    private Tooltip(
++          @Nullable Component title,
++          List<Component> messages,
++          @Nullable Component narration,
++          Optional<TooltipComponent> component,
++          @Nullable Identifier style,
++          boolean extraSpaceAfterTitle,
++          boolean besideCursor,
++          boolean splitLines,
++          ItemStack item
++    ) {
++        this.item = item;
+         this.title = title;
+         this.messages = messages;
+         this.narration = narration;
+@@ -77,11 +_,27 @@
+     }
+ 
+     public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item) {
++        return createForItem(lines, narration, item, item.getTooltipImage());
++    }
++
++    /// Neo: overload of [#createForItem(List, ItemStack)] allowing the tooltip image to be overriden
++    public static Tooltip createForItem(List<Component> lines, ItemStack item, Optional<TooltipComponent> tooltipImage) {
++        Component narration = lines.size() > 1 ? CommonComponents.joinLines(lines.subList(1, lines.size())) : null;
++        return createForItem(lines, narration, item, tooltipImage);
++    }
++
++    /// Neo: overload of [#createForItem(List, Component, ItemStack)] allowing the tooltip image to be overriden
++    public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item, Optional<TooltipComponent> tooltipImage) {
+         Component title = lines.isEmpty() ? null : lines.getFirst();
+         List<Component> messages = lines.isEmpty() ? List.of() : lines.subList(1, lines.size());
+         Identifier tooltipStyle = item.get(DataComponents.TOOLTIP_STYLE);
+         TooltipDisplay tooltipDisplay = item.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+-        return new Tooltip(title, messages, narration, item.getTooltipImage(), tooltipStyle, true, true, tooltipDisplay.splitLines());
++        return new Tooltip(title, messages, narration, tooltipImage, tooltipStyle, true, true, tooltipDisplay.splitLines(), item);
++    }
++
++    /// Neo: {@return the item the tooltip was created for if one exists}
++    public ItemStack getTooltipItem() {
++        return this.item;
+     }
+ 
+     public Optional<TooltipComponent> component() {

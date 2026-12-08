@@ -38,13 +38,14 @@
          if (this.getItem().isEmpty()) {
              this.discard();
          } else {
-@@ -120,6 +_,10 @@
+@@ -120,6 +_,11 @@
              this.yo = this.getY();
              this.zo = this.getZ();
              Vec3 oldMovement = this.getDeltaMovement();
-+            net.neoforged.neoforge.fluids.FluidType fluidType = this.getMaxHeightFluidType();
-+            if (!fluidType.isAir() && !fluidType.isVanilla() && this.getFluidTypeHeight(fluidType) > FLOAT_HEIGHT) {
-+                fluidType.setItemMovement(this);
++            // Neo: let the fluid control item movement
++            var fluid = this.getMaxHeightFluid();
++            if (!fluid.defaultFluidState().isEmpty() && this.getFluidHeight(fluid) > FLOAT_HEIGHT) {
++                fluid.setItemMovement(this);
 +            } else
              if (this.isInWater() && this.getFluidHeight(FluidTags.WATER) > 0.1F) {
                  this.setUnderwaterMovement();
@@ -69,7 +70,7 @@
 +            // Neo: use item-controlled lifespan
 +            if (!this.level().isClientSide() && this.age >= this.lifespan) {
 +                // Neo: clamping to MAX_VALUE -1 as age is a Short and going above that would produce an infinite lifespan implicitly (accidentally)
-+                this.lifespan = Mth.clamp(this.lifespan + net.neoforged.neoforge.event.EventHooks.onItemExpire(this), 0, Short.MAX_VALUE - 1);
++                this.lifespan = Math.clamp(this.lifespan + net.neoforged.neoforge.event.EventHooks.onItemExpire(this), 0, Short.MAX_VALUE - 1);
 +                if (this.age >= this.lifespan) {
 +                    this.discard();
 +                }

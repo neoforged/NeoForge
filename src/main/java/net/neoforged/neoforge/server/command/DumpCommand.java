@@ -6,7 +6,6 @@
 package net.neoforged.neoforge.server.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -18,9 +17,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -37,7 +39,6 @@ import org.slf4j.Logger;
 class DumpCommand {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private static final ResourceKey<Registry<Registry<?>>> ROOT_REGISTRY_KEY = ResourceKey.createRegistryKey(Identifier.withDefaultNamespace("root"));
     private static final String ALPHABETICAL_SORT_PARAM = "alphabetical_sort";
     private static final String PRINT_NUMERIC_ID_PARAM = "print_numeric_ids";
 
@@ -48,31 +49,30 @@ class DumpCommand {
          * /neoforge dump registry <registry> <alphabetical_sort> <print_numeric_ids>
          */
         return Commands.literal("dump")
-                .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
                 .then(Commands.literal("registry")
-                        .then(Commands.argument("registry", ResourceKeyArgument.key(ROOT_REGISTRY_KEY))
-                                .suggests(CommandUtils::suggestRegistries)
+                        .then(Commands.argument("registry", IdentifierArgument.id())
+                                .suggests(SuggestionProviders.serverOnly(CommandUtils::suggestRegistries))
                                 .executes(context -> dumpRegistry(context, false, false))
-                                .then(Commands.argument(ALPHABETICAL_SORT_PARAM, BoolArgumentType.bool())
-                                        .executes(context -> dumpRegistry(context, BoolArgumentType.getBool(context, ALPHABETICAL_SORT_PARAM), false))
-                                        .then(Commands.argument(PRINT_NUMERIC_ID_PARAM, BoolArgumentType.bool())
-                                                .executes(context -> dumpRegistry(context, BoolArgumentType.getBool(context, ALPHABETICAL_SORT_PARAM), BoolArgumentType.getBool(context, PRINT_NUMERIC_ID_PARAM)))))));
+                                .then(Commands.argument(ALPHABETICAL_SORT_PARAM, BooleanArgument.bool())
+                                        .executes(context -> dumpRegistry(context, BooleanArgument.getBool(context, ALPHABETICAL_SORT_PARAM), false))
+                                        .then(Commands.argument(PRINT_NUMERIC_ID_PARAM, BooleanArgument.bool())
+                                                .executes(context -> dumpRegistry(context, BooleanArgument.getBool(context, ALPHABETICAL_SORT_PARAM), BooleanArgument.getBool(context, PRINT_NUMERIC_ID_PARAM)))))));
     }
 
     private static int dumpRegistry(final CommandContext<CommandSourceStack> ctx, boolean alphabeticalSort, boolean printNumericIds) throws CommandSyntaxException {
-        final ResourceKey<? extends Registry<?>> registryKey = CommandUtils.getResourceKey(ctx, "registry", ROOT_REGISTRY_KEY)
-                .orElseThrow(); // Expect to always retrieve a resource key for the root registry (registry key)
+        final Identifier registryId = IdentifierArgument.getId(ctx, "registry");
 
-        final Registry<?> registry = ctx.getSource().getServer().registryAccess().lookup(registryKey)
-                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryKey.identifier()));
+        final Registry<?> registry = ctx.getSource().getServer().registryAccess().lookup(ResourceKey.createRegistryKey(registryId))
+                .orElseThrow(() -> UNKNOWN_REGISTRY.create(registryId));
 
         String fileLocationForErrorReporting = "";
         try {
             Path registryDumpDirectory = FMLLoader.getCurrent().getGameDir().resolve("dumps").resolve("registry");
-            Path registryNamespaceDirectory = registryDumpDirectory.resolve(registryKey.identifier().getNamespace().replaceAll("[/:.]", "_"));
+            Path registryNamespaceDirectory = registryDumpDirectory.resolve(registryId.getNamespace().replaceAll("[/:.]", "_"));
             Files.createDirectories(registryNamespaceDirectory);
 
-            String fileName = registryKey.identifier().getPath().replaceAll("[/:.]", "_") + ".txt";
+            String fileName = registryId.getPath().replaceAll("[/:.]", "_") + ".txt";
             Path registryDumpFile = registryNamespaceDirectory.resolve(fileName);
             fileLocationForErrorReporting = registryDumpFile.toString();
 
@@ -99,7 +99,7 @@ class DumpCommand {
 
             ctx.getSource().sendSuccess(() -> CommandUtils.makeTranslatableWithFallback(
                     "commands.neoforge.dump.success",
-                    Component.literal(registryKey.identifier().toString()).withStyle(ChatFormatting.YELLOW),
+                    Component.literal(registryId.toString()).withStyle(ChatFormatting.YELLOW),
                     filePathComponent),
                     false);
 
@@ -109,10 +109,10 @@ class DumpCommand {
             ctx.getSource().sendFailure(
                     CommandUtils.makeTranslatableWithFallback(
                             "commands.neoforge.dump.failure",
-                            Component.literal(registryKey.identifier().toString()).withStyle(ChatFormatting.YELLOW),
+                            Component.literal(registryId.toString()).withStyle(ChatFormatting.YELLOW),
                             Component.literal(fileLocationForErrorReporting).withStyle(ChatFormatting.GOLD)));
 
-            LOGGER.error("Failed to create new file with " + registryKey + " registry's contents at " + fileLocationForErrorReporting, e);
+            LOGGER.error("Failed to create new file with {} registry's contents at {}", registryId, fileLocationForErrorReporting, e);
 
             return 0;
         }

@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/item/crafting/Ingredient.java
 +++ b/net/minecraft/world/item/crafting/Ingredient.java
-@@ -23,18 +_,22 @@
- import net.minecraft.world.level.ItemLike;
+@@ -24,18 +_,22 @@
+ import org.jspecify.annotations.Nullable;
  
  public final class Ingredient implements Predicate<ItemStack>, StackedContents.IngredientInfo<Holder<Item>> {
 -    public static final StreamCodec<RegistryFriendlyByteBuf, Ingredient> CONTENTS_STREAM_CODEC = ByteBufCodecs.holderSet(Registries.ITEM)
@@ -29,7 +29,7 @@
          values.unwrap().ifRight(directValues -> {
              if (directValues.isEmpty()) {
                  throw new UnsupportedOperationException("Ingredients can't be empty");
-@@ -47,35 +_,101 @@
+@@ -48,35 +_,101 @@
          this.values = values;
      }
  
@@ -76,7 +76,7 @@
      }
  
      @Override
-     public boolean equals(Object o) {
+     public boolean equals(@Nullable Object o) {
 -        return o instanceof Ingredient other ? Objects.equals(this.values, other.values) : false;
 +        // Neo: check custom ingredient
 +        return o instanceof Ingredient other ? Objects.equals(this.customIngredient, other.customIngredient) && Objects.equals(this.values, other.values) : false;
@@ -133,7 +133,7 @@
      }
  
      public static Ingredient of(ItemLike itemLike) {
-@@ -95,6 +_,10 @@
+@@ -105,6 +_,10 @@
      }
  
      public SlotDisplay display() {

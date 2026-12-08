@@ -23,13 +23,14 @@ import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.SoundActions;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
@@ -172,8 +173,7 @@ public final class FluidUtil {
      * @param pickup   True if the fluid was extracted from the handler, false if it was inserted.
      */
     public static void triggerSoundAndGameEvent(FluidResource resource, Level level, Vec3 position, @Nullable Player player, boolean pickup) {
-        var stack = resource.toStack(FluidType.BUCKET_VOLUME);
-        var soundEvent = resource.getFluidType().getSound(stack, pickup ? SoundActions.BUCKET_FILL : SoundActions.BUCKET_EMPTY);
+        var soundEvent = pickup ? resource.getFluid().getPickupSound().orElse(null) : resource.getFluid().getSound(SoundActions.BUCKET_EMPTY);
         if (soundEvent != null) {
             level.playSound(null, position.x, position.y, position.z, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
@@ -241,8 +241,8 @@ public final class FluidUtil {
         // Try to insert it into the destination
         try (var tx = Transaction.open(transaction)) {
             var resource = FluidResource.of(fluid);
-            int inserted = destination.insert(resource, FluidType.BUCKET_VOLUME, tx);
-            if (inserted != FluidType.BUCKET_VOLUME) {
+            int inserted = destination.insert(resource, FluidInstance.BUCKET_VOLUME, tx);
+            if (inserted != FluidInstance.BUCKET_VOLUME) {
                 return FluidStack.EMPTY;
             }
             // Fluid could fit, so pickup from the level
@@ -260,7 +260,7 @@ public final class FluidUtil {
                 }
                 return FluidStack.EMPTY;
             }
-            FluidStack extracted = new FluidStack(bucket.content, FluidType.BUCKET_VOLUME);
+            FluidStack extracted = new FluidStack(bucket.content, FluidInstance.BUCKET_VOLUME);
             if (!resource.matches(extracted)) {
                 // Be loud if something went wrong
                 LOGGER.warn("Fluid removed without successfully being picked up. Fluid {} at {} in {} matched requested type, but after performing pickup was {}.",
@@ -273,7 +273,7 @@ public final class FluidUtil {
         }
     }
 
-    /// Tries to extract [one bucket][FluidType#BUCKET_VOLUME] of a fluid resource from a resource handler
+    /// Tries to extract [one bucket][FluidInstance#BUCKET_VOLUME] of a fluid resource from a resource handler
     /// and place it into the level as a block.
     /// Unlike [#tryPlaceFluid(FluidResource, Player, Level, BlockPos, boolean)],
     /// this function will modify the source handler directly and return what was placed.
@@ -300,21 +300,21 @@ public final class FluidUtil {
                 continue;
             }
             try (var tx = Transaction.open(transaction)) {
-                int amount = source.extract(index, resource, FluidType.BUCKET_VOLUME, tx);
-                if (amount != FluidType.BUCKET_VOLUME) {
+                int amount = source.extract(index, resource, FluidInstance.BUCKET_VOLUME, tx);
+                if (amount != FluidInstance.BUCKET_VOLUME) {
                     continue;
                 }
                 // Managed to extract 1 bucket, try to place it!
                 if (tryPlaceFluid(resource, player, level, pos, validatePlaced, tx)) {
                     tx.commit();
-                    return resource.toStack(FluidType.BUCKET_VOLUME);
+                    return resource.toStack(FluidInstance.BUCKET_VOLUME);
                 }
             }
         }
         return FluidStack.EMPTY;
     }
 
-    /// Tries to place [one bucket][FluidType#BUCKET_VOLUME] of a fluid resource into the level as a block.
+    /// Tries to place [one bucket][FluidInstance#BUCKET_VOLUME] of a fluid resource into the level as a block.
     /// Note that e.g. extracting it from a handler on successful placement is the responsibility of the caller.
     /// See also [#tryPlaceFluid(ResourceHandler, Player, Level, BlockPos, boolean, TransactionContext)] to modify a source handler directly.
     ///
@@ -335,9 +335,13 @@ public final class FluidUtil {
     }
 
     private static boolean tryPlaceFluid(FluidResource resource, @Nullable Player player, Level level, BlockPos pos, boolean validatePlaced, @Nullable TransactionContext transaction) {
-        var stack = resource.toStack(FluidType.BUCKET_VOLUME);
-        var fluidType = resource.getFluidType();
-        if (stack.isEmpty() || !fluidType.canBePlacedInLevel(level, pos, stack)) {
+        FluidStack stack = resource.toStack(FluidInstance.BUCKET_VOLUME);
+        Fluid fluid = resource.getFluid();
+        if (stack.isEmpty()) {
+            return false;
+        }
+        FluidState fluidState = fluid.getStateForPlacement(level, pos, stack);
+        if (fluidState.isEmpty()) {
             return false;
         }
 
@@ -345,18 +349,18 @@ public final class FluidUtil {
         BlockState destBlockState = level.getBlockState(pos);
         boolean isDestReplaceable = destBlockState.canBeReplaced(resource.getFluid());
         boolean canDestContainFluid = destBlockState.getBlock() instanceof LiquidBlockContainer lbc
-                && lbc.canPlaceLiquid(player, level, pos, destBlockState, resource.getFluid());
+                && lbc.canPlaceLiquid(player, level, pos, destBlockState, fluidState);
         if (!destBlockState.isAir() && !isDestReplaceable && !canDestContainFluid) {
             return false; // Non-air unreplaceable block. We can't put fluid here.
         }
 
-        if (fluidType.isVaporizedOnPlacement(level, pos, stack)) {
-            fluidType.onVaporize(player, level, pos, stack);
+        if (fluid.isVaporizedOnPlacement(level, pos, stack)) {
+            fluid.onVaporize(player, level, pos, stack);
             return true;
         } else {
             if (canDestContainFluid) {
                 LiquidBlockContainer lbc = (LiquidBlockContainer) destBlockState.getBlock();
-                if (!lbc.placeLiquid(level, pos, destBlockState, fluidType.getStateForPlacement(level, pos, stack)) && validatePlaced) {
+                if (!lbc.placeLiquid(level, pos, destBlockState, fluidState) && validatePlaced) {
                     return false;
                 }
             } else {
@@ -364,8 +368,7 @@ public final class FluidUtil {
                 if (!level.isClientSide() && isDestReplaceable && !destBlockState.liquid()) {
                     level.destroyBlock(pos, true);
                 }
-                var state = fluidType.getBlockForFluidState(level, pos, resource.getFluid().defaultFluidState());
-                level.setBlock(pos, state, Block.UPDATE_ALL_IMMEDIATE);
+                level.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
             }
             playSoundAndGameEvent(resource, level, pos, player, transaction, false);
             return true;

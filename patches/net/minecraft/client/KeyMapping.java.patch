@@ -4,16 +4,16 @@
  
  @OnlyIn(Dist.CLIENT)
  public class KeyMapping implements Comparable<KeyMapping>, IKeyMappingExtension {
--    private static final Map<String, KeyMapping> ALL = Maps.newHashMap();
--    private static final Map<InputConstants.Key, List<KeyMapping>> MAP = Maps.newHashMap();
+-    private static final Map<String, KeyMapping> ALL = new HashMap<>();
+-    private static final Map<InputConstants.Key, List<KeyMapping>> MAP = new HashMap<>();
 +    // Neo: make key mapping instantiation thread-safe
-+    private static final Map<String, KeyMapping> ALL = Maps.newConcurrentMap();
++    private static final Map<String, KeyMapping> ALL = new java.util.concurrent.ConcurrentHashMap<>();
 +    // Neo: replace key mapping storage for key modifier support
 +    private static final net.neoforged.neoforge.client.settings.KeyMappingLookup MAP = new net.neoforged.neoforge.client.settings.KeyMappingLookup();
      private final String name;
      private final InputConstants.Key defaultKey;
      private final KeyMapping.Category category;
-@@ -31,17 +_,30 @@
+@@ -31,18 +_,31 @@
      boolean isDown;
      private int clickCount;
      private final int order;
@@ -35,18 +35,19 @@
      }
  
      private static void forAllKeyMappings(InputConstants.Key key, Consumer<KeyMapping> operation) {
--        List<KeyMapping> keyMappings = MAP.get(key);
 +        forAllKeyMappings(key, operation, false);
 +    }
 +
 +    /// Neo: extracted from [#forAllKeyMappings(InputConstants.Key, Consumer)] to allow indicating whether the key is being released
 +    private static void forAllKeyMappings(InputConstants.Key key, Consumer<KeyMapping> operation, boolean releasing) {
-+        // Neo: use custom key mapping storage
-+        List<KeyMapping> keyMappings = MAP.getAll(key, releasing);
-         if (keyMappings != null && !keyMappings.isEmpty()) {
-             for (KeyMapping keyMapping : keyMappings) {
-                 operation.accept(keyMapping);
-@@ -107,8 +_,83 @@
+         if (!key.equals(InputConstants.UNKNOWN)) {
+-            List<KeyMapping> keyMappings = MAP.get(key);
++            // Neo: use custom key mapping storage
++            List<KeyMapping> keyMappings = MAP.getAll(key, releasing);
+             if (keyMappings != null && !keyMappings.isEmpty()) {
+                 for (KeyMapping keyMapping : keyMappings) {
+                     operation.accept(keyMapping);
+@@ -109,8 +_,83 @@
          this.registerMapping(this.key);
      }
  
@@ -131,7 +132,7 @@
      }
  
      public KeyMapping.Category getCategory() {
-@@ -159,6 +_,21 @@
+@@ -161,6 +_,21 @@
      }
  
      public boolean same(KeyMapping that) {
@@ -153,7 +154,7 @@
          return this.key.equals(that.key);
      }
  
-@@ -179,11 +_,15 @@
+@@ -181,15 +_,25 @@
      }
  
      public Component getTranslatedKeyMessage() {
@@ -164,13 +165,22 @@
      }
  
      public boolean isDefault() {
--        return this.key.equals(this.defaultKey);
 +        // Neo: check key modifier
-+        return this.key.equals(this.defaultKey) && this.getKeyModifier() == this.getDefaultKeyModifier();
++        if (this.getKeyModifier() != this.getDefaultKeyModifier()) {
++            return false;
++        }
+         return this.key.equals(this.defaultKey);
      }
  
      public String saveString() {
-@@ -195,7 +_,8 @@
++        // Neo: include modifier in save string
++        return this.getKeyModifier().getCombinedSaveString(() -> {
+         return this.key.getName();
++        });
+     }
+ 
+     public void setDown(boolean down) {
+@@ -197,7 +_,8 @@
      }
  
      private void registerMapping(InputConstants.Key key) {
@@ -180,7 +190,7 @@
      }
  
      public static @Nullable KeyMapping get(String name) {
-@@ -217,6 +_,8 @@
+@@ -219,6 +_,8 @@
              return register(Identifier.withDefaultNamespace(name));
          }
  

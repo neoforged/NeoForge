@@ -6,14 +6,14 @@
 package net.neoforged.neoforge.server.console;
 
 import com.google.common.base.Preconditions;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.server.dedicated.DedicatedServer;
+import net.neoforged.neoforge.common.command.CommandSourceSuggestionContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jline.reader.Candidate;
@@ -41,14 +41,14 @@ final class ConsoleCommandCompleter implements Completer {
         }
 
         final String input = buffer;
-        //See NetHandlerPlayServer#processTabComplete
+        //See ServerCommandSuggestionsProvider#tryProcessRequest
         StringReader stringReader = new StringReader(input);
         if (stringReader.canRead() && stringReader.peek() == '/')
             stringReader.skip();
 
         try {
-            ParseResults<CommandSourceStack> results = this.server.getCommands().getDispatcher().parse(stringReader, this.server.createCommandSourceStack());
-            Suggestions tabComplete = this.server.getCommands().getDispatcher().getCompletionSuggestions(results).get();
+            SuggestionBox.Result results = this.server.getCommands().suggestionBox().parse(stringReader, new CommandSourceSuggestionContext(this.server.createCommandSourceStack()));
+            Suggestions tabComplete = results.computeSuggestions().get();
             for (Suggestion suggestion : tabComplete.getList()) {
                 String completion = suggestion.getText();
                 if (!completion.isEmpty()) {

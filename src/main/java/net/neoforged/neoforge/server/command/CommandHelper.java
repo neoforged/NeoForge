@@ -16,6 +16,8 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.commands.CommandBox;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 
 /**
  * Internal utility class for various command-related operations.
@@ -37,8 +39,13 @@ public final class CommandHelper {
      * @param execute                  the command to execute in place of the old command
      * @param sourceToResultSuggestion a function to convert from the {@link SuggestionProvider} with the original source stack to the {@link SuggestionProvider} with the result source stack
      */
-    public static <S, T> void mergeCommandNode(CommandNode<S> sourceNode, CommandNode<T> resultNode, Map<CommandNode<S>, CommandNode<T>> sourceToResult,
-            S canUse, Command<T> execute, Function<SuggestionProvider<S>, SuggestionProvider<T>> sourceToResultSuggestion) {
+    public static <S extends PermissionSetSupplier, T extends PermissionSetSupplier> void mergeCommandNode(
+            CommandNode<S> sourceNode,
+            CommandNode<T> resultNode,
+            Map<CommandNode<S>, CommandNode<T>> sourceToResult,
+            S canUse,
+            Command<T> execute,
+            Function<SuggestionProvider<S>, SuggestionProvider<T>> sourceToResultSuggestion) {
         sourceToResult.put(sourceNode, resultNode);
         for (CommandNode<S> sourceChild : sourceNode.getChildren()) {
             if (sourceChild.canUse(canUse)) {
@@ -57,29 +64,37 @@ public final class CommandHelper {
      * @param sourceToResultSuggestion a function to convert from the {@link SuggestionProvider} with the original source stack to the {@link SuggestionProvider} with the result source stack
      * @return the deep copied command node with the new source stack
      */
-    private static <S, T> CommandNode<T> toResult(CommandNode<S> sourceNode, Map<CommandNode<S>, CommandNode<T>> sourceToResult, S canUse, Command<T> execute,
+    private static <S extends PermissionSetSupplier, T extends PermissionSetSupplier> CommandNode<T> toResult(
+            CommandNode<S> sourceNode,
+            Map<CommandNode<S>, CommandNode<T>> sourceToResult,
+            S canUse,
+            Command<T> execute,
             Function<SuggestionProvider<S>, SuggestionProvider<T>> sourceToResultSuggestion) {
-        if (sourceToResult.containsKey(sourceNode))
+        if (sourceToResult.containsKey(sourceNode)) {
             return sourceToResult.get(sourceNode);
+        }
 
         ArgumentBuilder<T, ?> resultBuilder;
-        if (sourceNode instanceof ArgumentCommandNode<?, ?>) {
-            ArgumentCommandNode<S, ?> sourceArgument = (ArgumentCommandNode<S, ?>) sourceNode;
-            RequiredArgumentBuilder<T, ?> resultArgumentBuilder = RequiredArgumentBuilder.argument(sourceArgument.getName(), sourceArgument.getType());
-            if (sourceArgument.getCustomSuggestions() != null) {
-                resultArgumentBuilder.suggests(sourceToResultSuggestion.apply(sourceArgument.getCustomSuggestions()));
+        switch (sourceNode) {
+            case ArgumentCommandNode<S, ?> sourceArgument -> {
+                RequiredArgumentBuilder<T, ?> resultArgumentBuilder = RequiredArgumentBuilder.argument(sourceArgument.getName(), sourceArgument.getType());
+                if (sourceArgument.getCustomSuggestions() != null) {
+                    resultArgumentBuilder.suggests(sourceToResultSuggestion.apply(sourceArgument.getCustomSuggestions()));
+                }
+                resultBuilder = resultArgumentBuilder;
             }
-            resultBuilder = resultArgumentBuilder;
-        } else if (sourceNode instanceof LiteralCommandNode<?>) {
-            LiteralCommandNode<S> sourceLiteral = (LiteralCommandNode<S>) sourceNode;
-            resultBuilder = LiteralArgumentBuilder.literal(sourceLiteral.getLiteral());
-        } else if (sourceNode instanceof RootCommandNode<?>) {
-            CommandNode<T> resultNode = new RootCommandNode<>();
-            mergeCommandNode(sourceNode, resultNode, sourceToResult, canUse, execute, sourceToResultSuggestion);
-            return resultNode;
-        } else {
-            throw new IllegalStateException("Node type " + sourceNode + " is not a standard node type");
+            case LiteralCommandNode<S> sourceLiteral -> {
+                resultBuilder = LiteralArgumentBuilder.literal(sourceLiteral.getLiteral());
+            }
+            case RootCommandNode<S> _ -> {
+                CommandNode<T> resultNode = new RootCommandNode<>();
+                mergeCommandNode(sourceNode, resultNode, sourceToResult, canUse, execute, sourceToResultSuggestion);
+                return resultNode;
+            }
+            default -> throw new IllegalStateException("Node type " + sourceNode + " is not a standard node type");
         }
+
+        resultBuilder.requires(CommandBox.convertNodePermissionCheck(sourceNode.getRequirement()));
 
         if (sourceNode.getCommand() != null) {
             resultBuilder.executes(execute);

@@ -196,7 +196,7 @@ public final class FluidStack implements MutableDataComponentHolder, FluidInstan
      * Checks if this fluid stack is empty.
      */
     public boolean isEmpty() {
-        return this == EMPTY || fluid.value().isSame(Fluids.EMPTY) || this.amount <= 0;
+        return this == EMPTY || fluid.value() == Fluids.EMPTY || this.amount <= 0;
     }
 
     /**
@@ -352,10 +352,10 @@ public final class FluidStack implements MutableDataComponentHolder, FluidInstan
     }
 
     /**
-     * Returns the {@link FluidType#getDescriptionId(FluidStack) description id} of this stack.
+     * Returns the {@link Fluid#getDescriptionId(FluidStack) description id} of this stack.
      */
     public String getDescriptionId() {
-        return this.getFluidType().getDescriptionId(this);
+        return this.getFluid().getDescriptionId(this);
     }
 
     @Override
@@ -451,7 +451,7 @@ public final class FluidStack implements MutableDataComponentHolder, FluidInstan
      * Returns the hover name of this stack.
      */
     public Component getHoverName() {
-        return getFluidType().getDescription(this);
+        return getFluid().getDescription(this);
     }
 
     @Override

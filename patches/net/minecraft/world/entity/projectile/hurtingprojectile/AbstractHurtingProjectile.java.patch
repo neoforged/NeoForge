@@ -1,21 +1,21 @@
 --- a/net/minecraft/world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java
 +++ b/net/minecraft/world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java
-@@ -71,7 +_,8 @@
-         if (this.level().isClientSide() || (owner == null || !owner.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
-             HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity, this.getClipType());
-             Vec3 newPosition;
--            if (hitResult.getType() != HitResult.Type.MISS) {
-+            boolean impacted = hitResult.getType() != HitResult.Type.MISS && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, hitResult);
-+            if (impacted) {
-                 newPosition = hitResult.getLocation();
-             } else {
-                 newPosition = this.position().add(this.getDeltaMovement());
-@@ -85,7 +_,7 @@
-                 this.igniteForSeconds(1.0F);
-             }
+@@ -81,7 +_,8 @@
  
--            if (hitResult.getType() != HitResult.Type.MISS && this.isAlive()) {
-+            if (hitResult.getType() != HitResult.Type.MISS && this.isAlive() && impacted) {
-                 this.hitTargetOrDeflectSelf(hitResult);
-             }
+         HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity, this.getClipType());
+         Vec3 newPosition;
+-        if (hitResult.getType() != HitResult.Type.MISS) {
++        boolean impacted = hitResult.getType() != HitResult.Type.MISS && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, hitResult);
++        if (impacted) {
+             newPosition = hitResult.getLocation();
+         } else {
+             newPosition = this.position().add(this.getDeltaMovement());
+@@ -95,7 +_,7 @@
+             this.igniteForSeconds(1.0F);
+         }
+ 
+-        if (hitResult.getType() != HitResult.Type.MISS && this.isAlive()) {
++        if (hitResult.getType() != HitResult.Type.MISS && this.isAlive() && impacted) {
+             this.hitTargetOrDeflectSelf(hitResult);
+         }
  

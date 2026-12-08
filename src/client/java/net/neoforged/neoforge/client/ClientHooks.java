@@ -6,7 +6,7 @@
 package net.neoforged.neoforge.client;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Lists;
+import com.google.common.collect.ListMultimap;
 import com.google.common.collect.MultimapBuilder;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.pipeline.MainTarget;
@@ -14,7 +14,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.datafixers.util.Either;
 import com.mojang.renderpearl.api.GpuFormat;
 import it.unimi.dsi.fastutil.floats.FloatComparators;
@@ -25,6 +25,7 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -51,20 +52,21 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Options;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.gui.components.debug.DebugEntryCategory;
-import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EffectsInInventory;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.gui.screens.worldselection.PresetEditor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -81,12 +83,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
@@ -107,8 +107,9 @@ import net.minecraft.client.resources.model.sprite.AtlasManager;
 import net.minecraft.client.resources.model.sprite.MaterialBaker;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.Connection;
@@ -117,6 +118,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.sounds.Music;
@@ -135,6 +137,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -143,7 +146,6 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.config.NeoForgeClientConfig;
-import net.neoforged.neoforge.client.entity.animation.json.AnimationTypeManager;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
@@ -170,7 +172,6 @@ import net.neoforged.neoforge.client.event.PlayerHeartTypeEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterTextureAtlasesEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
@@ -186,16 +187,15 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.WindowResizeEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.client.extensions.common.ClientExtensionsManager;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.neoforged.neoforge.client.gamerules.GameRuleEntryFactoryManager;
 import net.neoforged.neoforge.client.gui.ClientTooltipComponentManager;
 import net.neoforged.neoforge.client.gui.PictureInPictureRendererRegistration;
-import net.neoforged.neoforge.client.gui.map.MapDecorationRendererManager;
-import net.neoforged.neoforge.client.model.block.BlockStateModelHooks;
-import net.neoforged.neoforge.client.pipeline.PipelineModifiers;
+import net.neoforged.neoforge.client.pipeline.RenderPipelineManager;
 import net.neoforged.neoforge.client.registries.ClientRegistryManager;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
 import net.neoforged.neoforge.client.renderstate.BaseRenderState;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -380,20 +380,20 @@ public class ClientHooks {
         return Component.literal(left != Language.getInstance().isDefaultRightToLeft() ? "<" : ">");
     }
 
-    public static void extractScreen(Screen screen, Stack<Screen> backgroundLayers, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public static void extractScreen(Screen screen, Stack<Screen> backgroundLayers, GuiGraphicsExtractor graphics) {
         for (Screen layer : backgroundLayers) {
             // Prevent the background layers from thinking the mouse is over their controls and showing them as highlighted.
-            extractScreenInternal(layer, guiGraphics, Integer.MAX_VALUE, Integer.MAX_VALUE, partialTick);
-            guiGraphics.nextStratum();
+            graphics.extractWithoutMouse(() -> extractScreenInternal(layer, graphics));
+            graphics.nextStratum();
         }
-        extractScreenInternal(screen, guiGraphics, mouseX, mouseY, partialTick);
+        extractScreenInternal(screen, graphics);
     }
 
-    private static void extractScreenInternal(Screen screen, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        if (!NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Pre(screen, guiGraphics, mouseX, mouseY, partialTick)).isCanceled()) {
-            screen.extractRenderStateWithTooltipAndSubtitles(guiGraphics, mouseX, mouseY, partialTick);
+    private static void extractScreenInternal(Screen screen, GuiGraphicsExtractor guiGraphics) {
+        if (!NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Pre(screen, guiGraphics)).isCanceled()) {
+            screen.extractRenderStateWithTooltipAndSubtitles(guiGraphics);
         }
-        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Post(screen, guiGraphics, mouseX, mouseY, partialTick));
+        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Post(screen, guiGraphics));
     }
 
     public static void getFogColor(Camera camera, float partialTick, ClientLevel level, int renderDistance, float darkenWorldAmount, float fogRed, float fogGreen, float fogBlue, Vector4f dest) {
@@ -401,7 +401,7 @@ public class ClientHooks {
         FluidState state = level.getFluidState(camera.blockPosition());
         dest.set(fogRed, fogGreen, fogBlue, 1F);
         if (camera.position().y < (double) ((float) camera.blockPosition().getY() + state.getHeight(level, camera.blockPosition())))
-            IClientFluidTypeExtensions.of(state).modifyFogColor(camera, partialTick, level, renderDistance, darkenWorldAmount, dest);
+            IClientFluidExtensions.of(state).modifyFogColor(camera, partialTick, level, renderDistance, darkenWorldAmount, dest);
 
         ViewportEvent.ComputeFogColor event = new ViewportEvent.ComputeFogColor(camera, partialTick, dest);
         NeoForge.EVENT_BUS.post(event);
@@ -411,7 +411,7 @@ public class ClientHooks {
         // Modify fog rendering depending on the fluid
         FluidState state = camera.entity().level().getFluidState(camera.blockPosition());
         if (camera.position().y < (double) ((float) camera.blockPosition().getY() + state.getHeight(camera.entity().level(), camera.blockPosition())))
-            IClientFluidTypeExtensions.of(state).modifyFogRender(camera, environment, renderDistance, partialTick, fogData);
+            IClientFluidExtensions.of(state).modifyFogRender(camera, environment, renderDistance, partialTick, fogData);
 
         NeoForge.EVENT_BUS.post(new ViewportEvent.RenderFog(environment, type, camera, partialTick, fogData));
     }
@@ -458,8 +458,7 @@ public class ClientHooks {
     }
 
     public static CustomizeGuiOverlayEvent.BossEventProgress onCustomizeBossEventProgress(GuiGraphicsExtractor guiGraphics, Window window, LerpingBossEvent bossInfo, int x, int y, int increment) {
-        CustomizeGuiOverlayEvent.BossEventProgress evt = new CustomizeGuiOverlayEvent.BossEventProgress(window, guiGraphics,
-                Minecraft.getInstance().getDeltaTracker(), bossInfo, x, y, increment);
+        CustomizeGuiOverlayEvent.BossEventProgress evt = new CustomizeGuiOverlayEvent.BossEventProgress(window, guiGraphics, bossInfo, x, y, increment);
         NeoForge.EVENT_BUS.post(evt);
         return evt;
     }
@@ -513,19 +512,19 @@ public class ClientHooks {
         NeoForge.EVENT_BUS.post(event);
     }
 
-    public static boolean onScreenMouseScrollPre(MouseHandler mouseHelper, Screen guiScreen, double scrollDeltaX, double scrollDeltaY) {
-        Window mainWindow = guiScreen.getMinecraft().getWindow();
-        double mouseX = mouseHelper.xpos() * (double) mainWindow.getGuiScaledWidth() / (double) mainWindow.getScreenWidth();
-        double mouseY = mouseHelper.ypos() * (double) mainWindow.getGuiScaledHeight() / (double) mainWindow.getScreenHeight();
-        var event = new ScreenEvent.MouseScrolled.Pre(guiScreen, mouseX, mouseY, scrollDeltaX, scrollDeltaY);
+    public static boolean onScreenMouseScrollPre(MouseHandler mouseHelper, Screen screen, double scrollDeltaX, double scrollDeltaY) {
+        Window window = screen.getMinecraft().getWindow();
+        double mouseX = mouseHelper.getScaledXPos(window);
+        double mouseY = mouseHelper.getScaledYPos(window);
+        var event = new ScreenEvent.MouseScrolled.Pre(screen, mouseX, mouseY, scrollDeltaX, scrollDeltaY);
         return NeoForge.EVENT_BUS.post(event).isCanceled();
     }
 
-    public static void onScreenMouseScrollPost(MouseHandler mouseHelper, Screen guiScreen, double scrollDeltaX, double scrollDeltaY) {
-        Window mainWindow = guiScreen.getMinecraft().getWindow();
-        double mouseX = mouseHelper.xpos() * (double) mainWindow.getGuiScaledWidth() / (double) mainWindow.getScreenWidth();
-        double mouseY = mouseHelper.ypos() * (double) mainWindow.getGuiScaledHeight() / (double) mainWindow.getScreenHeight();
-        Event event = new ScreenEvent.MouseScrolled.Post(guiScreen, mouseX, mouseY, scrollDeltaX, scrollDeltaY);
+    public static void onScreenMouseScrollPost(MouseHandler mouseHelper, Screen screen, double scrollDeltaX, double scrollDeltaY) {
+        Window window = screen.getMinecraft().getWindow();
+        double mouseX = mouseHelper.getScaledXPos(window);
+        double mouseY = mouseHelper.getScaledYPos(window);
+        Event event = new ScreenEvent.MouseScrolled.Post(screen, mouseX, mouseY, scrollDeltaX, scrollDeltaY);
         NeoForge.EVENT_BUS.post(event);
     }
 
@@ -577,8 +576,11 @@ public class ClientHooks {
         NeoForge.EVENT_BUS.post(new InputEvent.MouseButton.Post(mouseButtonInfo, action));
     }
 
-    public static boolean onMouseScroll(MouseHandler mouseHelper, double scrollDeltaX, double scrollDeltaY, Vector2ic acummulatedScroll) {
-        var event = new InputEvent.MouseScrollingEvent(scrollDeltaX, scrollDeltaY, acummulatedScroll, mouseHelper.isLeftPressed(), mouseHelper.isMiddlePressed(), mouseHelper.isRightPressed(), mouseHelper.xpos(), mouseHelper.ypos());
+    public static boolean onMouseScroll(MouseHandler mouseHandler, double scrollDeltaX, double scrollDeltaY, Vector2ic acummulatedScroll) {
+        Window window = Minecraft.getInstance().getWindow();
+        double mouseX = mouseHandler.getScaledXPos(window);
+        double mouseY = mouseHandler.getScaledYPos(window);
+        var event = new InputEvent.MouseScrollingEvent(scrollDeltaX, scrollDeltaY, acummulatedScroll, mouseX, mouseY);
         return NeoForge.EVENT_BUS.post(event).isCanceled();
     }
 
@@ -627,10 +629,6 @@ public class ClientHooks {
         NeoForge.EVENT_BUS.post(new ClientPlayerNetworkEvent.Clone(pc, oldPlayer, newPlayer, networkManager));
     }
 
-    public static void onRegisterParticleProviders(ParticleResources particleResources) {
-        ModLoader.postEvent(new RegisterParticleProvidersEvent(particleResources));
-    }
-
     @ApiStatus.Internal
     public static void onRegisterKeyMappings(Options options, List<KeyMapping.Category> categories) {
         RegisterKeyMappingsEvent event = new RegisterKeyMappingsEvent(options);
@@ -671,7 +669,19 @@ public class ClientHooks {
     }
 
     public static Font getTooltipFont(ItemStack stack, Font fallbackFont) {
-        Font stackFont = IClientItemExtensions.of(stack).getFont(stack, IClientItemExtensions.FontContext.TOOLTIP);
+        return getStackFont(stack, IClientItemExtensions.FontContext.TOOLTIP, fallbackFont);
+    }
+
+    public static Font getItemCountFont(ItemStack stack, Font fallbackFont) {
+        return getStackFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT, fallbackFont);
+    }
+
+    public static Font getSelectedNameFont(ItemStack stack, Font fallbackFont) {
+        return getStackFont(stack, IClientItemExtensions.FontContext.SELECTED_ITEM_NAME, fallbackFont);
+    }
+
+    private static Font getStackFont(ItemStack stack, IClientItemExtensions.FontContext fontContext, Font fallbackFont) {
+        Font stackFont = IClientItemExtensions.of(stack).getFont(stack, fontContext);
         return stackFont == null ? fallbackFont : stackFont;
     }
 
@@ -787,7 +797,7 @@ public class ClientHooks {
 
     public static void addAdditionalGeometry(
             List<AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers,
-            Function<ChunkSectionLayer, VertexConsumer> getOrCreateBuilder,
+            Function<ChunkSectionLayer, SectionBufferBuilder> getOrCreateBuilder,
             RenderSectionRegion region,
             ModelBlockRenderer blockRenderer) {
         if (additionalRenderers.isEmpty()) {
@@ -812,7 +822,6 @@ public class ClientHooks {
         initializedClientHooks = true;
 
         ClientExtensionsManager.init();
-        MenuScreens.init();
         initClientRegistries();
 
         var rlEvent = new AddClientReloadListenersEvent(resourceManager);
@@ -821,20 +830,15 @@ public class ClientHooks {
 
         ModLoader.postEvent(new EntityRenderersEvent.RegisterLayerDefinitions());
         ModLoader.postEvent(new EntityRenderersEvent.CreateSkullModels(skullModelsByType, SkullBlockRenderer.SKIN_BY_TYPE));
-        ModLoader.postEvent(new EntityRenderersEvent.RegisterRenderers());
         ModLoader.postEvent(new RegisterRenderStateModifiersEvent());
         ClientTooltipComponentManager.init();
         EntitySpectatorShaderManager.init();
         RecipeBookManager.init();
         mc.gui.hud.initModdedOverlays();
-        CustomEnvironmentEffectsRendererManager.init();
         ColorResolverManager.init();
         ItemDecoratorHandler.init();
-        PresetEditorManager.init();
-        MapDecorationRendererManager.init();
         DimensionTransitionScreenManager.init();
-        RenderPipelines.registerCustomPipelines();
-        PipelineModifiers.init();
+        RenderPipelineManager.init();
         GameRuleEntryFactoryManager.register();
     }
 
@@ -845,14 +849,11 @@ public class ClientHooks {
         }
         initializedClientRegistries = true;
 
-        AnimationTypeManager.init();
-        BlockStateModelHooks.init();
-
         ModLoader.postEvent(new InitializeClientRegistriesEvent());
     }
 
     /**
-     * Fires {@link RenderFrameEvent.Pre}. Called just before {@link GameRenderer#render(DeltaTracker, boolean)} in {@link Minecraft#runTick(boolean)}.
+     * Fires {@link RenderFrameEvent.Pre}. Called just before {@link GameRenderer#extract(DeltaTracker, boolean)} in {@link Minecraft#runTick(boolean)}.
      * <p>
      * Fired before the profiler section for "gameRenderer" is started.
      *
@@ -863,7 +864,7 @@ public class ClientHooks {
     }
 
     /**
-     * Fires {@link RenderFrameEvent.Post}. Called just after {@link GameRenderer#render(DeltaTracker, boolean)} in {@link Minecraft#runTick(boolean)}.
+     * Fires {@link RenderFrameEvent.Post}. Called just after {@link GameRenderer#extract(DeltaTracker, boolean)} in {@link Minecraft#runTick(boolean)}.
      * <p>
      * Fired after the profiler section for "gameRenderer" is ended.
      *
@@ -902,7 +903,7 @@ public class ClientHooks {
     /**
      * Fires the {@link GatherEffectScreenTooltipsEvent} and returns the resulting tooltip lines.
      * <p>
-     * Called from {@link EffectsInInventory#renderText(GuiGraphicsExtractor, Component, Component, Font, int, int, int, int, int, int, MobEffectInstance)} just before {@link GuiGraphicsExtractor#setTooltipForNextFrame(Font, List, Optional, int, int)} is called.
+     * Called from {@link EffectsInInventory#extractText(GuiGraphicsExtractor, Component, Component, Font, int, int, int, int, MobEffectInstance)} is called.
      *
      * @param screen     The screen rendering the tooltip.
      * @param effectInst The effect instance whose tooltip is being rendered.
@@ -998,20 +999,20 @@ public class ClientHooks {
     }
 
     @ApiStatus.Internal
-    public static void updateDebugScreenEntriesForSearch(String searchText, Consumer<DebugEntryCategory> addCategory, Consumer<Identifier> addEntry) {
-        var byCategory = MultimapBuilder.hashKeys().arrayListValues().<DebugEntryCategory, Identifier>build();
+    public static void updateDebugScreenEntriesForSearch(String searchText, Consumer<DebugEntryCategory> addCategory, Consumer<Holder.Reference<DebugScreenEntry>> addEntry) {
+        ListMultimap<DebugEntryCategory, Holder.Reference<DebugScreenEntry>> byCategory = MultimapBuilder.hashKeys().arrayListValues().build();
 
         // filter out to match search text
         // - blank/empty string, accept everything
         // - accept entries whose namespace/path match given text
-        DebugScreenEntries.allEntries().forEach((id, value) -> {
-            if (isValidDebugEntryForSearch(searchText, id)) {
-                byCategory.put(value.category(), id);
+        BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.listElements().forEach(holder -> {
+            if (isValidDebugEntryForSearch(searchText, holder.key().identifier())) {
+                byCategory.put(holder.value().category(), holder);
             }
         });
 
         // sort categories by the 'sortKey'
-        var sortedCategories = Lists.newArrayList(byCategory.keySet());
+        List<DebugEntryCategory> sortedCategories = new ArrayList<>(byCategory.keySet());
         sortedCategories.sort((a, b) -> FloatComparators.NATURAL_COMPARATOR.compare(a.sortKey(), b.sortKey()));
 
         sortedCategories.forEach(category -> {
@@ -1019,8 +1020,8 @@ public class ClientHooks {
             addCategory.accept(category);
 
             // sort entries by their ids (vanilla first)
-            var entries = byCategory.get(category);
-            entries.sort(CommonHooks.CMP_BY_NAMESPACE_VANILLA_FIRST);
+            List<Holder.Reference<DebugScreenEntry>> entries = byCategory.get(category);
+            entries.sort(Comparator.comparing(holder -> holder.key().identifier(), CommonHooks.CMP_BY_NAMESPACE_VANILLA_FIRST));
             // add entry to screen
             entries.forEach(addEntry);
         });
@@ -1032,10 +1033,10 @@ public class ClientHooks {
             return true;
         } else if (StringUtils.contains(searchText, Identifier.NAMESPACE_SEPARATOR)) {
             // search text contains ':' separator, accept all whose full id match
-            return SharedSuggestionProvider.matchesSubStr(searchText, id.toString());
+            return SuggestionContext.matchesSubStr(searchText, id.toString());
         } else {
             // default, accept all whose namespace or path match
-            return SharedSuggestionProvider.matchesSubStr(searchText, id.getNamespace()) || SharedSuggestionProvider.matchesSubStr(searchText, id.getPath());
+            return SuggestionContext.matchesSubStr(searchText, id.getNamespace()) || SuggestionContext.matchesSubStr(searchText, id.getPath());
         }
     }
 
@@ -1086,5 +1087,9 @@ public class ClientHooks {
                 entry.getKey().visible = entry.getBooleanValue();
             }
         }
+    }
+
+    public static @Nullable PresetEditor getWorldPresetEditor(ResourceKey<WorldPreset> preset) {
+        return NeoForgeClientRegistries.WORLD_PRESET_EDITOR.getValue(preset.identifier());
     }
 }

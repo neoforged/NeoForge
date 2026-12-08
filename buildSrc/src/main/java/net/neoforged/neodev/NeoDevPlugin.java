@@ -44,6 +44,8 @@ import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.bundling.AbstractArchiveTask;
 import org.gradle.api.tasks.bundling.Jar;
 import org.gradle.api.tasks.bundling.Zip;
+import org.gradle.jvm.toolchain.JavaLanguageVersion;
+import org.gradle.jvm.toolchain.JavaToolchainService;
 import org.gradle.language.jvm.tasks.ProcessResources;
 
 public class NeoDevPlugin implements Plugin<Project> {
@@ -601,9 +603,18 @@ public class NeoDevPlugin implements Plugin<Project> {
             });
         });
 
+        var javaToolchainService = project.getExtensions().getByType(JavaToolchainService.class);
+        var javaVersion = project.getProviders().gradleProperty("java_version").map(JavaLanguageVersion::of);
+
         tasks.withType(NeoFormRuntimeTask.class, task -> {
             task.addArtifactsToManifest(neoFormRuntimeDataOnly);
             task.addArtifactsToManifest(neoFormRuntimeMinecraftDependencies);
+
+            // NeoFormRuntimeTask defaults to Java 21.
+            // In moddev MDG overwrites it to the Java version used by MC, but in neodev we have to do it ourselves.
+            task.getJavaExecutable().set(javaToolchainService
+                    .launcherFor(spec -> spec.getLanguageVersion().set(javaVersion))
+                    .map(javaLauncher -> javaLauncher.getExecutablePath().getAsFile().getAbsolutePath()));
         });
 
         var minecraftArtifactsDir = neoDevBuildDir.map(dir -> dir.dir("artifacts"));

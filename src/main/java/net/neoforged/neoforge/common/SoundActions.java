@@ -14,11 +14,6 @@ public final class SoundActions {
     }
 
     /**
-     * When a bucket is being filled by a fluid.
-     */
-    public static final SoundAction BUCKET_FILL = SoundAction.get("bucket_fill");
-
-    /**
      * When a bucket is emptying a fluid.
      */
     public static final SoundAction BUCKET_EMPTY = SoundAction.get("bucket_empty");

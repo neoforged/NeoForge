@@ -1,0 +1,17 @@
+--- a/net/minecraft/commands/SuggestionBox.java
++++ b/net/minecraft/commands/SuggestionBox.java
+@@ -98,10 +_,13 @@
+         Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new HashMap<>();
+         RootCommandNode<SuggestionContext> root = new RootCommandNode<>();
+         playerCommands.put(this.dispatcher.getRoot(), root);
+-        fillUsableCommands(this.dispatcher.getRoot(), root, new ServerPlayerSuggestionContext(player), playerCommands);
++        // Neo: Use our own command node merging method to handle redirect nodes properly, see issue MinecraftForge#7551
++        net.neoforged.neoforge.server.command.CommandHelper.mergeCommandNode(this.dispatcher.getRoot(), root, playerCommands, new ServerPlayerSuggestionContext(player), _ -> 0, suggest -> suggest);
+         return new ClientboundCommandsPacket(root, COMMAND_NODE_INSPECTOR);
+     }
+ 
++    /// @deprecated Neo: Replaced by our own command merging logic
++    @Deprecated
+     private static <S> void fillUsableCommands(CommandNode<S> source, CommandNode<S> target, S commandFilter, Map<CommandNode<S>, CommandNode<S>> converted) {
+         for (CommandNode<S> child : source.getChildren()) {
+             if (child.canUse(commandFilter)) {

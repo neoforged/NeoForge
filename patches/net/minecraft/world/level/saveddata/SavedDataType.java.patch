@@ -1,13 +1,13 @@
 --- a/net/minecraft/world/level/saveddata/SavedDataType.java
 +++ b/net/minecraft/world/level/saveddata/SavedDataType.java
-@@ -5,7 +_,34 @@
- import net.minecraft.resources.Identifier;
+@@ -6,7 +_,34 @@
  import net.minecraft.util.datafix.DataFixTypes;
+ import org.jspecify.annotations.Nullable;
  
 -public record SavedDataType<T extends SavedData>(Identifier id, Supplier<T> constructor, Codec<T> codec, DataFixTypes dataFixType) {
 +// Neo: make the data fix type nullable as mods can't provide one and reintroduce support for level-dependent codec and constructor
-+public record SavedDataType<T extends SavedData>(Identifier id, Factory<T> factory, Factory<Codec<T>> codecFactory, @org.jspecify.annotations.Nullable DataFixTypes dataFixType) {
-+    public SavedDataType(Identifier id, Supplier<T> constructor, Codec<T> codec, @org.jspecify.annotations.Nullable DataFixTypes dataFixType) {
++public record SavedDataType<T extends SavedData>(Identifier id, Factory<T> factory, Factory<Codec<T>> codecFactory, @Nullable DataFixTypes dataFixType) {
++    public SavedDataType(Identifier id, Supplier<T> constructor, Codec<T> codec, @Nullable DataFixTypes dataFixType) {
 +        this(id, ignored -> constructor.get(), _ -> codec, dataFixType);
 +    }
 +
@@ -34,9 +34,9 @@
 +    }
 +
      @Override
-     public boolean equals(Object obj) {
+     public boolean equals(@Nullable Object obj) {
          return obj instanceof SavedDataType<?> type && this.id.equals(type.id);
-@@ -19,5 +_,11 @@
+@@ -20,5 +_,11 @@
      @Override
      public String toString() {
          return "SavedDataType[" + this.id + "]";
@@ -45,6 +45,6 @@
 +    /// Neo: functional interface representing a level-dependent [SavedData] or codec factory
 +    @FunctionalInterface
 +    public interface Factory<T> {
-+        T create(net.minecraft.server.level.@org.jspecify.annotations.Nullable ServerLevel level);
++        T create(net.minecraft.server.level.@Nullable ServerLevel level);
      }
  }

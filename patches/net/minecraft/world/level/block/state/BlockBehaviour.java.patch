@@ -1,16 +1,16 @@
 --- a/net/minecraft/world/level/block/state/BlockBehaviour.java
 +++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
-@@ -163,7 +_,8 @@
+@@ -164,7 +_,8 @@
+     protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> onHit) {
          if (!state.isAir() && explosion.getBlockInteraction() != Explosion.BlockInteraction.TRIGGER_BLOCK) {
              Block block = state.getBlock();
-             boolean doDropExperienceHack = explosion.getIndirectSourceEntity() instanceof Player;
 -            if (block.dropFromExplosion(explosion)) {
 +            // Neo: use level-sensitive explosion drop check
 +            if (state.canDropFromExplosion(level, pos, explosion)) {
                  BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
                  LootParams.Builder params = new LootParams.Builder(level)
                      .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
-@@ -178,8 +_,8 @@
+@@ -180,8 +_,8 @@
                  state.getDrops(params).forEach(stack -> onHit.accept(stack, pos));
              }
  
@@ -21,7 +21,7 @@
          }
      }
  
-@@ -333,8 +_,9 @@
+@@ -335,8 +_,9 @@
              return 0.0F;
          }
  
@@ -32,15 +32,15 @@
 +        return player.getDestroySpeed(state, pos) / destroySpeed / modifier;
      }
  
-     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
-@@ -385,10 +_,14 @@
+     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, @Nullable Entity breaker) {
+@@ -391,10 +_,14 @@
          return this.isRandomlyTicking;
      }
  
-+    /// @deprecated Neo: Use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#getSoundType(LevelReader, BlockPos, Entity)] instead
++    /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockExtension#getSounds(BlockState, LevelReader, BlockPos, Entity)] instead
 +    @Deprecated
-     protected SoundType getSoundType(BlockState state) {
-         return this.soundType;
+     protected Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state) {
+         return this.blockSoundSet;
      }
  
 +    /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockExtension#getCloneItemStack(LevelReader, BlockPos, BlockState, boolean, Player)] instead
@@ -48,7 +48,7 @@
      protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
          return new ItemStack(this.asItem());
      }
-@@ -405,6 +_,11 @@
+@@ -411,6 +_,11 @@
          return this.properties.destroyTime;
      }
  
@@ -60,7 +60,7 @@
      public abstract static class BlockStateBase extends StateHolder<Block, BlockState> implements TypedInstance<Block> {
          private static final Direction[] DIRECTIONS = Direction.values();
          private static final VoxelShape[] EMPTY_OCCLUSION_SHAPES = Util.make(new VoxelShape[DIRECTIONS.length], s -> Arrays.fill(s, Shapes.empty()));
-@@ -506,7 +_,12 @@
+@@ -512,7 +_,12 @@
                  this.occlusionShapesByFace = new VoxelShape[DIRECTIONS.length];
  
                  for (Direction direction : DIRECTIONS) {
@@ -74,7 +74,7 @@
                  }
              }
  
-@@ -556,14 +_,19 @@
+@@ -562,14 +_,19 @@
              return this.useShapeForLightOcclusion;
          }
  
@@ -95,7 +95,7 @@
          public boolean ignitedByLava() {
              return this.ignitedByLava;
          }
-@@ -574,9 +_,12 @@
+@@ -580,9 +_,12 @@
          }
  
          public MapColor getMapColor(BlockGetter level, BlockPos pos) {
@@ -109,7 +109,7 @@
          public BlockState rotate(Rotation rotation) {
              return this.getBlock().rotate(this.asState(), rotation);
          }
-@@ -638,6 +_,11 @@
+@@ -644,6 +_,11 @@
          }
  
          public PushReaction getPistonPushReaction() {
@@ -121,7 +121,7 @@
              return this.pushReaction;
          }
  
-@@ -764,6 +_,11 @@
+@@ -774,6 +_,11 @@
          }
  
          public InteractionResult useItemOn(ItemStack itemStack, Level level, Player player, InteractionHand hand, BlockHitResult hitResult) {
@@ -133,19 +133,31 @@
              return this.getBlock().useItemOn(itemStack, this.asState(), level, hitResult.getBlockPos(), player, hand, hitResult);
          }
  
-@@ -859,6 +_,8 @@
+@@ -869,14 +_,20 @@
              return this.getBlock().getSeed(this.asState(), pos);
          }
  
-+        /// @deprecated Neo: Use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#getSoundType(LevelReader, BlockPos, Entity)] instead
++        /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#getSoundsKey(LevelReader, BlockPos, Entity)] instead
 +        @Deprecated
-         public SoundType getSoundType() {
-             return this.getBlock().getSoundType(this.asState());
+         public Optional<ResourceKey<BlockSoundSet>> getSounds() {
+             return this.getBlock().getSounds(this.asState());
          }
-@@ -1004,7 +_,8 @@
-         private BlockBehaviour.StateArgumentPredicate<EntityType<?>> isValidSpawn = (state, level, pos, entityType) -> state.isFaceSturdy(
-                 level, pos, Direction.UP
-             )
+ 
++        /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#getSoundsAsHolder(LevelReader, BlockPos, Entity)] instead
++        @Deprecated
+         public Optional<Holder<BlockSoundSet>> getSoundsAsHolder(LevelReader level) {
+             return this.getSounds().flatMap(level.registryAccess()::get);
+         }
+ 
++        /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#getSounds(LevelReader, BlockPos, Entity)] instead
++        @Deprecated
+         public BlockSoundSet getSounds(LevelReader level) {
+             return this.getSoundsAsHolder(level).map(Holder::value).orElse(BlockSoundSet.EMPTY);
+         }
+@@ -1020,7 +_,8 @@
+         private NoteBlockInstrument instrument = NoteBlock.DEFAULT_INSTRUMENT;
+         private boolean replaceable;
+         private BlockBehaviour.StateArgumentPredicate<EntityType<?>> isValidSpawn = (state, level, pos, var3) -> state.isFaceSturdy(level, pos, Direction.UP)
 -            && state.getLightEmission() < 14;
 +            // Neo: use level-sensitive light getter
 +            && state.getLightEmission(level, pos) < 14;

@@ -33,17 +33,22 @@
          state.ageInTicks = entity.tickCount + partialTicks;
          state.boundingBoxWidth = entity.getBbWidth();
          state.boundingBoxHeight = entity.getBbHeight();
-@@ -252,9 +_,11 @@
+@@ -252,9 +_,15 @@
      protected final void extractNameTags(T entity, S state, float partialTicks, double nameTagDistance, double belowNameDistance) {
          if (this.entityRenderDispatcher.camera != null) {
              state.distanceToCameraSq = this.entityRenderDispatcher.distanceToSqr(entity);
--            boolean shouldShowName = state.distanceToCameraSq < Mth.square(nameTagDistance) && this.shouldShowName(entity, state.distanceToCameraSq);
+-            if (this.shouldShowName(entity, state.distanceToCameraSq)) {
+-                if (state.distanceToCameraSq < Mth.square(nameTagDistance)) {
+-                    state.nameTag = this.getNameTag(entity);
 +            var event = new net.neoforged.neoforge.client.event.RenderNameTagEvent.CanRender(entity, state, this.getNameTag(entity), this, partialTicks);
 +            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
-+            boolean shouldShowName = event.canRender().isTrue() || (event.canRender().isDefault() && state.distanceToCameraSq < Mth.square(nameTagDistance) && this.shouldShowName(entity, state.distanceToCameraSq));
-             if (shouldShowName) {
--                state.nameTag = this.getNameTag(entity);
-+                state.nameTag = event.getContent();
-                 state.nameTagAttachment = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, entity.getYRot(partialTicks));
-             } else {
-                 state.nameTag = null;
++            if (event.canRender().isFalse()) {
++                return;
++            }
++            //Neo: Allow force rendering of the name via the event
++            if (event.canRender().isTrue() || this.shouldShowName(entity, state.distanceToCameraSq)) {
++                if (event.canRender().isTrue() || state.distanceToCameraSq < Mth.square(nameTagDistance)) {
++                    state.nameTag = event.getContent();
+                     this.setNameTagAttachment(entity, state, partialTicks);
+                 } else {
+                     state.nameTag = null;

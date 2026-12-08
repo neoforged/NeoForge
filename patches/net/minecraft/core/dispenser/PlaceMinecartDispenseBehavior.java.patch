@@ -1,0 +1,34 @@
+--- a/net/minecraft/core/dispenser/PlaceMinecartDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/PlaceMinecartDispenseBehavior.java
+@@ -33,7 +_,8 @@
+         BlockState blockFront = level.getBlockState(front);
+         double yOffset;
+         if (blockFront.is(BlockTags.RAILS)) {
+-            if (getRailShape(blockFront).isSlope()) {
++            // Neo: add level context to shape lookup
++            if (getRailShape(blockFront, level, front).isSlope()) {
+                 yOffset = 0.6;
+             } else {
+                 yOffset = 0.1;
+@@ -48,7 +_,8 @@
+                 return DispenseBehavior.DispenseResult.failure();
+             }
+ 
+-            if (direction != Direction.DOWN && getRailShape(blockBelow).isSlope()) {
++            // Neo: add level context to shape lookup
++            if (direction != Direction.DOWN && getRailShape(blockBelow, level, front.below()).isSlope()) {
+                 yOffset = -0.4;
+             } else {
+                 yOffset = -0.9;
+@@ -66,8 +_,9 @@
+         }
+     }
+ 
+-    private static RailShape getRailShape(BlockState blockFront) {
+-        return blockFront.getBlock() instanceof BaseRailBlock railBlock ? blockFront.getValue(railBlock.getShapeProperty()) : RailShape.NORTH_SOUTH;
++    // Neo: add level context to shape lookup
++    private static RailShape getRailShape(BlockState blockFront, ServerLevel level, BlockPos pos) {
++        return blockFront.getBlock() instanceof BaseRailBlock railBlock ? railBlock.getRailDirection(blockFront, level, pos, null) : RailShape.NORTH_SOUTH;
+     }
+ 
+     @Override

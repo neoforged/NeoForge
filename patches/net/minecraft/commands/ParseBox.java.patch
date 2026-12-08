@@ -1,0 +1,13 @@
+--- a/net/minecraft/commands/ParseBox.java
++++ b/net/minecraft/commands/ParseBox.java
+@@ -103,5 +_,10 @@
+         public boolean isEmpty() {
+             return this.parseResults.getContext().getNodes().isEmpty();
+         }
++
++        /// Neo: {@return the underlying parse results}
++        public ParseResults<ParseContext> getParseResults() {
++            return this.parseResults;
++        }
+     }
+ }

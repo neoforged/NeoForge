@@ -1,22 +1,25 @@
 --- a/net/minecraft/client/gui/screens/recipebook/RecipeBookPage.java
 +++ b/net/minecraft/client/gui/screens/recipebook/RecipeBookPage.java
-@@ -52,11 +_,17 @@
-     private boolean isFiltering;
- 
-     public RecipeBookPage(RecipeBookComponent<?> parent, SlotSelectTime slotSelectTime, boolean isFurnaceMenu) {
-+        this(parent, slotSelectTime, isFurnaceMenu, RecipeButton::new, null);
+@@ -68,11 +_,21 @@
+     public RecipeBookPage(
+         RecipeBookComponent<?> parent, SlotSelectTime slotSelectTime, RecipeBookComponent.RecipePlacer recipePlacer, Predicate<RecipeButton> tryOpenOverlay
+     ) {
++        this(parent, slotSelectTime, recipePlacer, tryOpenOverlay, RecipeButton::new);
 +    }
 +
-+    public RecipeBookPage(RecipeBookComponent<?> parent, SlotSelectTime slotSelectTime, boolean isFurnaceMenu,
-+          java.util.function.Function<SlotSelectTime, ? extends RecipeButton> recipeButtonCreator,
-+          net.neoforged.neoforge.client.recipebook.@Nullable RecipeOverlayButtonCreator overlayButtonCreator) {
++    public RecipeBookPage(
++        RecipeBookComponent<?> parent,
++        SlotSelectTime slotSelectTime,
++        RecipeBookComponent.RecipePlacer recipePlacer,
++        Predicate<RecipeButton> tryOpenOverlay,
++        net.neoforged.neoforge.client.recipebook.RecipeButtonCreator recipeButtonCreator
++    ) {
+         super(0, 0, 125, 126, CommonComponents.EMPTY);
          this.parent = parent;
--        this.overlay = new OverlayRecipeComponent(slotSelectTime, isFurnaceMenu);
-+        this.overlay = new OverlayRecipeComponent(slotSelectTime, isFurnaceMenu, overlayButtonCreator);
  
          for (int i = 0; i < 20; i++) {
--            this.buttons.add(new RecipeButton(slotSelectTime));
-+            this.buttons.add(recipeButtonCreator.apply(slotSelectTime));
+-            this.buttons.add(new RecipeButton(slotSelectTime, recipePlacer, tryOpenOverlay));
++            this.buttons.add(recipeButtonCreator.create(slotSelectTime, recipePlacer, tryOpenOverlay));
          }
      }
  

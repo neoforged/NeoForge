@@ -10,11 +10,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.event.IModBusEvent;
-import net.neoforged.neoforge.fluids.FluidType;
 
 /**
  * Allows registering client extensions for various game objects.
@@ -95,24 +95,24 @@ public final class RegisterClientExtensionsEvent extends Event implements IModBu
     }
 
     /**
-     * Register the given {@link IClientFluidTypeExtensions} for the given {@link FluidType}s
+     * Register the given {@link IClientFluidExtensions} for the given {@link Fluid}s
      */
-    public void registerFluidType(IClientFluidTypeExtensions extensions, FluidType... fluidTypes) {
-        ClientExtensionsManager.register(extensions, ClientExtensionsManager.FLUID_TYPE_EXTENSIONS, fluidTypes);
+    public void registerFluid(IClientFluidExtensions extensions, Fluid... fluids) {
+        ClientExtensionsManager.register(extensions, ClientExtensionsManager.FLUID_EXTENSIONS, fluids);
     }
 
     /**
-     * Register the given {@link IClientFluidTypeExtensions} for the given {@link FluidType}s
+     * Register the given {@link IClientFluidExtensions} for the given {@link Fluid}s
      */
     @SafeVarargs
-    public final void registerFluidType(IClientFluidTypeExtensions extensions, Holder<FluidType>... fluidTypes) {
-        registerFluidType(extensions, Arrays.stream(fluidTypes).map(Holder::value).toArray(FluidType[]::new));
+    public final void registerFluid(IClientFluidExtensions extensions, Holder<Fluid>... fluids) {
+        registerFluid(extensions, Arrays.stream(fluids).map(Holder::value).toArray(Fluid[]::new));
     }
 
     /**
-     * {@return whether a {@link IClientFluidTypeExtensions} has been registered for the given {@link FluidType}}
+     * {@return whether a {@link IClientFluidExtensions} has been registered for the given {@link Fluid}}
      */
-    public boolean isFluidTypeRegistered(FluidType fluidType) {
-        return ClientExtensionsManager.FLUID_TYPE_EXTENSIONS.containsKey(fluidType);
+    public boolean isFluidRegistered(Fluid fluid) {
+        return ClientExtensionsManager.FLUID_EXTENSIONS.containsKey(fluid);
     }
 }

@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -270,6 +_,10 @@
-         if (itemStack.is(Items.VILLAGER_SPAWN_EGG) || !this.isAlive() || this.isTrading() || this.isSleeping()) {
+@@ -268,6 +_,10 @@
+         if (!this.isAlive() || this.isTrading() || this.isSleeping()) {
              return super.mobInteract(player, hand);
          }
 +        // Neo: allow bypassing villager UI by crouching
@@ -11,7 +11,7 @@
  
          if (this.isBaby()) {
              this.setUnhappy();
-@@ -744,10 +_,11 @@
+@@ -742,10 +_,11 @@
  
      @Override
      public void thunderHit(ServerLevel level, LightningBolt lightningBolt) {
@@ -24,7 +24,7 @@
                  w.setPersistenceRequired();
                  this.releaseAllPois();
              });
-@@ -767,10 +_,14 @@
+@@ -765,10 +_,14 @@
      @Override
      public boolean wantsToPickUp(ServerLevel level, ItemStack itemStack) {
          Item item = itemStack.getItem();

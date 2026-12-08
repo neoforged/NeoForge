@@ -1,0 +1,39 @@
+--- a/net/minecraft/client/gui/components/ItemTabButton.java
++++ b/net/minecraft/client/gui/components/ItemTabButton.java
+@@ -58,6 +_,11 @@
+         this.animationTime = 15.0F;
+     }
+ 
++    /// Neo: Allow mods to override positioning logic for if their secondary icon is present but not an item
++    protected boolean hasSecondaryIcon() {
++        return this.secondaryIcon != null;
++    }
++
+     @Override
+     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+         boolean isAnimating = this.animationTime > 0.0F;
+@@ -75,13 +_,23 @@
+         graphics.blitSprite(
+             GuiPipeline.TEXTURED, this.sprites.get(true, this.isSelected()), this.getX() + xOffset, this.getY(), this.getWidth(), this.getHeight()
+         );
+-        int iconsWidth = this.secondaryIcon == null ? 16 : 16 + this.secondaryIconSpacing;
++        // Neo: Allow mods to override if the tab believes it has a secondary icon
++        int iconsWidth = !hasSecondaryIcon() ? 16 : 16 + this.secondaryIconSpacing;
+         int iconX = this.getX() + xOffset + (this.getWidth() - iconsWidth) / 2 + this.iconXOffset;
+         int iconY = this.getY() + (this.getHeight() - 16) / 2 + this.iconYOffset;
++        // Neo: Allow overriding icon rendering
++        this.extractIconRendering(graphics, iconX, iconY);
++        this.extractWidgetRenderStateTail(graphics, isAnimating);
++    }
++    /// Neo: Split out icon rendering to an easily overridable method
++    protected void extractIconRendering(GuiGraphicsExtractor graphics, int iconX, int iconY) {
+         graphics.fakeItem(this.icon, iconX, iconY);
+         if (this.secondaryIcon != null) {
+             graphics.fakeItem(this.secondaryIcon, iconX + this.secondaryIconSpacing, iconY);
+         }
++    }
++    /// Neo: Tail of extractWidgetRenderState. As its own method to reduce removal from the hunk
++    private void extractWidgetRenderStateTail(GuiGraphicsExtractor graphics, boolean isAnimating) {
+ 
+         if (!this.isSelected()) {
+             this.handleCursor(graphics);

@@ -11,7 +11,6 @@ import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import java.util.IdentityHashMap;
@@ -20,18 +19,23 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.synchronization.SuggestionProviders;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.AskServer;
+import net.minecraft.commands.suggestions.CustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.network.protocol.common.ClientCommonPacketListener;
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -41,8 +45,6 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 
 public class ClientCommandHandler {
-    private static final Identifier ASK_SERVER_ID = Identifier.withDefaultNamespace("ask_server");
-
     private static final Logger LOGGER = LogManager.getLogger();
     private static CommandDispatcher<CommandSourceStack> commands = null;
 
@@ -54,7 +56,7 @@ public class ClientCommandHandler {
         final ClientPacketListener connection = event.getPlayer().connection;
         // Some custom server implementations do not send ClientboundCommandsPacket, so we provide a fallback:
         // Must set this, so that suggestions for client-only commands work, if server never sends commands packet
-        connection.commands = mergeServerCommands(new CommandDispatcher<>(), CommandBuildContext.simple(connection.registryAccess(), connection.enabledFeatures()));
+        connection.commandSuggestions = mergeServerCommands(new CommandDispatcher<>(), CommandBuildContext.simple(connection.enabledFeatures()));
     }
 
     /*
@@ -64,7 +66,11 @@ public class ClientCommandHandler {
      * with server commands in suggestions
      */
     @ApiStatus.Internal
-    public static CommandDispatcher<ClientSuggestionProvider> mergeServerCommands(CommandDispatcher<ClientSuggestionProvider> serverCommands, CommandBuildContext buildContext) {
+    public static SuggestionBox mergeServerCommands(ClientCommonPacketListener listener, ClientboundCommandsPacket packet) {
+        return mergeServerCommands(new CommandDispatcher<>(packet.getRoot(SuggestionBox.COMMAND_NODE_BUILDER)), CommandBuildContext.simple(listener.enabledFeatures()));
+    }
+
+    private static SuggestionBox mergeServerCommands(CommandDispatcher<SuggestionContext> serverCommands, CommandBuildContext buildContext) {
         CommandDispatcher<CommandSourceStack> commandsTemp = new CommandDispatcher<>();
         NeoForge.EVENT_BUS.post(new RegisterClientCommandsEvent(commandsTemp, buildContext));
 
@@ -73,16 +79,16 @@ public class ClientCommandHandler {
         copy(commandsTemp.getRoot(), commands.getRoot());
 
         // Copies the server commands into another RootCommandNode so that redirects can't be used with client commands
-        RootCommandNode<ClientSuggestionProvider> serverCommandsRoot = serverCommands.getRoot();
-        CommandDispatcher<ClientSuggestionProvider> newServerCommands = new CommandDispatcher<>();
+        RootCommandNode<SuggestionContext> serverCommandsRoot = serverCommands.getRoot();
+        CommandDispatcher<SuggestionContext> newServerCommands = new CommandDispatcher<>();
         copy(serverCommandsRoot, newServerCommands.getRoot());
 
         // Copies the client side commands into the server side commands to be used for suggestions
-        CommandHelper.mergeCommandNode(commands.getRoot(), newServerCommands.getRoot(), new IdentityHashMap<>(), getSource(), (context) -> 0, (suggestions) -> {
-            Identifier id = SuggestionProviders.getName(suggestions);
-            SuggestionProvider<ClientSuggestionProvider> suggestionProvider;
-            if (id.equals(ASK_SERVER_ID)) {
-                suggestionProvider = (context, builder) -> {
+        CommandHelper.mergeCommandNode(commands.getRoot(), newServerCommands.getRoot(), new IdentityHashMap<>(), getSource(), _ -> 0, suggestions -> {
+            CustomSuggestion customSuggestion = CustomSuggestion.unwrapOrThrow(suggestions);
+
+            if (customSuggestion.serializable().type() == AskServer.TYPE) {
+                return (context, _) -> {
                     ClientCommandSourceStack source = getSource();
                     StringReader reader = new StringReader(context.getInput());
                     if (reader.canRead() && reader.peek() == '/') {
@@ -92,13 +98,12 @@ public class ClientCommandHandler {
                     ParseResults<CommandSourceStack> parse = commands.parse(reader, source);
                     return commands.getCompletionSuggestions(parse);
                 };
-            } else {
-                suggestionProvider = SuggestionProviders.getProvider(id);
             }
-            return suggestionProvider;
+
+            return customSuggestion.toBrigadier();
         });
 
-        return newServerCommands;
+        return new SuggestionBox(newServerCommands);
     }
 
     /**
@@ -169,7 +174,7 @@ public class ClientCommandHandler {
      * Always try to execute the cached parsing of a typed command as a clientside command. Requires that the execute field of the commands to be set to send to server so that they aren't
      * treated as client command's that do nothing.
      *
-     * {@link net.minecraft.commands.Commands#performCommand(ParseResults, String)} for reference
+     * {@link Commands#performCommand(CommandSourceStack, ParseBox.Result, String)} for reference
      *
      * @param command the full command to execute, no preceding slash
      * @return {@code false} leaves the message to be sent to the server, while {@code true} means it should be caught before LocalPlayer#sendCommand

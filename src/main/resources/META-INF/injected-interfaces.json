@@ -80,6 +80,12 @@
   "net/minecraft/core/Holder": [
     "net/neoforged/neoforge/common/extensions/IHolderExtension<T>"
   ],
+  "net/minecraft/core/HolderGetter": [
+    "net/neoforged/neoforge/common/extensions/HolderGetterExtension<T>"
+  ],
+  "net/minecraft/core/HolderGetter$Provider": [
+    "net/neoforged/neoforge/common/extensions/HolderGetterProviderExtension"
+  ],
   "net/minecraft/core/HolderLookup$Provider": [
     "net/neoforged/neoforge/common/extensions/IHolderLookupProviderExtension"
   ],
@@ -275,6 +281,9 @@
   ],
   "net/minecraft/world/level/material/Fluid": [
     "net/neoforged/neoforge/common/extensions/IFluidExtension"
+  ],
+  "net/minecraft/world/level/material/Fluid$Properties": [
+    "net/neoforged/neoforge/common/extensions/FluidPropertiesExtension"
   ],
   "net/minecraft/world/level/material/FluidState": [
     "net/neoforged/neoforge/common/extensions/IFluidStateExtension"

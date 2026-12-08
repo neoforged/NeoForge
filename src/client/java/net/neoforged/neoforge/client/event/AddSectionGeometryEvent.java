@@ -6,7 +6,7 @@
 package net.neoforged.neoforge.client.event;
 
 import com.google.common.base.Preconditions;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -103,7 +103,7 @@ public class AddSectionGeometryEvent extends Event {
     }
 
     public static final class SectionRenderingContext {
-        private final Function<ChunkSectionLayer, VertexConsumer> getOrCreateLayer;
+        private final Function<ChunkSectionLayer, SectionBufferBuilder> getOrCreateLayer;
         private final BlockAndTintGetter region;
         private final ModelBlockRenderer blockRenderer;
 
@@ -113,7 +113,7 @@ public class AddSectionGeometryEvent extends Event {
          * @param region           a view of the section and some surrounding blocks
          * @param blockRenderer    the block renderer to use for rendering block models
          */
-        public SectionRenderingContext(Function<ChunkSectionLayer, VertexConsumer> getOrCreateLayer, BlockAndTintGetter region, ModelBlockRenderer blockRenderer) {
+        public SectionRenderingContext(Function<ChunkSectionLayer, SectionBufferBuilder> getOrCreateLayer, BlockAndTintGetter region, ModelBlockRenderer blockRenderer) {
             this.getOrCreateLayer = getOrCreateLayer;
             this.region = region;
             this.blockRenderer = blockRenderer;
@@ -126,7 +126,7 @@ public class AddSectionGeometryEvent extends Event {
          * @param layer the {@link ChunkSectionLayer} to retrieve a builder for.
          * @return a vertex consumer adding geometry of the specified layer
          */
-        public VertexConsumer getOrCreateChunkBuffer(ChunkSectionLayer layer) {
+        public SectionBufferBuilder getOrCreateChunkBuffer(ChunkSectionLayer layer) {
             return getOrCreateLayer.apply(layer);
         }
 

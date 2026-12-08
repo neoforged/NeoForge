@@ -5,9 +5,9 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
-import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraft.world.level.material.Fluid;
 
 public interface IAbstractBoatExtension {
     private AbstractBoat self() {
@@ -17,20 +17,10 @@ public interface IAbstractBoatExtension {
     /**
      * Returns whether the boat can be used on the fluid.
      *
-     * @param state the state of the fluid
+     * @param fluid the fluid
      * @return {@code true} if the boat can be used, {@code false} otherwise
      */
-    default boolean canBoatInFluid(FluidState state) {
-        return state.supportsBoating(self());
-    }
-
-    /**
-     * Returns whether the boat can be used on the fluid.
-     *
-     * @param type the type of the fluid
-     * @return {@code true} if the boat can be used, {@code false} otherwise
-     */
-    default boolean canBoatInFluid(FluidType type) {
-        return type.supportsBoating(self());
+    default boolean canBoatInFluid(Holder<Fluid> fluid) {
+        return fluid.value().supportsBoating(self());
     }
 }

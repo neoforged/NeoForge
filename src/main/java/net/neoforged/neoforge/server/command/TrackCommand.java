@@ -5,7 +5,6 @@
 
 package net.neoforged.neoforge.server.command;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -13,8 +12,10 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -38,20 +39,20 @@ class TrackCommand {
     private static class StartTrackingCommand {
         static ArgumentBuilder<CommandSourceStack, ?> register() {
             return Commands.literal("start")
-                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)) //permission
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)) //permission
                     .then(Commands.literal("blockentity")
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(1))
+                            .then(Commands.argument("duration", IntegerArgument.integer(1))
                                     .executes(ctx -> {
-                                        int duration = IntegerArgumentType.getInteger(ctx, "duration");
+                                        int duration = IntegerArgument.getInteger(ctx, "duration");
                                         TimeTracker.BLOCK_ENTITY_UPDATE.reset();
                                         TimeTracker.BLOCK_ENTITY_UPDATE.enable(duration);
                                         ctx.getSource().sendSuccess(() -> CommandUtils.makeTranslatableWithFallback("commands.neoforge.tracking.be.enabled", duration), true);
                                         return 0;
                                     })))
                     .then(Commands.literal("entity")
-                            .then(Commands.argument("duration", IntegerArgumentType.integer(1))
+                            .then(Commands.argument("duration", IntegerArgument.integer(1))
                                     .executes(ctx -> {
-                                        int duration = IntegerArgumentType.getInteger(ctx, "duration");
+                                        int duration = IntegerArgument.getInteger(ctx, "duration");
                                         TimeTracker.ENTITY_UPDATE.reset();
                                         TimeTracker.ENTITY_UPDATE.enable(duration);
                                         ctx.getSource().sendSuccess(() -> CommandUtils.makeTranslatableWithFallback("commands.neoforge.tracking.entity.enabled", duration), true);
@@ -63,7 +64,7 @@ class TrackCommand {
     private static class ResetTrackingCommand {
         static ArgumentBuilder<CommandSourceStack, ?> register() {
             return Commands.literal("reset")
-                    .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)) //permission
+                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)) //permission
                     .then(Commands.literal("blockentity")
                             .executes(ctx -> {
                                 TimeTracker.BLOCK_ENTITY_UPDATE.reset();

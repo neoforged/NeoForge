@@ -1,6 +1,21 @@
 --- a/net/minecraft/world/level/storage/LevelStorageSource.java
 +++ b/net/minecraft/world/level/storage/LevelStorageSource.java
-@@ -525,6 +_,20 @@
+@@ -181,7 +_,13 @@
+         }
+ 
+         int dataVersion = NbtUtils.getDataVersion(fileContents, 1343);
+-        CompoundTag fixedContents = savedDataType.dataFixType().updateToCurrentVersion(DataFixers.getDataFixer(), fileContents, dataVersion);
++        // Neo: guard against null datafix types on modded SavedDataTypes
++        CompoundTag fixedContents;
++        if (savedDataType.dataFixType() != null) {
++            fixedContents = savedDataType.dataFixType().updateToCurrentVersion(DataFixers.getDataFixer(), fileContents, dataVersion);
++        } else {
++            fixedContents = fileContents;
++        }
+         return savedDataType.codec().parse(registryAccess.createSerializationContext(NbtOps.INSTANCE), fixedContents.getCompoundOrEmpty("data"));
+     }
+ 
+@@ -518,6 +_,20 @@
              }
          }
  
@@ -21,7 +36,7 @@
          public PlayerDataStorage createPlayerStorage() {
              this.checkLock();
              return new PlayerDataStorage(this, LevelStorageSource.this.fixerUpper);
-@@ -554,10 +_,14 @@
+@@ -547,10 +_,14 @@
              Dynamic<?> unfixedDataTag;
              try {
                  unfixedDataTag = this.getUnfixedDataTag(false);
@@ -36,7 +51,7 @@
                  this.restoreLevelDataFromOld();
              }
  
-@@ -583,6 +_,7 @@
+@@ -576,6 +_,7 @@
              CompoundTag dataTag = levelData.createTag(singleplayerUUID);
              CompoundTag root = new CompoundTag();
              root.put("Data", dataTag);
@@ -44,7 +59,7 @@
              this.saveLevelData(root);
          }
  
-@@ -609,6 +_,11 @@
+@@ -602,6 +_,11 @@
  
          public Optional<Path> getIconFile() {
              return !this.lock.isValid() ? Optional.empty() : Optional.of(this.levelDirectory.iconFile());

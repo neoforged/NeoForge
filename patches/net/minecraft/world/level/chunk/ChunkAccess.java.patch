@@ -9,7 +9,7 @@
  
      public ChunkAccess(
          ChunkPos chunkPos,
-@@ -318,10 +_,16 @@
+@@ -323,10 +_,16 @@
  
      @Override
      public final void findBlockLightSources(BiConsumer<BlockPos, BlockState> consumer) {
@@ -27,7 +27,7 @@
          BlockStateConsumer blockStateConsumer = (pos, state) -> {
              consumer.accept(pos, state);
              return Continuation.CONTINUE;
-@@ -332,7 +_,8 @@
+@@ -337,7 +_,8 @@
              LevelChunkSection section = this.getSection(this.getSectionIndexFromSectionY(sectionY));
              if (section.maybeHas(predicate)) {
                  BlockPos origin = SectionPos.of(this.chunkPos, sectionY).origin();
@@ -37,7 +37,7 @@
              }
          }
      }
-@@ -463,6 +_,79 @@
+@@ -468,6 +_,79 @@
      @Override
      public ChunkSkyLightSources getSkyLightSources() {
          return this.skyLightSources;
@@ -87,7 +87,7 @@
 +        ProblemReporter.Collector reporter = new ProblemReporter.Collector();
 +        var tag = net.minecraft.world.level.storage.TagValueOutput.createWithContext(reporter, provider);
 +        this.getAttachmentHolder().serializeAttachments(tag);
-+        if (!reporter.isEmpty()) {
++        if (reporter.hasAnyProblems()) {
 +            throw new IllegalArgumentException("Attachments failed to serialise: " + reporter.getReport());
 +        }
 +        return tag.isEmpty() ? null : tag.buildResult();
@@ -101,7 +101,7 @@
 +        ProblemReporter.Collector reporter = new ProblemReporter.Collector();
 +        var input = net.minecraft.world.level.storage.TagValueInput.create(reporter, provider, tag);
 +        this.getAttachmentHolder().deserializeInternal(provider, input);
-+        if (!reporter.isEmpty()) {
++        if (reporter.hasAnyProblems()) {
 +            throw new IllegalArgumentException("Attachments failed to deserialise: " + reporter.getReport());
 +        }
 +    }

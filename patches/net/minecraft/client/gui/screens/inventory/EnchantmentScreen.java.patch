@@ -1,36 +1,51 @@
 --- a/net/minecraft/client/gui/screens/inventory/EnchantmentScreen.java
 +++ b/net/minecraft/client/gui/screens/inventory/EnchantmentScreen.java
-@@ -111,7 +_,8 @@
-                 int textWidth = 86 - this.font.width(costText);
-                 FormattedText message = EnchantmentNames.getInstance().getRandomName(this.font, textWidth);
-                 int col = -9937334;
--                if ((goldCount < i + 1 || this.minecraft.player.experienceLevel < cost) && !this.minecraft.player.hasInfiniteMaterials()) {
+@@ -35,6 +_,8 @@
+ public class EnchantmentScreen extends AbstractContainerScreen<EnchantmentMenu> {
+     private static final Identifier ENCHANTING_TABLE_LOCATION = Identifier.withDefaultNamespace("textures/gui/container/enchanting_table.png");
+     private static final Identifier ENCHANTING_BOOK_LOCATION = Identifier.withDefaultNamespace("textures/entity/enchantment/enchanting_table_book.png");
++    // Neo: Store the blank clue as a constant for comparing between methods
++    private static final Component BLANK_CLUE = Component.translatable("container.enchant.clue", "").withStyle(ChatFormatting.WHITE);
+     private final RandomSource random = RandomSource.create();
+     private BookModel bookModel;
+     public float flip;
+@@ -151,6 +_,8 @@
+             this.enchantmentOptions[i].setMessage(clue != null ? clue : CommonComponents.EMPTY);
+             this.enchantmentOptions[i].setTooltip(clue != null ? this.getTooltip(i, clue) : Tooltip.create(CommonComponents.EMPTY));
+             this.enchantmentOptions[i].active = this.menu.costs[i] > 0
 +                // Neo: render buttons as disabled when enchantable but enchantability not met on lower levels
-+                if (((goldCount < i + 1 || this.minecraft.player.experienceLevel < cost) && !this.minecraft.player.hasInfiniteMaterials()) || this.menu.enchantClue[i] == -1) {
-                     graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ENCHANTMENT_SLOT_DISABLED_SPRITE, leftPos, yo + 14 + 19 * i, 108, 19);
-                     graphics.blitSprite(RenderPipelines.GUI_TEXTURED, DISABLED_LEVEL_SPRITES[i], leftPos + 1, yo + 15 + 19 * i, 16, 16);
-                     graphics.textWithWordWrap(this.font, message, leftPosText, yo + 16 + 19 * i, textWidth, ARGB.opaque((col & 16711422) >> 1), false);
-@@ -162,14 +_,20 @@
-                 .registryAccess()
-                 .lookupOrThrow(Registries.ENCHANTMENT)
-                 .get(this.menu.enchantClue[i]);
--            if (!enchant.isEmpty()) {
-+            if (true) { // Neo: display tooltip regardless of having an enchantment
-                 int enchantLevel = this.menu.levelClue[i];
-                 int cost = i + 1;
--                if (this.isHovering(60, 14 + 19 * i, 108, 17, mouseX, mouseY) && minLevel > 0 && enchantLevel >= 0) {
-+                // Neo: display tooltip regardless of the minimum level
-+                if (this.isHovering(60, 14 + 19 * i, 108, 17, mouseX, mouseY) && minLevel > 0) {
-                     List<Component> texts = Lists.newArrayList();
-                     texts.add(
--                        Component.translatable("container.enchant.clue", Enchantment.getFullname(enchant.get(), enchantLevel)).withStyle(ChatFormatting.WHITE)
-+                        Component.translatable("container.enchant.clue", enchant.isEmpty() ? "" : Enchantment.getFullname(enchant.get(), enchantLevel)).withStyle(ChatFormatting.WHITE)
-                     );
-+                    // Neo: indicate limited enchantability
-+                    if (enchant.isEmpty()) {
-+                        texts.add(Component.literal(""));
-+                        texts.add(Component.translatable("neoforge.container.enchant.limitedEnchantability").withStyle(ChatFormatting.RED));
-+                    } else
-                     if (!infiniteMaterials) {
-                         texts.add(CommonComponents.EMPTY);
-                         if (this.minecraft.player.experienceLevel < minLevel) {
++                && this.menu.enchantClue[i] != -1
+                 && (
+                     this.menu.getGoldCount() >= i + 1 && this.minecraft.player.experienceLevel >= this.menu.costs[i]
+                         || this.minecraft.player.hasInfiniteMaterials()
+@@ -166,6 +_,10 @@
+             .registryAccess()
+             .lookupOrThrow(Registries.ENCHANTMENT)
+             .get(this.menu.enchantClue[index]);
++        // Neo: display the clue tooltip regardless of if there is an enchant or what level it is
++        if (enchant.isEmpty() && cost > 0) {
++            return BLANK_CLUE;
++        }
+         return !enchant.isEmpty() && cost > 0 && enchantLevel >= 0
+             ? Component.translatable("container.enchant.clue", Enchantment.getFullname(enchant.get(), enchantLevel)).withStyle(ChatFormatting.WHITE)
+             : null;
+@@ -173,6 +_,8 @@
+ 
+     private Tooltip getTooltip(int index, Component clue) {
+         if (this.minecraft.player.hasInfiniteMaterials()) {
++            // Neo: Skip creative short circuit for the blank limited enchantability cost
++            if (clue != BLANK_CLUE)
+             return Tooltip.create(clue, null);
+         }
+ 
+@@ -180,6 +_,10 @@
+         int lapisCost = index + 1;
+         int cost = this.menu.costs[index];
+         List<Component> costs = new ArrayList<>();
++        // Neo: indicate limited enchantability
++        if (clue == BLANK_CLUE) {
++            costs.add(Component.translatable("neoforge.container.enchant.limitedEnchantability").withStyle(ChatFormatting.RED));
++        } else
+         if (this.minecraft.player.experienceLevel < cost) {
+             costs.add(Component.translatable("container.enchant.level.requirement", this.menu.costs[index]).withStyle(ChatFormatting.RED));
+         } else {

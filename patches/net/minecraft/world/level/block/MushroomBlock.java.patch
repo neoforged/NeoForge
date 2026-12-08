@@ -1,14 +1,18 @@
 --- a/net/minecraft/world/level/block/MushroomBlock.java
 +++ b/net/minecraft/world/level/block/MushroomBlock.java
-@@ -72,11 +_,21 @@
-     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-         BlockPos belowPos = pos.below();
-         BlockState below = level.getBlockState(belowPos);
--        return below.is(BlockTags.OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT) ? true : level.getRawBrightness(pos, 0) < 13 && this.mayPlaceOn(below, level, belowPos);
-+        // Neo: let the block decide whether it can sustain this plant
-+        var soilDecision = below.canSustainPlant(level, belowPos, net.minecraft.core.Direction.UP, state);
-+        return below.is(BlockTags.OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT) ? true : soilDecision.isDefault() ? (level.getRawBrightness(pos, 0) < 13 && this.mayPlaceOn(below, level, belowPos)) : soilDecision.isTrue();
-     }
+@@ -79,6 +_,11 @@
+         } else {
+             BlockPos belowPos = pos.below();
+             BlockState below = level.getBlockState(belowPos);
++            // Neo: let the block decide whether it can sustain this plant
++            var soilDecision = below.canSustainPlant(level, belowPos, net.minecraft.core.Direction.UP, level.getBlockState(pos));
++            if (!soilDecision.isDefault()) {
++                return soilDecision.isTrue();
++            }
+             if (below.is(BlockTags.OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT)) {
+                 return true;
+             } else {
+@@ -89,6 +_,14 @@
  
      public boolean growMushroom(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
          Optional<? extends Holder<Feature>> feature = level.registryAccess().lookupOrThrow(Registries.FEATURE).get(this.feature);

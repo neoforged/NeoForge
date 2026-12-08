@@ -1,7 +1,7 @@
 --- a/net/minecraft/client/gui/screens/advancements/AdvancementsScreen.java
 +++ b/net/minecraft/client/gui/screens/advancements/AdvancementsScreen.java
 @@ -52,6 +_,10 @@
-     private final Map<AdvancementHolder, AdvancementTab> tabs = Maps.newLinkedHashMap();
+     private final Map<AdvancementHolder, AdvancementTab> tabs = new LinkedHashMap<>();
      private @Nullable AdvancementTab selectedTab;
      private boolean isScrolling;
 +    /// Neo: holds the current tab page
@@ -43,8 +43,8 @@
                      break;
 @@ -147,6 +_,12 @@
      @Override
-     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-         super.extractRenderState(graphics, mouseX, mouseY, a);
+     public void extractRenderState(GuiGraphicsExtractor graphics) {
+         super.extractRenderState(graphics);
 +        // Neo: render page indicator
 +        if (this.maxPages != 0) {
 +            net.minecraft.network.chat.Component page = Component.literal(String.format("%d / %d", this.tabPage + 1, this.maxPages + 1));
@@ -55,14 +55,14 @@
          this.extractInside(graphics);
          graphics.nextStratum();
 @@ -212,10 +_,18 @@
-         graphics.blit(RenderPipelines.GUI_TEXTURED, WINDOW_LOCATION, this.leftPos, this.topPos, 0.0F, 0.0F, 252, 140, 256, 256);
+         graphics.blit(GuiPipeline.TEXTURED, WINDOW_LOCATION, this.leftPos, this.topPos, 0.0F, 0.0F, 252, 140, 256, 256);
          if (this.tabs.size() > 1) {
              for (AdvancementTab tab : this.tabs.values()) {
 +                // Neo: only render tabs of the active page
 +                if (tab.getPage() != this.tabPage) {
 +                    continue;
 +                }
-                 tab.extractTab(graphics, this.leftPos, this.topPos, mouseX, mouseY, tab == this.selectedTab);
+                 tab.extractTab(graphics, this.leftPos, this.topPos, tab == this.selectedTab);
              }
  
              for (AdvancementTab tab : this.tabs.values()) {
@@ -81,6 +81,6 @@
 +                if (tab.getPage() != this.tabPage) {
 +                    continue;
 +                }
-                 if (tab.isMouseOver(this.leftPos, this.topPos, mouseX, mouseY)) {
-                     graphics.setTooltipForNextFrame(this.font, tab.getTitle(), mouseX, mouseY);
+                 if (tab.isMouseOver(this.leftPos, this.topPos, graphics.mouseX(), graphics.mouseY())) {
+                     graphics.setTooltipForNextFrame(this.font, tab.getTitle(), graphics.mouseX(), graphics.mouseY());
                  }

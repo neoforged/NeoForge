@@ -14,8 +14,8 @@ import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -65,7 +65,7 @@ public final class IntersectionFluidIngredient extends FluidIngredient {
     public Stream<Holder<Fluid>> generateFluids() {
         return children.stream()
                 .flatMap(child -> child.fluids().stream())
-                .filter(fluid -> test(new FluidStack(fluid, FluidType.BUCKET_VOLUME)));
+                .filter(fluid -> test(new FluidStack(fluid, FluidInstance.BUCKET_VOLUME)));
     }
 
     @Override

@@ -4,15 +4,15 @@
  import com.mojang.authlib.GameProfile;
  import net.minecraft.server.level.ClientInformation;
  
--public record CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred) {
-+public record CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred, net.neoforged.neoforge.network.connection.ConnectionType connectionType) {
-+    /// @deprecated Neo: Use [#CommonListenerCookie(GameProfile, int, ClientInformation, boolean, net.neoforged.neoforge.network.connection.ConnectionType)] instead,
+-public record CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred, ClientDebugInfo debugInfo) {
++public record CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred, ClientDebugInfo debugInfo, net.neoforged.neoforge.network.connection.ConnectionType connectionType) {
++    /// @deprecated Neo: Use [#CommonListenerCookie(GameProfile, int, ClientInformation, boolean, ClientDebugInfo, net.neoforged.neoforge.network.connection.ConnectionType)] instead,
 +    /// to indicate whether the connection is modded.
 +    @Deprecated
-+    public CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred) {
-+        this(gameProfile, latency, clientInformation, transferred, net.neoforged.neoforge.network.connection.ConnectionType.OTHER);
++    public CommonListenerCookie(GameProfile gameProfile, int latency, ClientInformation clientInformation, boolean transferred, ClientDebugInfo debugInfo) {
++        this(gameProfile, latency, clientInformation, transferred, debugInfo, net.neoforged.neoforge.network.connection.ConnectionType.OTHER);
 +    }
 +
      public static CommonListenerCookie createInitial(GameProfile gameProfile, boolean transferred) {
-         return new CommonListenerCookie(gameProfile, 0, ClientInformation.createDefault(), transferred);
+         return new CommonListenerCookie(gameProfile, 0, ClientInformation.createDefault(), transferred, new ClientDebugInfo());
      }

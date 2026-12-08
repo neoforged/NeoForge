@@ -1,219 +1,63 @@
 --- a/net/minecraft/world/entity/EntityFluidInteraction.java
 +++ b/net/minecraft/world/entity/EntityFluidInteraction.java
-@@ -26,17 +_,32 @@
+@@ -24,8 +_,20 @@
  
  public class EntityFluidInteraction {
      private final List<EntityFluidInteraction.Tracker> fluidTrackers = new ArrayList<>();
--    private final Reference2ObjectMap<TagKey<Fluid>, EntityFluidInteraction.CurrentAccumulator> currentAccumulators = new Reference2ObjectArrayMap<>();
-+    private final Reference2ObjectMap<net.neoforged.neoforge.fluids.FluidType, EntityFluidInteraction.CurrentAccumulator> currentAccumulators = new Reference2ObjectArrayMap<>();
-+    /// Neo: Keep track of depth in predicate call
++    /// Neo: holds the call depth of `InFluidPredicate`-based checks
 +    private int predicateDepth = 0;
  
-     public EntityFluidInteraction(Set<TagKey<Fluid>> fluidsWithCurrent) {
-         for (TagKey<Fluid> fluid : fluidsWithCurrent) {
--            this.currentAccumulators.put(fluid, new EntityFluidInteraction.CurrentAccumulator());
-+            // Neo: Handle tracked fluids more generically
-+            //this.currentAccumulators.put(fluid, new EntityFluidInteraction.CurrentAccumulator());
-         }
-     }
- 
      public boolean update(Entity entity, boolean ignoreCurrent) {
--        this.fluidTrackers.removeIf(EntityFluidInteraction.Tracker::reset);
--        this.currentAccumulators.values().forEach(EntityFluidInteraction.CurrentAccumulator::reset);
 +        return this.update(entity, _ -> !ignoreCurrent);
 +    }
 +
 +    /// Neo: overload of [#update(Entity, boolean)] supporting per-fluid sensitivity for fluid pushing
-+    public boolean update(Entity entity, java.util.function.Predicate<net.neoforged.neoforge.fluids.FluidType> typePushPredicate) {
-+        // Neo: only clean up stale trackers and accumulators when they are not being iterated over by a predicated helper
-+        if (this.predicateDepth == 0) {
-+            this.fluidTrackers.removeIf(EntityFluidInteraction.Tracker::reset);
-+            // Neo: remove stale current accumulators
-+            this.currentAccumulators.values().removeIf(EntityFluidInteraction.CurrentAccumulator::resetAndCheckUnused);
-+        } else {
-+            this.fluidTrackers.forEach(EntityFluidInteraction.Tracker::reset);
-+            this.currentAccumulators.values().forEach(EntityFluidInteraction.CurrentAccumulator::resetAndCheckUnused);
++    public boolean update(Entity entity, java.util.function.Predicate<Fluid> fluidPushPredicate) {
++        // Neo: prevent triggering an update while iterating the trackers in a `InFluidPredicate`-based check
++        if (this.predicateDepth > 0) {
++            throw new IllegalStateException("Cannot update interactions while iterating");
 +        }
++
+         this.fluidTrackers.removeIf(EntityFluidInteraction.Tracker::reset);
          AABB box = entity.getFluidInteractionBox();
          if (box == null) {
-             return false;
-@@ -75,8 +_,11 @@
+@@ -65,8 +_,11 @@
                              if (fluidType != lastFluidType) {
                                  lastFluidType = fluidType;
                                  tracker = this.getOrCreateTrackerFor(fluidType);
 -                                if (!ignoreCurrent) {
 +                                // Neo: check fluid-specific sensitivity to fluid pushing
-+                                if (typePushPredicate.test(lastFluidType.value().getFluidType())) {
-                                     current = this.getCurrentAccumulatorFor(fluidType);
++                                if (fluidPushPredicate.test(lastFluidType.value())) {
+                                     current = tracker.getOrCreateCurrentAccumulator();
 +                                } else {
 +                                    current = null;
                                  }
                              }
  
-@@ -89,6 +_,7 @@
- 
-                             tracker.height = Math.max(fluidTop - entityY, tracker.height);
-                             if (current != null) {
-+                                current.idleTicks = 0; // Neo: reset idle counter
-                                 Vec3 flow = fluidState.getFlow(level, mutablePos);
-                                 current.height = Math.max(tracker.height, current.height);
-                                 if (current.height < 0.4) {
-@@ -148,23 +_,41 @@
-         return tracker;
-     }
- 
-+    /// @deprecated Neo: use [#getCurrentAccumulatorFor(net.neoforged.neoforge.fluids.FluidType)] instead
-+    @Deprecated
-     private EntityFluidInteraction.@Nullable CurrentAccumulator getCurrentAccumulatorFor(Holder<Fluid> fluid) {
--        for (Entry<TagKey<Fluid>, EntityFluidInteraction.CurrentAccumulator> entry : Reference2ObjectMaps.fastIterable(this.currentAccumulators)) {
--            if (fluid.is(entry.getKey())) {
--                return entry.getValue();
--            }
--        }
--
--        return null;
--    }
--
-+        return this.getCurrentAccumulatorFor(fluid.value().getFluidType());
+@@ -292,6 +_,106 @@
+     public void visitedFluidDuringMovement(Fluid type) {
+         EntityFluidInteraction.Tracker fluidTracker = this.getOrCreateTrackerFor(type.builtInRegistryHolder());
+         fluidTracker.touchedWhileMoving = true;
 +    }
 +
-+    private EntityFluidInteraction.CurrentAccumulator getCurrentAccumulatorFor(net.neoforged.neoforge.fluids.FluidType fluid) {
-+        return this.currentAccumulators.computeIfAbsent(fluid, _ -> new CurrentAccumulator());
-+    }
-+
-+    /// @deprecated Neo: use [#applyCurrentTo(net.neoforged.neoforge.fluids.FluidType, Entity, double)] instead
-+    @Deprecated
-     public void applyCurrentTo(TagKey<Fluid> fluid, Entity entity, double scale) {
-+        this.applyCurrentTo(getFluidTypeByTag(fluid), entity, scale);
-+    }
-+
-+    public void applyCurrentTo(net.neoforged.neoforge.fluids.FluidType fluid, Entity entity, double scale) {
-         EntityFluidInteraction.CurrentAccumulator current = this.currentAccumulators.get(fluid);
--        if (current != null) {
-+        // Neo: check whether the entity can be pushed by the given fluid
-+        if (current != null && entity.isPushedByFluid(fluid)) {
-             current.applyTo(entity, scale);
-         }
-     }
- 
-+    /// Neo: apply current for all applicable fluids to the given entity
-+    public void applyCurrentTo(Entity entity) {
-+        for (var entry : this.currentAccumulators.entrySet()) {
-+            if (entry.getValue().height > 0D && entity.isPushedByFluid(entry.getKey())) {
-+                entry.getValue().applyTo(entity, entity.getFluidMotionScale(entry.getKey()));
-+            }
-+        }
-+    }
-+
-+    /// @deprecated Neo: use [#getFluidHeight(net.neoforged.neoforge.fluids.FluidType)] instead
-+    @Deprecated
-     public double getFluidHeight(TagKey<Fluid> fluid) {
-         double height = 0.0;
- 
-@@ -177,10 +_,96 @@
-         return height;
-     }
- 
-+    public double getFluidHeight(net.neoforged.neoforge.fluids.FluidType fluid) {
-+        double height = 0.0;
-+
-+        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
-+            if (tracker.height > height && tracker.fluidType.value().getFluidType() == fluid) {
-+                height = tracker.height;
-+            }
-+        }
-+
-+        return height;
-+    }
-+
-+    public <E extends Entity> double getMaxFluidHeightMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
-+        this.predicateDepth += 1;
-+        int fluidCount = this.fluidTrackers.size();
-+        double maxHeight = 0D;
-+        for (int i = 0; i < fluidCount; ++i) {
-+            Tracker tracker = this.fluidTrackers.get(i);
-+            if (tracker.height > maxHeight && predicate.test(entity, tracker.fluidType.value().getFluidType(), tracker.height)) {
-+                maxHeight = tracker.height;
-+            }
-+        }
-+        this.predicateDepth -= 1;
-+        return maxHeight;
-+    }
-+
-+    public net.neoforged.neoforge.fluids.FluidType getMaxHeightFluidType() {
-+        double maxHeight = 0D;
-+        var maxHeightType = net.neoforged.neoforge.common.NeoForgeMod.EMPTY_TYPE.value();
-+        for (Tracker tracker : this.fluidTrackers) {
-+            if (tracker.height > maxHeight) {
-+                maxHeight = tracker.height;
-+                maxHeightType = tracker.fluidType.value().getFluidType();
-+            }
-+        }
-+        return maxHeightType;
-+    }
-+
-+    /// Neo: {@return the fall distance modifier to apply for the given entity}
-+    public float getFallDistanceModifier(Entity entity) {
-+        float minMod = 1F;
-+        for (Tracker tracker : this.fluidTrackers) {
-+            var fluidType = tracker.fluidType.value().getFluidType();
-+            if (tracker.height <= 0D || fluidType.isVanilla() || fluidType.getIsWaterLike()) {
-+                continue;
-+            }
-+            float mod = entity.getFluidFallDistanceModifier(fluidType);
-+            if (mod < minMod) {
-+                minMod = mod;
-+            }
-+        }
-+        return minMod;
-+    }
-+
-+    /// @deprecated Neo: use [#isInFluid(net.neoforged.neoforge.fluids.FluidType)] instead
-+    @Deprecated
-     public boolean isInFluid(TagKey<Fluid> fluid) {
-         return this.getFluidHeight(fluid) > 0.0;
-     }
- 
-+    public boolean isInFluid(net.neoforged.neoforge.fluids.FluidType fluid) {
-+        return this.getFluidHeight(fluid) > 0.0;
-+    }
-+
-+    /// Neo: {@return whether the owning entity is in any fluid}
-+    public boolean isInAnyFluid() {
-+        for (Tracker tracker : this.fluidTrackers) {
-+            if (tracker.height > 0D) {
-+                return true;
-+            }
-+        }
-+        return false;
-+    }
-+
++    /// Neo: {@return whether the entity is in any fluid matching the given predicate}
 +    public <E extends Entity> boolean isInFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
-+        this.predicateDepth += 1;
-+        int fluidCount = this.fluidTrackers.size();
-+        for (int i = 0; i < fluidCount; ++i) {
-+            Tracker tracker = this.fluidTrackers.get(i);
-+            if (tracker.height > 0D && predicate.test(entity, tracker.fluidType.value().getFluidType(), tracker.height)) {
-+                this.predicateDepth -= 1;
-+                return true;
-+            }
-+        }
-+        this.predicateDepth -= 1;
-+        return false;
-+    }
-+
-+    /// @deprecated Neo: use [#isEyeInFluid(net.neoforged.neoforge.fluids.FluidType)] instead
-+    @Deprecated
-     public boolean isEyeInFluid(TagKey<Fluid> fluid) {
-         for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
-             if (tracker.eyesInside && tracker.fluidType.is(fluid)) {
-@@ -191,10 +_,62 @@
-         return false;
-     }
- 
-+    public boolean isEyeInFluid(net.neoforged.neoforge.fluids.FluidType fluid) {
++        this.predicateDepth++;
 +        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
-+            if (tracker.eyesInside && tracker.fluidType.value().getFluidType() == fluid) {
++            if (tracker.height > 0.0 && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                this.predicateDepth--;
++                return true;
++            }
++        }
++        this.predicateDepth--;
++
++        return false;
++    }
++
++    /// Neo: {@return whether the entity's eyes are in the given fluid}
++    public boolean isEyeInFluid(Fluid fluid) {
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.eyesInside && tracker.fluidType.value() == fluid) {
 +                return true;
 +            }
 +        }
@@ -221,52 +65,79 @@
 +        return false;
 +    }
 +
++    /// Neo: {@return whether the entity's eyes are in any fluid matching the given predicate}
 +    public <E extends Entity> boolean isEyeInFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
-+        this.predicateDepth += 1;
-+        int fluidCount = this.fluidTrackers.size();
-+        for (int i = 0; i < fluidCount; ++i) {
-+            Tracker tracker = this.fluidTrackers.get(i);
-+            if (tracker.eyesInside && predicate.test(entity, tracker.fluidType.value().getFluidType(), tracker.height)) {
-+                this.predicateDepth -= 1;
++        this.predicateDepth++;
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.eyesInside && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                this.predicateDepth--;
 +                return true;
 +            }
 +        }
-+        this.predicateDepth -= 1;
++        this.predicateDepth--;
++
 +        return false;
 +    }
 +
-+    public net.neoforged.neoforge.fluids.FluidType getFirstEyeInFluid() {
++    /// Neo: {@return the height of the given fluid}
++    public double getFluidHeight(Fluid fluid) {
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.fluidType.value() == fluid) {
++                return tracker.height;
++            }
++        }
++        return 0D;
++    }
++
++    /// Neo: {@return the highest fluid}
++    public Fluid getMaxHeightFluid() {
++        double height = 0.0;
++        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.height > height) {
++                height = tracker.height;
++                fluid = tracker.fluidType.value();
++            }
++        }
++        return fluid;
++    }
++
++    /// Neo: {@return the highest fluid with the given tag}
++    public Fluid getMaxHeightFluid(TagKey<Fluid> fluidTag) {
++        double height = 0.0;
++        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
++        for (EntityFluidInteraction.Tracker tracker : this.fluidTrackers) {
++            if (tracker.height > height && tracker.fluidType.is(fluidTag)) {
++                height = tracker.height;
++                fluid = tracker.fluidType.value();
++            }
++        }
++        return fluid;
++    }
++
++    /// Neo: {@return the highest fluid matching the given predicate}
++    public <E extends Entity> Fluid getMaxHeightFluidMatching(E entity, net.neoforged.neoforge.fluids.InFluidPredicate<E> predicate) {
++        this.predicateDepth++;
++        double maxHeight = 0D;
++        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
++        for (Tracker tracker : this.fluidTrackers) {
++            if (tracker.height > maxHeight && predicate.test(entity, tracker.fluidType, tracker.height)) {
++                maxHeight = tracker.height;
++                fluid = tracker.fluidType.value();
++            }
++        }
++        this.predicateDepth--;
++        return fluid;
++    }
++
++    /// Neo: {@return the first tracked fluid covering the entity's eyes}
++    public Fluid getFirstEyeInFluid() {
 +        for (Tracker tracker : this.fluidTrackers) {
 +            if (tracker.eyesInside) {
-+                return tracker.fluidType.value().getFluidType();
++                return tracker.fluidType.value();
 +            }
 +        }
-+        return net.neoforged.neoforge.common.NeoForgeMod.EMPTY_TYPE.value();
-+    }
-+
-+    static net.neoforged.neoforge.fluids.FluidType getFluidTypeByTag(TagKey<Fluid> fluidTag) {
-+        if (fluidTag == net.minecraft.tags.FluidTags.WATER) {
-+            return net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value();
-+        } else if (fluidTag == net.minecraft.tags.FluidTags.LAVA) {
-+            return net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value();
-+        } else {
-+            throw new IllegalArgumentException("Cannot look up tracker by tag for non-vanilla fluid: " + fluidTag);
-+        }
-+    }
-+
-     private static class CurrentAccumulator {
-         private double height;
-         private Vec3 accumulatedCurrent = Vec3.ZERO;
-         private int currentCount;
-+        /// Neo: holds the amount of ticks since this accumulator was last used
-+        private int idleTicks = 0;
-+
-+        /// Neo: reset this accumulator and check whether it is stale
-+        public boolean resetAndCheckUnused() {
-+            this.reset();
-+            this.idleTicks++;
-+            return this.idleTicks > 20;
-+        }
++        return net.minecraft.world.level.material.Fluids.EMPTY;
+     }
  
-         public void reset() {
-             this.height = 0.0;
+     private static class CurrentAccumulator {

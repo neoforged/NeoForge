@@ -28,6 +28,7 @@ public abstract class TestProductionClient extends RunProductionClient {
         selfTestReport.delete();
 
         environment("NEOFORGE_CLIENT_SELFTEST", selfTestReport.getAbsolutePath());
+        systemProperty("renderpearl.vulkan.allowcpudevice", true);
 
         super.exec();
 

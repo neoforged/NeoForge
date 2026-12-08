@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/screens/options/controls/KeyBindsScreen.java
 +++ b/net/minecraft/client/gui/screens/options/controls/KeyBindsScreen.java
-@@ -24,6 +_,16 @@
+@@ -23,6 +_,16 @@
      public long lastKeySelection;
      private KeyBindsList keyBindsList;
      private Button resetButton;
@@ -17,7 +17,7 @@
  
      public KeyBindsScreen(Screen lastScreen, Options options) {
          super(lastScreen, options, TITLE);
-@@ -42,7 +_,8 @@
+@@ -41,7 +_,8 @@
      protected void addFooter() {
          this.resetButton = Button.builder(Component.translatable("controls.resetAll"), button -> {
              for (KeyMapping key : this.options.keyMappings) {
@@ -27,12 +27,15 @@
              }
  
              this.keyBindsList.resetMappingAndUpdateButtons();
-@@ -77,18 +_,67 @@
+@@ -90,15 +_,63 @@
      @Override
      public boolean keyPressed(KeyEvent event) {
          if (this.selectedKey != null) {
++            InputConstants.Key key = InputConstants.getKey(event);
++            if (key.equals(InputConstants.UNKNOWN)) {
++                return true;
++            }
 +            // Neo: capture the pressed key for use in keyReleased to allow combining with a modifier
-+            var key = InputConstants.getKey(event);
 +            if (this.lastPressedModifier == InputConstants.UNKNOWN && net.neoforged.neoforge.client.settings.KeyModifier.isKeyCodeModifier(key)) {
 +                this.lastPressedModifier = key;
 +                this.isLastModifierHeldDown = true;
@@ -58,37 +61,40 @@
 +                this.isLastKeyHeldDown = false;
 +                this.isLastModifierHeldDown = false;
              } else {
--                this.selectedKey.setKey(InputConstants.getKey(event));
--            }
-+                var key = InputConstants.getKey(event);
+                 InputConstants.Key key = InputConstants.getKey(event);
+-                if (key.equals(InputConstants.UNKNOWN)) {
++
 +                if (this.lastPressedKey.equals(key)) {
 +                    this.isLastKeyHeldDown = false;
 +                } else if (this.lastPressedModifier.equals(key)) {
 +                    this.isLastModifierHeldDown = false;
 +                }
- 
++
 +                if (!this.isLastKeyHeldDown && !this.isLastModifierHeldDown) {
 +                    if (!this.lastPressedKey.equals(InputConstants.UNKNOWN)) {
 +                        this.selectedKey.setKeyModifierAndCode(
-+                                net.neoforged.neoforge.client.settings.KeyModifier.getKeyModifier(this.lastPressedModifier),
-+                                this.lastPressedKey
++                              net.neoforged.neoforge.client.settings.KeyModifier.getKeyModifier(this.lastPressedModifier),
++                              this.lastPressedKey
 +                        );
 +                        this.selectedKey.setKey(this.lastPressedKey);
 +                    } else {
 +                        this.selectedKey.setKeyModifierAndCode(
-+                                net.neoforged.neoforge.client.settings.KeyModifier.NONE,
-+                                this.lastPressedModifier
++                              net.neoforged.neoforge.client.settings.KeyModifier.NONE,
++                              this.lastPressedModifier
 +                        );
 +                        this.selectedKey.setKey(this.lastPressedModifier);
 +                    }
 +                    this.lastPressedKey = InputConstants.UNKNOWN;
 +                    this.lastPressedModifier = InputConstants.UNKNOWN;
 +                } else {
-+                    return true;
-+                }
-+            }
+                     return true;
+                 }
+-
+-                this.selectedKey.setKey(key);
+             }
+ 
              this.selectedKey = null;
-             this.lastKeySelection = Util.getMillis();
+@@ -106,7 +_,8 @@
              this.keyBindsList.resetMappingAndUpdateButtons();
              return true;
          } else {
@@ -97,4 +103,4 @@
 +            return super.keyReleased(event);
          }
      }
- 
+ }

@@ -7,11 +7,12 @@ package net.neoforged.neoforge.client.gui.widget;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ScaledWidgetSprites;
 import net.minecraft.client.gui.components.SpriteIconButton;
-import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.gui.modlist.ModListScreen;
@@ -25,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * Custom sprite button subclass to draw an indicator overlay on the button when updates are available.
  */
 @ApiStatus.Internal
-public class ModsButton extends SpriteIconButton.CenteredIcon {
+public class ModsButton extends SpriteIconButton {
     private static final Identifier UPDATE_INDICATOR_ICON = Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "update_indicator");
 
     private VersionChecker.@Nullable Status showNotification;
@@ -35,21 +36,22 @@ public class ModsButton extends SpriteIconButton.CenteredIcon {
             int width,
             int height,
             Component message,
-            int spriteWidth,
-            int spriteHeight,
-            int spriteOffsetX,
-            int spriteOffsetY,
-            WidgetSprites sprite,
+            ScaledWidgetSprites sprites,
             Button.OnPress onPress,
-            @Nullable Component tooltip,
-            Button.@Nullable CreateNarration narration,
+            Tooltip tooltip,
+            Button.CreateNarration narration,
             boolean switchToLoadingAfterPress) {
-        super(width, height, message, spriteWidth, spriteHeight, spriteOffsetX, spriteOffsetY, sprite, onPress, tooltip, narration, switchToLoadingAfterPress);
+        super(0, 0, width, height, message, sprites, DisplayState.ICON_ONLY, onPress, tooltip, narration, switchToLoadingAfterPress);
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractContents(GuiGraphicsExtractor graphics) {
+        extractDefaultSprite(graphics);
+
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0, -1);
+        sprite.extractCenteredSprite(this, graphics);
+        graphics.pose().popMatrix();
 
         if (!hasCheckedForUpdates) {
             showNotification = ClientModLoader.checkForUpdates();
@@ -65,7 +67,7 @@ public class ModsButton extends SpriteIconButton.CenteredIcon {
         int w = getWidth();
         int h = getHeight();
 
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        graphics.blitSprite(GuiPipeline.TEXTURED,
                 UPDATE_INDICATOR_ICON,
                 x + (w / 2) + 5,
                 y + (h / 2) - 13,
@@ -80,14 +82,10 @@ public class ModsButton extends SpriteIconButton.CenteredIcon {
                 Button.DEFAULT_HEIGHT,
                 Button.DEFAULT_HEIGHT,
                 Component.translatable("fml.menu.mods"),
-                15,
-                15,
-                0,
-                -1,
-                new WidgetSprites(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "icon/neo_logo")),
+                new ScaledWidgetSprites(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "icon/neo_logo"), 15, 15),
                 _ -> Minecraft.getInstance().gui.setScreen(ModListScreen.create(parentScreen)),
-                Component.translatable("fml.menu.mods"),
-                null,
+                Tooltip.create(Component.translatable("fml.menu.mods")),
+                DEFAULT_NARRATION,
                 false);
     }
 }

@@ -20,6 +20,8 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 
 public interface FluidInstance extends TypedInstance<Fluid>, DataComponentGetter {
+    /// The number of fluid units that a bucket represents.
+    int BUCKET_VOLUME = 1000;
     String FIELD_ID = ItemInstance.FIELD_ID;
     String FIELD_AMOUNT = "amount";
     String FIELD_COMPONENTS = ItemInstance.FIELD_COMPONENTS;
@@ -36,14 +38,4 @@ public interface FluidInstance extends TypedInstance<Fluid>, DataComponentGetter
                     : DataResult.success(fluid));
 
     int amount();
-
-    /// Returns the fluid type of this instance.
-    default FluidType getFluidType() {
-        return typeHolder().value().getFluidType();
-    }
-
-    /// Check if the fluid type of this instance is equal to the given fluid type.
-    default boolean is(FluidType fluidType) {
-        return getFluidType() == fluidType;
-    }
 }
