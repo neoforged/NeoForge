@@ -8,6 +8,9 @@
   "net/minecraft/advancements/Advancement$Builder": [
     "net/neoforged/neoforge/common/extensions/IAdvancementBuilderExtension"
   ],
+  "net/minecraft/advancements/AdvancementHolder": [
+    "net/neoforged/neoforge/common/extensions/AdvancementHolderExtension"
+  ],
   "net/minecraft/client/KeyMapping": [
     "net/neoforged/neoforge/client/extensions/IKeyMappingExtension"
   ],
@@ -20,17 +23,29 @@
   "net/minecraft/client/data/models/ItemModelOutput": [
     "net/neoforged/neoforge/client/extensions/ItemModelOutputExtension"
   ],
+  "net/minecraft/client/data/models/MultiVariant": [
+    "net/neoforged/neoforge/client/extensions/MultiVariantExtension"
+  ],
   "net/minecraft/client/gui/Font": [
     "net/neoforged/neoforge/client/extensions/IFontExtension"
   ],
   "net/minecraft/client/gui/GuiGraphicsExtractor": [
     "net/neoforged/neoforge/client/extensions/GuiGraphicsExtractorExtension"
   ],
+  "net/minecraft/client/gui/components/Button$Builder": [
+    "net/neoforged/neoforge/client/extensions/ButtonBuilderExtension<B>"
+  ],
   "net/minecraft/client/multiplayer/ClientPacketListener": [
     "net/neoforged/neoforge/client/extensions/IClientPacketListenerExtension"
   ],
+  "net/minecraft/client/multiplayer/SessionSearchTrees": [
+    "net/neoforged/neoforge/client/extensions/SessionSearchTreesExtension"
+  ],
   "net/minecraft/client/renderer/OrderedSubmitNodeCollector": [
     "net/neoforged/neoforge/client/extensions/OrderedSubmitNodeCollectorExtension"
+  ],
+  "net/minecraft/client/renderer/SubmitNodeCollection": [
+    "net/neoforged/neoforge/client/extensions/SubmitNodeCollectionExtension"
   ],
   "net/minecraft/client/renderer/SubmitNodeStorage": [
     "net/neoforged/neoforge/client/extensions/SubmitNodeStorageExtension"
@@ -110,6 +125,12 @@
   "net/minecraft/core/HolderLookup$Provider": [
     "net/neoforged/neoforge/common/extensions/IHolderLookupProviderExtension"
   ],
+  "net/minecraft/core/HolderLookup$RegistryLookup": [
+    "net/neoforged/neoforge/common/extensions/HolderLookupRegistryLookupExtension<T>"
+  ],
+  "net/minecraft/core/HolderLookup$RegistryLookup$Delegate": [
+    "net/neoforged/neoforge/common/extensions/HolderLookupRegistryLookupDelegateExtension<T>"
+  ],
   "net/minecraft/core/HolderSet": [
     "net/neoforged/neoforge/common/extensions/IHolderSetExtension<T>"
   ],
@@ -124,6 +145,9 @@
   ],
   "net/minecraft/core/RegistrySetBuilder$UniversalLookup": [
     "net/minecraft/core/HolderLookup<java.lang.Object>"
+  ],
+  "net/minecraft/core/RegistrySetBuilder$PatchedRegistries": [
+    "net/neoforged/neoforge/common/extensions/RegistrySetBuilderPatchedRegistriesExtension"
   ],
   "net/minecraft/core/component/DataComponentGetter": [
     "net/neoforged/neoforge/common/extensions/DataComponentGetterExtension"
@@ -191,8 +215,11 @@
   "net/minecraft/resources/FileToIdConverter": [
     "net/neoforged/neoforge/common/extensions/FileToIdConverterExtension"
   ],
+  "net/minecraft/resources/Identifier": [
+    "net/neoforged/neoforge/common/extensions/IdentifierExtension"
+  ],
   "net/minecraft/resources/ResourceKey": [
-    "java/lang/Comparable<ResourceKey<?>>"
+    "net/neoforged/neoforge/common/extensions/ResourceKeyExtension<T>"
   ],
   "net/minecraft/server/MinecraftServer": [
     "net/neoforged/neoforge/common/extensions/IMinecraftServerExtension"
@@ -247,6 +274,9 @@
   ],
   "net/minecraft/world/entity/vehicle/boat/AbstractBoat": [
     "net/neoforged/neoforge/common/extensions/IAbstractBoatExtension"
+  ],
+  "net/minecraft/world/flag/FeatureFlagRegistry": [
+    "net/neoforged/neoforge/common/extensions/FeatureFlagRegistryExtension"
   ],
   "net/minecraft/world/inventory/MenuType": [
     "net/neoforged/neoforge/common/extensions/IMenuTypeExtension<T>"
@@ -320,6 +350,9 @@
   ],
   "net/minecraft/world/level/block/LeavesBlock": [
     "net/neoforged/neoforge/common/IShearable"
+  ],
+  "net/minecraft/world/level/block/Rotation": [
+    "net/neoforged/neoforge/common/extensions/RotationExtension"
   ],
   "net/minecraft/world/level/block/SeagrassBlock": [
     "net/neoforged/neoforge/common/IShearable"

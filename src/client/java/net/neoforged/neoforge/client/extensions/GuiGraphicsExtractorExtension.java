@@ -5,12 +5,19 @@
 
 package net.neoforged.neoforge.client.extensions;
 
+import com.mojang.datafixers.util.Either;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Extension interface for {@link GuiGraphicsExtractor}.
@@ -63,5 +70,30 @@ public interface GuiGraphicsExtractorExtension {
         }
 
         self().blit(GuiPipeline.TEXTURED, texture, x, y, 0, 0, boundsWidth, boundsHeight, rectWidth, rectHeight, rectWidth, rectHeight);
+    }
+
+    /// Overload of [GuiGraphicsExtractor#setTooltipForNextFrame(Font, List, Optional, int, int, Identifier)] allowing lines before extra space to be specified
+    default void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, int xo, int yo, @Nullable Identifier style, int linesBeforeExtraSpace) {
+        self().setTooltipForNextFrame(font, texts, optionalImage, ItemStack.EMPTY, xo, yo, style, linesBeforeExtraSpace);
+    }
+
+    /// Overload of [GuiGraphicsExtractor#setTooltipForNextFrame(Font, List, Optional, int, int)] with stack context
+    default void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, ItemStack stack, int xo, int yo) {
+        self().setTooltipForNextFrame(font, texts, optionalImage, stack, xo, yo, null);
+    }
+
+    /// Overload of [GuiGraphicsExtractor#setTooltipForNextFrame(Font, List, Optional, int, int, Identifier)] with stack context
+    default void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, ItemStack stack, int xo, int yo, @Nullable Identifier style) {
+        self().setTooltipForNextFrame(font, texts, optionalImage, stack, xo, yo, style, 0);
+    }
+
+    /// Overload of [GuiGraphicsExtractor#setComponentTooltipForNextFrame(Font, List, int, int)] with stack context and support for arbitrary [FormattedText]
+    default void setComponentTooltipForNextFrame(Font font, List<? extends FormattedText> tooltips, int mouseX, int mouseY, ItemStack stack) {
+        self().setComponentTooltipForNextFrame(font, tooltips, mouseX, mouseY, stack, null);
+    }
+
+    /// Overload of [GuiGraphicsExtractor#setComponentTooltipForNextFrame(Font, List, int, int)] with stack context and support for arbitrary [FormattedText] and/or [TooltipComponent]s
+    default void setComponentTooltipFromElementsForNextFrame(Font font, List<Either<FormattedText, TooltipComponent>> elements, int mouseX, int mouseY, ItemStack stack) {
+        self().setComponentTooltipFromElementsForNextFrame(font, elements, mouseX, mouseY, stack, null);
     }
 }
