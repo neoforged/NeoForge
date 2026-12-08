@@ -1,0 +1,28 @@
+--- a/net/minecraft/commands/Commands.java
++++ b/net/minecraft/commands/Commands.java
+@@ -273,6 +_,8 @@
+             PublishCommand.register(dispatcher);
+             UnpublishCommand.register(dispatcher);
+         }
++
++        net.neoforged.neoforge.event.EventHooks.onCommandRegister(dispatcher, commandSelection, context);
+     }
+ 
+     public void performPrefixedCommand(CommandSourceStack sender, String command) {
+@@ -285,6 +_,16 @@
+     }
+ 
+     public static void performCommand(CommandSourceStack executionContext, ParseBox.Result command, String commandString) {
++        var event = new net.neoforged.neoforge.event.CommandEvent(command);
++        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
++            if (event.getException() != null) {
++                executionContext.sendFailure(Component.literal(Util.describeError(event.getException())));
++                LOGGER.error("'/{}' threw an exception", commandString, event.getException());
++            }
++            return;
++        }
++        command = event.getParseResults();
++
+         Profiler.get().push(() -> "/" + commandString);
+         ContextChain<CommandSourceStack> commandChain = finishParsing(command, executionContext);
+ 

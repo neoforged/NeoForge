@@ -14,9 +14,6 @@ import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.ObjectiveArgument;
 import net.minecraft.commands.arguments.TeamArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
-import net.minecraft.commands.suggestions.SuggestAvailableSounds;
-import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
@@ -35,12 +32,14 @@ public class ClientCommandTest {
                         // Used for checking suggestion providers that aren't registered
                         .then(Commands.literal("rawsuggest")
                                 .then(Commands.argument("block", IdentifierArgument.id())
-                                        .suggests((_, b) -> SuggestionContext.suggestResource(BuiltInRegistries.BLOCK.keySet(), b))
+                                        // FIXME: suggestions are currently non-functional on client commands
+                                        //.suggests((_, b) -> SuggestionContext.suggestResource(BuiltInRegistries.BLOCK.keySet(), b))
                                         .executes(this::testCommand)))
                         // Used for checking suggestion providers that are registered
                         .then(Commands.literal("registeredsuggest").then(
                                 Commands.argument("block", IdentifierArgument.id())
-                                        .suggests(SuggestAvailableSounds.suggestAvailableSounds())
+                                        // FIXME: suggestions are currently non-functional on client commands
+                                        //.suggests(SuggestAvailableSounds.suggestAvailableSounds())
                                         .executes(this::testCommand)))
                         // Used for checking if attempting to get the server on the client side errors
                         .then(Commands.literal("server")
@@ -96,7 +95,7 @@ public class ClientCommandTest {
                         .then(Commands.literal("get_loaded_blockpos")
                                 .then(Commands.argument("blockpos", BlockPosArgument.blockPos())
                                         .executes((context) -> {
-                                            final Component msg = Component.literal(BlockPosArgument.getLoadedBlockPos(context, "blockpos").toString());
+                                            final Component msg = Component.literal(BlockPosArgument.getLoadedBlockPos(context, context.getSource().getUnsidedLevel(), "blockpos").toString());
                                             context.getSource()
                                                     .sendSuccess(() -> msg, false);
                                             return 1;

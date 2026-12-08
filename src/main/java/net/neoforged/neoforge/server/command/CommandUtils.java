@@ -9,12 +9,12 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * Utility class for various command-related operations.
@@ -25,9 +25,10 @@ public final class CommandUtils {
     private CommandUtils() {}
 
     public static CompletableFuture<Suggestions> suggestRegistries(
-            final CommandContext<CommandSourceStack> ctx,
+            MinecraftServer server,
+            final CommandContext<?> ignoredContext,
             final SuggestionsBuilder builder) {
-        return SuggestionContext.suggestResource(ctx.getSource().holderLookups().listRegistryKeys().map(ResourceKey::identifier), builder);
+        return SuggestionContext.suggestResource(server.registryAccess().listRegistryKeys().map(ResourceKey::identifier), builder);
     }
 
     public static MutableComponent makeTranslatableWithFallback(String key, Object... args) {

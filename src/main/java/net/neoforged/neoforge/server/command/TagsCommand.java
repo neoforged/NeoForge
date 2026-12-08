@@ -5,7 +5,6 @@
 
 package net.neoforged.neoforge.server.command;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -21,6 +20,7 @@ import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Holder;
@@ -78,23 +78,23 @@ class TagsCommand {
         return Commands.literal("tags")
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("registry", IdentifierArgument.id())
-                        .suggests(CommandUtils::suggestRegistries)
+                        .suggests(SuggestionProviders.serverOnly(CommandUtils::suggestRegistries))
                         .then(Commands.literal("list")
                                 .executes(ctx -> listTags(ctx, 1))
-                                .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                        .executes(ctx -> listTags(ctx, IntegerArgumentType.getInteger(ctx, "page")))))
+                                .then(Commands.argument("page", IntegerArgument.integer(1))
+                                        .executes(ctx -> listTags(ctx, IntegerArgument.getInteger(ctx, "page")))))
                         .then(Commands.literal("get")
                                 .then(Commands.argument("tag", IdentifierArgument.id())
                                         .suggests(getSuggestion(SuggestionContext.ElementSuggestionType.TAGS_WITHOUT_PREFIX))
                                         .executes(ctx -> listTagElements(ctx, 1))
-                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                                .executes(ctx -> listTagElements(ctx, IntegerArgumentType.getInteger(ctx, "page"))))))
+                                        .then(Commands.argument("page", IntegerArgument.integer(1))
+                                                .executes(ctx -> listTagElements(ctx, IntegerArgument.getInteger(ctx, "page"))))))
                         .then(Commands.literal("query")
                                 .then(Commands.argument("element", IdentifierArgument.id())
                                         .suggests(getSuggestion(SuggestionContext.ElementSuggestionType.ELEMENTS))
                                         .executes(ctx -> queryElementTags(ctx, 1))
-                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                                .executes(ctx -> queryElementTags(ctx, IntegerArgumentType.getInteger(ctx, "page")))))));
+                                        .then(Commands.argument("page", IntegerArgument.integer(1))
+                                                .executes(ctx -> queryElementTags(ctx, IntegerArgument.getInteger(ctx, "page")))))));
     }
 
     private static int listTags(final CommandContext<CommandSourceStack> ctx, final int page) throws CommandSyntaxException {

@@ -6,14 +6,14 @@
 package net.neoforged.neoforge.server.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,8 +34,8 @@ class GenerateCommand {
 
         builder.then(Commands.literal("start")
                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                        .then(Commands.argument("chunkRadius", IntegerArgumentType.integer(1, 2500)) // 40000 block radius limit
-                                .then(Commands.argument("progressBar", BoolArgumentType.bool())
+                        .then(Commands.argument("chunkRadius", IntegerArgument.integer(1, 2500)) // 40000 block radius limit
+                                .then(Commands.argument("progressBar", BooleanArgument.bool())
                                         .executes(ctx -> executeGeneration(ctx.getSource(), BlockPosArgument.getSpawnablePos(ctx, "pos"), getInt(ctx, "chunkRadius"), getBool(ctx, "progressBar"))))
                                 .executes(ctx -> executeGeneration(ctx.getSource(), BlockPosArgument.getSpawnablePos(ctx, "pos"), getInt(ctx, "chunkRadius"), true)))));
 
@@ -52,11 +52,11 @@ class GenerateCommand {
     }
 
     private static int getInt(CommandContext<CommandSourceStack> ctx, String name) {
-        return IntegerArgumentType.getInteger(ctx, name);
+        return IntegerArgument.getInteger(ctx, name);
     }
 
     private static boolean getBool(CommandContext<CommandSourceStack> ctx, String name) {
-        return BoolArgumentType.getBool(ctx, name);
+        return BooleanArgument.getBool(ctx, name);
     }
 
     private static int executeGeneration(CommandSourceStack source, BlockPos pos, int chunkRadius, boolean progressBar) {

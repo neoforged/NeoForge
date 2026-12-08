@@ -6,7 +6,6 @@
 package net.neoforged.neoforge.server.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -21,7 +20,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -51,12 +52,12 @@ class DumpCommand {
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
                 .then(Commands.literal("registry")
                         .then(Commands.argument("registry", IdentifierArgument.id())
-                                .suggests(CommandUtils::suggestRegistries)
+                                .suggests(SuggestionProviders.serverOnly(CommandUtils::suggestRegistries))
                                 .executes(context -> dumpRegistry(context, false, false))
-                                .then(Commands.argument(ALPHABETICAL_SORT_PARAM, BoolArgumentType.bool())
-                                        .executes(context -> dumpRegistry(context, BoolArgumentType.getBool(context, ALPHABETICAL_SORT_PARAM), false))
-                                        .then(Commands.argument(PRINT_NUMERIC_ID_PARAM, BoolArgumentType.bool())
-                                                .executes(context -> dumpRegistry(context, BoolArgumentType.getBool(context, ALPHABETICAL_SORT_PARAM), BoolArgumentType.getBool(context, PRINT_NUMERIC_ID_PARAM)))))));
+                                .then(Commands.argument(ALPHABETICAL_SORT_PARAM, BooleanArgument.bool())
+                                        .executes(context -> dumpRegistry(context, BooleanArgument.getBool(context, ALPHABETICAL_SORT_PARAM), false))
+                                        .then(Commands.argument(PRINT_NUMERIC_ID_PARAM, BooleanArgument.bool())
+                                                .executes(context -> dumpRegistry(context, BooleanArgument.getBool(context, ALPHABETICAL_SORT_PARAM), BooleanArgument.getBool(context, PRINT_NUMERIC_ID_PARAM)))))));
     }
 
     private static int dumpRegistry(final CommandContext<CommandSourceStack> ctx, boolean alphabeticalSort, boolean printNumericIds) throws CommandSyntaxException {

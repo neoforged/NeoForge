@@ -28,11 +28,14 @@ import net.minecraft.commands.ParseBox;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.commands.suggestions.AskServer;
 import net.minecraft.commands.suggestions.CustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.common.ClientCommonPacketListener;
+import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -53,7 +56,7 @@ public class ClientCommandHandler {
         final ClientPacketListener connection = event.getPlayer().connection;
         // Some custom server implementations do not send ClientboundCommandsPacket, so we provide a fallback:
         // Must set this, so that suggestions for client-only commands work, if server never sends commands packet
-        connection.commandSuggestions = SuggestionBox.fromFullTree(mergeServerCommands(new CommandDispatcher<>(), CommandBuildContext.simple(connection.enabledFeatures())));
+        connection.commandSuggestions = mergeServerCommands(new CommandDispatcher<>(), CommandBuildContext.simple(connection.enabledFeatures()));
     }
 
     /*
@@ -63,7 +66,11 @@ public class ClientCommandHandler {
      * with server commands in suggestions
      */
     @ApiStatus.Internal
-    public static CommandDispatcher<CommandSourceStack> mergeServerCommands(CommandDispatcher<CommandSourceStack> serverCommands, CommandBuildContext buildContext) {
+    public static SuggestionBox mergeServerCommands(ClientCommonPacketListener listener, ClientboundCommandsPacket packet) {
+        return mergeServerCommands(new CommandDispatcher<>(packet.getRoot(SuggestionBox.COMMAND_NODE_BUILDER)), CommandBuildContext.simple(listener.enabledFeatures()));
+    }
+
+    private static SuggestionBox mergeServerCommands(CommandDispatcher<SuggestionContext> serverCommands, CommandBuildContext buildContext) {
         CommandDispatcher<CommandSourceStack> commandsTemp = new CommandDispatcher<>();
         NeoForge.EVENT_BUS.post(new RegisterClientCommandsEvent(commandsTemp, buildContext));
 
@@ -72,12 +79,12 @@ public class ClientCommandHandler {
         copy(commandsTemp.getRoot(), commands.getRoot());
 
         // Copies the server commands into another RootCommandNode so that redirects can't be used with client commands
-        RootCommandNode<CommandSourceStack> serverCommandsRoot = serverCommands.getRoot();
-        CommandDispatcher<CommandSourceStack> newServerCommands = new CommandDispatcher<>();
+        RootCommandNode<SuggestionContext> serverCommandsRoot = serverCommands.getRoot();
+        CommandDispatcher<SuggestionContext> newServerCommands = new CommandDispatcher<>();
         copy(serverCommandsRoot, newServerCommands.getRoot());
 
         // Copies the client side commands into the server side commands to be used for suggestions
-        CommandHelper.mergeCommandNode(commands.getRoot(), newServerCommands.getRoot(), new IdentityHashMap<>(), getSource(), (context) -> 0, (suggestions) -> {
+        CommandHelper.mergeCommandNode(commands.getRoot(), newServerCommands.getRoot(), new IdentityHashMap<>(), getSource(), _ -> 0, suggestions -> {
             CustomSuggestion customSuggestion = CustomSuggestion.unwrapOrThrow(suggestions);
 
             if (customSuggestion.serializable().type() == AskServer.TYPE) {
@@ -96,7 +103,7 @@ public class ClientCommandHandler {
             return customSuggestion.toBrigadier();
         });
 
-        return newServerCommands;
+        return new SuggestionBox(newServerCommands);
     }
 
     /**

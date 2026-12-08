@@ -52,6 +52,15 @@
          CustomPacketPayload payload = packet.payload();
          if (!(payload instanceof DiscardedPayload)) {
              PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
+@@ -350,7 +_,7 @@
+     @Override
+     public void handleCommands(ClientboundCommandsPacket packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.minecraft.packetProcessor());
+-        this.commandSuggestions = SuggestionBox.fromPacket(packet);
++        this.commandSuggestions = net.neoforged.neoforge.client.ClientCommandHandler.mergeServerCommands(this, packet);
+     }
+ 
+     @Override
 @@ -373,6 +_,8 @@
      }
  
