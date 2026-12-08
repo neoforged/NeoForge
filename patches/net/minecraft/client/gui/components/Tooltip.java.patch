@@ -4,7 +4,7 @@
      private final boolean extraSpaceAfterTitle;
      private final boolean besideCursor;
      private final boolean splitLines;
-+    //Neo: Allow capturing the item
++    /// Neo: holds the item this tooltip was created for
 +    private final ItemStack item;
  
      private Tooltip(Component message, @Nullable Component narration, Optional<TooltipComponent> component, @Nullable Identifier style) {
@@ -57,7 +57,7 @@
 +
 +    /// Neo: {@return the item the tooltip was created for if one exists}
 +    public ItemStack getTooltipItem() {
-+        return item;
++        return this.item;
      }
  
      public Optional<TooltipComponent> component() {

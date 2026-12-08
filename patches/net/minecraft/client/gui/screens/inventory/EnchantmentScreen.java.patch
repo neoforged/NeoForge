@@ -33,7 +33,7 @@
  
      private Tooltip getTooltip(int index, Component clue) {
          if (this.minecraft.player.hasInfiniteMaterials()) {
-+            //Neo: Skip creative short circuit for the blank limited enchantability cost
++            // Neo: Skip creative short circuit for the blank limited enchantability cost
 +            if (clue != BLANK_CLUE)
              return Tooltip.create(clue, null);
          }

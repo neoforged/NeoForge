@@ -7,7 +7,7 @@
 +
 +        /// Neo: {@return the underlying parse results}
 +        public ParseResults<ParseContext> getParseResults() {
-+            return parseResults;
++            return this.parseResults;
 +        }
      }
  }
