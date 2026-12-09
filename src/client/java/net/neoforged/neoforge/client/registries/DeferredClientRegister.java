@@ -157,8 +157,8 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
 
         public <O extends ParticleOptions> DeferredHolder<ParticleProvider<?>, ParticleProvider<O>> registerSpriteRegistration(
                 DeferredHolder<ParticleType<?>, ? extends ParticleType<O>> holder,
-                ParticleResources.SpriteParticleRegistration<O> sup) {
-            return super.register(holder, () -> ParticleResources.instantiateSpriteParticleRegistration(holder.value(), sup));
+                ParticleResources.SpriteParticleRegistration<O> registration) {
+            return super.register(holder, () -> ParticleResources.instantiateSpriteParticleRegistration(holder.value(), registration));
         }
     }
 }
