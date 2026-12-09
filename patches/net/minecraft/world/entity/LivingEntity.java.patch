@@ -156,7 +156,7 @@
 +    /// @param newEffect A mob effect instance
 +    /// @return If the mob effect instance can be applied to this entity
 +    @org.jetbrains.annotations.ApiStatus.OverrideOnly
-     public final boolean canBeAffected(MobEffectInstance newEffect) {
+     public boolean canBeAffected(MobEffectInstance newEffect) {
          if (newEffect.is(MobEffects.INFESTED) && this.is(EntityTypeTags.IMMUNE_TO_INFESTED)) {
              return false;
 @@ -1042,7 +_,7 @@
