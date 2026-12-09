@@ -29,7 +29,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.registries.DeferredClientRegister;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -57,7 +57,7 @@ public class PartEntityTest {
 
     @Mod(value = MOD_ID, dist = Dist.CLIENT)
     public static class ClientEvents {
-        private static final DeferredClientRegister.EntityRenderers ENTITY_RENDERERS = DeferredClientRegister.createEntityRenderers(MOD_ID);
+        private static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS = DependentDeferredRegister.createEntityRenderers(MOD_ID);
 
         public ClientEvents(IEventBus modBus) {
             if (!ENABLED) {

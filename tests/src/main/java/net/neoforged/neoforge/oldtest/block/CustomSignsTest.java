@@ -31,7 +31,7 @@ import net.minecraft.world.level.block.state.properties.WoodType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.registries.DeferredClientRegister;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -78,7 +78,7 @@ public class CustomSignsTest {
 
     @Mod(value = MODID, dist = Dist.CLIENT)
     public static final class Client {
-        private static final DeferredClientRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = DeferredClientRegister.createBlockEntityRenderers(MODID);
+        private static final DependentDeferredRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = DependentDeferredRegister.createBlockEntityRenderers(MODID);
 
         public Client(IEventBus modBus) {
             if (ENABLE) {
