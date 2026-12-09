@@ -33,9 +33,4 @@ public record SyncRegistries() implements ICustomConfigurationTask {
     public Type type() {
         return TYPE;
     }
-
-    @Override
-    public ConfigurationTaskContext context() {
-        return ConfigurationTaskContext.NETWORK;
-    }
 }
