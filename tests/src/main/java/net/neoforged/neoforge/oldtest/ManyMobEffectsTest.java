@@ -52,7 +52,7 @@ public class ManyMobEffectsTest {
 
     private static final Logger LOGGER = LogManager.getLogger();
 
-    private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(BuiltInRegistries.MOB_EFFECT, MODID);
+    private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MODID);
     private static final DeferredHolder<MobEffect, MobEffect> LAST_EFFECT;
 
     static {
