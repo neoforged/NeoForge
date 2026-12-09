@@ -84,6 +84,11 @@ public class DeferredHolder<R, T extends R> extends Holder.Reference<R> implemen
         this.bind(false);
     }
 
+    /// {@return The ID of the registry this DeferredHolder is attached to}
+    public ResourceKey<? extends Registry<R>> getRegistryKey() {
+        return registryKey;
+    }
+
     /**
      * Gets the object stored by this DeferredHolder, if this holder {@linkplain #isBound() is bound}.
      *
