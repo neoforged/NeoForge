@@ -489,27 +489,35 @@ public abstract class PlayerEvent extends LivingEvent {
         }
     }
 
-    /**
-     * Fired when the player is placed into the server via {@link PlayerList#placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)}
-     * <p>
-     * This event is not {@linkplain net.neoforged.bus.api.ICancellableEvent cancellable}, and is fired on the
-     * {@linkplain NeoForge#EVENT_BUS game event bus}.
-     */
+    /// Fired when the player is placed into the server via [PlayerList#placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)].
+    ///
+    /// This event is not [cancellable][ICancellableEvent], and is fired on the
+    /// [game event bus][NeoForge#EVENT_BUS].
     public static class PlayerLoggedInEvent extends PlayerEvent {
-        public PlayerLoggedInEvent(Player player) {
+        public PlayerLoggedInEvent(ServerPlayer player) {
             super(player);
+        }
+
+        /// {@return the player logging in}
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) super.getEntity();
         }
     }
 
-    /**
-     * Fired when the player is removed from the server via {@link PlayerList#remove(ServerPlayer)}
-     * <p>
-     * This event is not {@linkplain net.neoforged.bus.api.ICancellableEvent cancellable}, and is fired on the
-     * {@linkplain NeoForge#EVENT_BUS game event bus}.
-     */
+    /// Fired when the player is removed from the server via [PlayerList#remove(ServerPlayer)].
+    ///
+    /// This event is not [cancellable][ICancellableEvent], and is fired on the
+    /// [game event bus][NeoForge#EVENT_BUS].
     public static class PlayerLoggedOutEvent extends PlayerEvent {
-        public PlayerLoggedOutEvent(Player player) {
+        public PlayerLoggedOutEvent(ServerPlayer player) {
             super(player);
+        }
+
+        /// {@return the player logging out}
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) super.getEntity();
         }
     }
 

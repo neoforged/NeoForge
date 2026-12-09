@@ -920,11 +920,11 @@ public class EventHooks {
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, fromDim, toDim));
     }
 
-    public static void firePlayerLoggedIn(Player player) {
+    public static void firePlayerLoggedIn(ServerPlayer player) {
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
     }
 
-    public static void firePlayerLoggedOut(Player player) {
+    public static void firePlayerLoggedOut(ServerPlayer player) {
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
     }
 
