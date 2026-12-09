@@ -8,7 +8,7 @@
 +        @Override
 +        @SuppressWarnings("unchecked")
 +        public @Nullable <T> T get(DataComponentType<? extends T> type) {
-+            return (T) this.map.get(type);
++            return (T)this.map.get(type);
 +        }
 +
          public <T> DataComponentMap.Builder set(DataComponentType<T> type, @Nullable T value) {

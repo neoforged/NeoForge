@@ -5,7 +5,7 @@
  
          private void broadcastDataValue(AbstractContainerMenu container, int id, int value) {
 +            if (ServerPlayer.this.connection.hasChannel(net.neoforged.neoforge.network.payload.AdvancedContainerSetDataPayload.TYPE)) {
-+                ServerPlayer.this.connection.send(new net.neoforged.neoforge.network.payload.AdvancedContainerSetDataPayload((byte) container.containerId, (short) id, value));
++                ServerPlayer.this.connection.send(new net.neoforged.neoforge.network.payload.AdvancedContainerSetDataPayload((byte)container.containerId, (short)id, value));
 +                return;
 +            }
              ServerPlayer.this.connection.send(new ClientboundContainerSetDataPacket(container.containerId, id, value));
@@ -50,7 +50,7 @@
 +                        this.awardStat(Stats.TIME_SINCE_REST);
 +                    } else {
 +                        float speed = level().clockManager().getInstance(defaultClock.get()).rate();
-+                        int fullTicks = (int) speed;
++                        int fullTicks = (int)speed;
 +                        this.partialTimeSinceRestTick += speed;
 +                        if (this.partialTimeSinceRestTick >= 1) {
 +                            this.partialTimeSinceRestTick = 0;
@@ -198,7 +198,7 @@
  
      @Override
      public OptionalInt openMenu(@Nullable MenuProvider provider) {
-+        return openMenu(provider, (java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf>) null);
++        return openMenu(provider, (java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf>)null);
 +    }
 +
 +    @Override
@@ -215,27 +215,29 @@
              this.closeContainer();
          }
  
-@@ -1448,9 +_,29 @@
+@@ -1448,9 +_,31 @@
  
              return OptionalInt.empty();
          } else {
 +            // Neo: Support sending additional arbitrary data to menu factories on the client-side
 +            byte[] extraData = net.neoforged.neoforge.common.util.FriendlyByteBufUtil.writeCustomData(
-+                    buffer -> {
-+                        provider.writeClientSideData(this, menu, buffer);
-+                        if (extraDataWriter != null) {
-+                            extraDataWriter.accept(buffer);
-+                        }
-+                    },
-+                    this.registryAccess()
++                buffer -> {
++                    provider.writeClientSideData(this, menu, buffer);
++                    if (extraDataWriter != null) {
++                        extraDataWriter.accept(buffer);
++                    }
++                },
++                this.registryAccess()
 +            );
 +            if (extraData.length != 0) {
-+                this.connection.send(new net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload(
++                this.connection.send(
++                    new net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload(
 +                        menu.containerId,
 +                        menu.getType(),
 +                        provider.getDisplayName(),
 +                        extraData
-+                ));
++                    )
++                );
 +            } /*immaculate:off*/ else { /*immaculate:on*/
              this.connection.send(new ClientboundOpenScreenPacket(menu.containerId, menu.getType(), provider.getDisplayName()));
 +            } /*immaculate:ignore*/

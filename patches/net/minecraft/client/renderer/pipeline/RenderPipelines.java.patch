@@ -65,7 +65,7 @@
 -                + baseName
 +                + baseName.getPath()
                  + (locationPostfix != null ? "_" + locationPostfix : "")
-+            )
++        )
          );
          return builder.build();
      }

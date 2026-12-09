@@ -14,7 +14,7 @@
 +    /// Neo: reset the features per step to let them recompute
 +    @org.jetbrains.annotations.ApiStatus.Internal
 +    public void refreshFeaturesPerStep() {
-+        ((net.neoforged.neoforge.common.util.Lazy<?>) this.featuresPerStep).invalidate();
++        ((net.neoforged.neoforge.common.util.Lazy<?>)this.featuresPerStep).invalidate();
      }
  
      public void validate() {

@@ -10,7 +10,7 @@
 +    /// Neo: overload of [#extractEntityInInventoryFollowsMouse(GuiGraphicsExtractor, int, int, int, int, float, float, float, EntityRenderState)]
 +    /// with support for explicit angles instead of mouse position.
 +    public static void renderEntityInInventoryFollowsAngle(
-+            GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, float size, float offsetY, float xAngle, float yAngle, EntityRenderState renderState
++        GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, float size, float offsetY, float xAngle, float yAngle, EntityRenderState renderState
 +    ) {
 +        float translateY = renderState.boundingBoxHeight / 2.0F + offsetY;
          Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI);

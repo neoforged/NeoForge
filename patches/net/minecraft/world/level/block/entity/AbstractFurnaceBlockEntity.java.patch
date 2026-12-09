@@ -6,7 +6,7 @@
                  case 0:
 +                    if (litTotalTime > Short.MAX_VALUE) {
 +                        // Neo: preserve litTime / litDuration ratio on the client as data slots are synced as shorts.
-+                        return net.minecraft.util.Mth.floor(((double) litTimeRemaining / litTotalTime) * Short.MAX_VALUE);
++                        return net.minecraft.util.Mth.floor(((double)litTimeRemaining / litTotalTime) * Short.MAX_VALUE);
 +                    }
 +
                      return AbstractFurnaceBlockEntity.this.litTimeRemaining;

@@ -5,7 +5,7 @@
          int positionPacked = packPositionChannel(z) << 16 | packPositionChannel(y) << 8 | packPositionChannel(x);
          MemoryUtil.memPutInt(pointer + 0L, positionPacked);
 +        // Neo: include tint color alpha channel
-+        MemoryUtil.memPutByte(pointer + 4L, (byte) ARGB.alpha(color));
++        MemoryUtil.memPutByte(pointer + 4L, (byte)ARGB.alpha(color));
          int abgr = ARGB.toABGR(color);
          MemoryUtil.memPutInt(pointer + 5L, abgr);
          MemoryUtil.memPutInt(pointer + 8L, brightnessPacked);

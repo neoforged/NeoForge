@@ -45,13 +45,13 @@
 +                    // Neo: let custom cloud renderer prepare, if present
 +                    if (this.levelRenderState.customCloudsRenderer != null) {
 +                        this.levelRenderState.customCloudsRenderer.prepare(
-+                                this.levelRenderState,
-+                                this.levelRenderState.cameraRenderState.pos,
-+                                cloudStatus,
-+                                this.levelRenderState.cloudColor,
-+                                this.levelRenderState.cloudHeight,
-+                                this.optionsRenderState.cloudRange,
-+                                this.levelRenderState.cameraRenderState.viewRotationMatrix
++                            this.levelRenderState,
++                            this.levelRenderState.cameraRenderState.pos,
++                            cloudStatus,
++                            this.levelRenderState.cloudColor,
++                            this.levelRenderState.cloudHeight,
++                            this.optionsRenderState.cloudRange,
++                            this.levelRenderState.cameraRenderState.viewRotationMatrix
 +                        );
 +                    }
                      this.cloudRenderer
@@ -95,13 +95,13 @@
 +            // Neo: let custom cloud renderer prepare, if present
 +            if (this.levelRenderState.customCloudsRenderer != null) {
 +                this.levelRenderState.customCloudsRenderer.prepare(
-+                        this.levelRenderState,
-+                        this.levelRenderState.cameraRenderState.pos,
-+                        this.optionsRenderState.cloudStatus,
-+                        this.levelRenderState.cloudColor,
-+                        this.levelRenderState.cloudHeight,
-+                        this.optionsRenderState.cloudRange,
-+                        this.levelRenderState.cameraRenderState.viewRotationMatrix
++                    this.levelRenderState,
++                    this.levelRenderState.cameraRenderState.pos,
++                    this.optionsRenderState.cloudStatus,
++                    this.levelRenderState.cloudColor,
++                    this.levelRenderState.cloudHeight,
++                    this.optionsRenderState.cloudRange,
++                    this.levelRenderState.cameraRenderState.viewRotationMatrix
 +                );
 +            }
              this.cloudRenderer

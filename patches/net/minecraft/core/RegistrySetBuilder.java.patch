@@ -86,7 +86,7 @@
 +                /// Neo: {@return the lookup of the given registry, if available}
 +                @Override
 +                public <S> java.util.Optional<HolderLookup<S>> holderLookup(ResourceKey<? extends Registry<? extends S>> registry) {
-+                    return state.allRegistries.lookup(registry).map(lookup -> (HolderLookup<S>) lookup);
++                    return state.allRegistries.lookup(registry).map(lookup -> (HolderLookup<S>)lookup);
 +                }
              };
          }

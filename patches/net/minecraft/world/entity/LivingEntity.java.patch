@@ -384,7 +384,7 @@
      }
  
      public void knockback(double power, double xd, double zd, DamageSource source, float damage, boolean comesFromEffect) {
-+        net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event = net.neoforged.neoforge.common.CommonHooks.onLivingKnockBack(this, (float) power, xd, zd);
++        net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event = net.neoforged.neoforge.common.CommonHooks.onLivingKnockBack(this, (float)power, xd, zd);
 +        if (event.isCanceled()) {
 +            return;
 +        }
@@ -593,14 +593,13 @@
              )
              : 1.0F;
          Vec3 movement = this.handleRelativeFrictionAndCalculateMovement(input, blockFriction);
-@@ -2500,7 +_,9 @@
+@@ -2500,7 +_,8 @@
          boolean isFalling = this.getDeltaMovement().y <= 0.0;
          double oldY = this.getY();
          double baseGravity = this.getEffectiveGravity();
 -        if (this.isInWater()) {
 +        // Neo: allow the entity and the fluid to take control over fluid movement (always returns false for vanilla fluids)
-+        if (this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity))) {
-+        } else if (!this.isInLava()) { // Neo: apply water movement handling to any non-lava fluid without custom movement
++        if (this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity))) {} else if (!this.isInLava()) { // Neo: apply water movement handling to any non-lava fluid without custom movement
              this.travelInWater(input, baseGravity, isFalling, oldY);
          } else {
              this.travelInLava(input, baseGravity, isFalling, oldY);
@@ -723,7 +722,7 @@
 +            ItemStack copy = this instanceof Player ? useItem.copy() : null;
              this.useItem.releaseUsing(this.level(), this, this.getUseItemRemainingTicks());
 +            if (copy != null && useItem.isEmpty()) {
-+                net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem((Player) this, copy, this.getUsedItemHand());
++                net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem((Player)this, copy, this.getUsedItemHand());
 +            }
 +            } /*immaculate:ignore*/
              if (this.useItem.useOnRelease()) {

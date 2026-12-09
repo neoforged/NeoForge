@@ -45,11 +45,11 @@
  
 -        graphics.text(this.font, versionString, 2, this.height - 10, ARGB.white(widgetFade));
 +        int brandingColor = ARGB.white(widgetFade);
-+        net.neoforged.neoforge.internal.BrandingControl.forEachLine(true, true, (index, text) ->
-+                graphics.text(this.font, text, 2, this.height - (10 + index * (this.font.lineHeight + 1)), brandingColor)
++        net.neoforged.neoforge.internal.BrandingControl.forEachLine(
++            true, true, (index, text) -> graphics.text(this.font, text, 2, this.height - (10 + index * (this.font.lineHeight + 1)), brandingColor)
 +        );
-+        net.neoforged.neoforge.internal.BrandingControl.forEachAboveCopyrightLine((index, text) ->
-+                graphics.text(this.font, text, this.width - font.width(text), this.height - (10 + (index + 1) * (this.font.lineHeight + 1)), brandingColor)
++        net.neoforged.neoforge.internal.BrandingControl.forEachAboveCopyrightLine(
++            (index, text) -> graphics.text(this.font, text, this.width - font.width(text), this.height - (10 + (index + 1) * (this.font.lineHeight + 1)), brandingColor)
 +        );
          if (this.realmsNotificationsEnabled() && widgetFade >= 1.0F) {
              this.realmsNotificationsScreen.extractRenderState(graphics);

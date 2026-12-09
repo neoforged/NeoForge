@@ -6,7 +6,7 @@
                      if (this.allowOpFeatures) {
 -                        level.getServer().handleCustomClickAction(custom.id(), custom.payload());
 +                        // Neo: add player and profile context to click action handling
-+                        level.getServer().handleCustomClickAction(custom.id(), custom.payload(), (net.minecraft.server.level.ServerPlayer) player, player.getGameProfile());
++                        level.getServer().handleCustomClickAction(custom.id(), custom.payload(), (net.minecraft.server.level.ServerPlayer)player, player.getGameProfile());
                      }
  
                      hasAnyClickCommand = true;

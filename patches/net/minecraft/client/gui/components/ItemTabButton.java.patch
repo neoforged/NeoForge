@@ -12,7 +12,7 @@
      @Override
      protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
          boolean isAnimating = this.animationTime > 0.0F;
-@@ -75,13 +_,23 @@
+@@ -75,13 +_,25 @@
          graphics.blitSprite(
              GuiPipeline.TEXTURED, this.sprites.get(true, this.isSelected()), this.getX() + xOffset, this.getY(), this.getWidth(), this.getHeight()
          );
@@ -25,6 +25,7 @@
 +        this.extractIconRendering(graphics, iconX, iconY);
 +        this.extractWidgetRenderStateTail(graphics, isAnimating);
 +    }
++
 +    /// Neo: Split out icon rendering to an easily overridable method
 +    protected void extractIconRendering(GuiGraphicsExtractor graphics, int iconX, int iconY) {
          graphics.fakeItem(this.icon, iconX, iconY);
@@ -32,6 +33,7 @@
              graphics.fakeItem(this.secondaryIcon, iconX + this.secondaryIconSpacing, iconY);
          }
 +    }
++
 +    /// Neo: Tail of extractWidgetRenderState. As its own method to reduce removal from the hunk
 +    private void extractWidgetRenderStateTail(GuiGraphicsExtractor graphics, boolean isAnimating) {
  

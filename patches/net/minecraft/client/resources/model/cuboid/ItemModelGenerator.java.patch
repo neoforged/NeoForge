@@ -5,7 +5,7 @@
      @Override
      public UnbakedGeometry geometry() {
 -        return ItemModelGenerator::bake;
-+        return (net.neoforged.neoforge.client.model.ExtendedUnbakedGeometry) ItemModelGenerator::bake;
++        return (net.neoforged.neoforge.client.model.ExtendedUnbakedGeometry)ItemModelGenerator::bake;
      }
  
      @Override

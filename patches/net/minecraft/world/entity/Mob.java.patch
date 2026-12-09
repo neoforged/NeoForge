@@ -22,7 +22,7 @@
 +        target = this.asValidTarget(target);
 +        var event = net.neoforged.neoforge.common.CommonHooks.onLivingChangeTarget(this, target, net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.MOB_TARGET);
 +        if (!event.isCanceled()) {
-+             this.target = event.getNewAboutToBeSetTarget();
++            this.target = event.getNewAboutToBeSetTarget();
 +        }
      }
  
@@ -52,18 +52,17 @@
      }
  
      @Override
-@@ -425,6 +_,14 @@
+@@ -425,6 +_,13 @@
          this.lootTable = input.read("DeathLootTable", LootTable.KEY_CODEC);
          this.lootTableSeed = input.getLongOr("DeathLootTableSeed", 0L);
          this.setNoAi(input.getBooleanOr("NoAI", false));
 +
 +        input.getString("neoforge:spawn_type")
-+                .ifPresent(spawnType -> {
-+                    try {
-+                        this.spawnType = EntitySpawnReason.valueOf(spawnType);
-+                    } catch (Exception ignored) {
-+                    }
-+                });
++            .ifPresent(spawnType -> {
++                try {
++                    this.spawnType = EntitySpawnReason.valueOf(spawnType);
++                } catch (Exception ignored) {}
++            });
      }
  
      @Override

@@ -18,15 +18,15 @@
 +
 +    /// Neo: Allow capturing the item the tooltip was constructed for
 +    private Tooltip(
-+          @Nullable Component title,
-+          List<Component> messages,
-+          @Nullable Component narration,
-+          Optional<TooltipComponent> component,
-+          @Nullable Identifier style,
-+          boolean extraSpaceAfterTitle,
-+          boolean besideCursor,
-+          boolean splitLines,
-+          ItemStack item
++        @Nullable Component title,
++        List<Component> messages,
++        @Nullable Component narration,
++        Optional<TooltipComponent> component,
++        @Nullable Identifier style,
++        boolean extraSpaceAfterTitle,
++        boolean besideCursor,
++        boolean splitLines,
++        ItemStack item
 +    ) {
 +        this.item = item;
          this.title = title;

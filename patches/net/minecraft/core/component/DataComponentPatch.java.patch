@@ -15,7 +15,7 @@
 +        if (value == null) {
 +            throw new IllegalStateException("DataComponentType " + type + " is not patched");
 +        }
-+        return (T) Removed.removedToNull(value);
++        return (T)Removed.removedToNull(value);
 +    }
 +
 +    /// Neo: {@return the component types modified by this patch}

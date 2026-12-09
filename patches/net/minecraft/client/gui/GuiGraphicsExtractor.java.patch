@@ -121,16 +121,16 @@
  
 +    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, ClientTooltipPositioner, int, int, boolean, Identifier, int)] with stack context
 +    public void setTooltipForNextFrame(
-+          Font font,
-+          List<FormattedCharSequence> tooltip,
-+          Optional<TooltipComponent> component,
-+          ItemStack stack,
-+          ClientTooltipPositioner positioner,
-+          int xo,
-+          int yo,
-+          boolean replaceExisting,
-+          @Nullable Identifier style,
-+          int linesBeforeExtraSpace
++        Font font,
++        List<FormattedCharSequence> tooltip,
++        Optional<TooltipComponent> component,
++        ItemStack stack,
++        ClientTooltipPositioner positioner,
++        int xo,
++        int yo,
++        boolean replaceExisting,
++        @Nullable Identifier style,
++        int linesBeforeExtraSpace
 +    ) {
 +        this.tooltipStack = stack;
 +        setTooltipForNextFrame(font, tooltip, component, positioner, xo, yo, replaceExisting, style, linesBeforeExtraSpace);
@@ -146,7 +146,7 @@
      public void setComponentTooltipForNextFrame(Font font, List<Component> lines, int xo, int yo) {
 -        this.setComponentTooltipForNextFrame(font, lines, xo, yo, null);
 +        // Neo: add cast to disambiguate last parameter
-+        this.setComponentTooltipForNextFrame(font, lines, xo, yo, (Identifier) null);
++        this.setComponentTooltipForNextFrame(font, lines, xo, yo, (Identifier)null);
      }
  
      public void setComponentTooltipForNextFrame(Font font, List<Component> lines, int xo, int yo, @Nullable Identifier style) {

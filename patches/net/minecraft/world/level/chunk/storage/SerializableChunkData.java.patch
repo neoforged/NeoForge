@@ -66,7 +66,7 @@
              );
 +            // Neo: deserialize auxiliary light data
 +            if (this.auxLightData != null) {
-+                ((LevelChunk) chunk).getAuxLightManager(this.chunkPos).deserializeNBT(this.auxLightData);
++                ((LevelChunk)chunk).getAuxLightManager(this.chunkPos).deserializeNBT(this.auxLightData);
 +            }
          } else {
              ProtoChunkTicks<Block> blockTicks = ProtoChunkTicks.load(this.packedTicks.blocks());

@@ -23,7 +23,7 @@
                          recipes
                      ),
                      Util.backgroundExecutor()
-@@ -86,36 +_,53 @@
+@@ -86,36 +_,55 @@
      }
  
      public void updateCreativeTags(List<ItemStack> items) {
@@ -39,10 +39,12 @@
 -                CompletableFuture<?> previous = this.creativeByTagSearch;
 -                this.creativeByTagSearch = CompletableFuture.supplyAsync(
 +                CompletableFuture<?> previous = net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getTagSearchTree(key);
-+                net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.putTagSearchTree(key, CompletableFuture.supplyAsync(
++                net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.putTagSearchTree(
++                    key, CompletableFuture.supplyAsync(
                      () -> new IdSearchTree<>(itemStack -> itemStack.tags().map(TagKey::location), items), Util.backgroundExecutor()
 -                );
-+                ));
++                )
++            );
                  previous.cancel(true);
              }
          );

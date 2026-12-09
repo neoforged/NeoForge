@@ -44,7 +44,7 @@
 +                this.partner.resetLove();
 +                return;
 +            }
-+            offspring = (Fox) event.getChild();
++            offspring = (Fox)event.getChild();
              if (offspring != null) {
                  ServerPlayer animalLoveCause = this.animal.getLoveCause();
                  ServerPlayer partnerLoveCause = this.partner.getLoveCause();
