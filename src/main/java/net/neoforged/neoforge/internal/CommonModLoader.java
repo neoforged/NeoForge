@@ -6,7 +6,6 @@
 package net.neoforged.neoforge.internal;
 
 import java.util.concurrent.Executor;
-
 import net.minecraft.SharedConstants;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
