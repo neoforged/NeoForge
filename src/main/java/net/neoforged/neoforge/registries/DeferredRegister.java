@@ -100,17 +100,15 @@ public class DeferredRegister<T> {
         return new DeferredRegister<>(registry.key(), namespace);
     }
 
-    /**
-     * DeferredRegister factory for modded registries or {@linkplain BuiltInRegistries vanilla registries} to lookup based on the provided registry key. Supports both registries that already exist or do not exist yet.
-     * <p>
-     * If the registry is never created, any {@link DeferredHolder}s made from this DeferredRegister will throw an exception.
-     *
-     * @param key       the key of the registry to reference. May come from another DeferredRegister through {@link #getRegistryKey()}.
-     * @param namespace the namespace for all objects registered to this DeferredRegister
-     * @see #create(Registry, String)
-     * @see #createItems(String)
-     * @see #createBlocks(String)
-     */
+    /// [DeferredRegister] factory for modded registries or [vanilla registries][BuiltInRegistries]. Supports both registries that already exist or do not exist yet.
+    ///
+    /// If the registry is never created, any [DeferredHolder]s made from this [DeferredRegister] will throw an exception.
+    ///
+    /// @param key       the key of the registry to reference. May come from another [DeferredRegister] through [#getRegistryKey()].
+    /// @param namespace the namespace for all objects registered to this [DeferredRegister]
+    /// @see #create(Registry, String)
+    /// @see #createItems(String)
+    /// @see #createBlocks(String)
     public static <T> DeferredRegister<T> create(ResourceKey<? extends Registry<T>> key, String namespace) {
         return new DeferredRegister<>(key, namespace);
     }
