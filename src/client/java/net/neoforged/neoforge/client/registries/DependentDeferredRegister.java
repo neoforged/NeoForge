@@ -50,7 +50,7 @@ public class DependentDeferredRegister<A, B> extends DeferredRegister<B> {
     ///
     /// @param registryKey the key of the client registry to reference. May come from another [DeferredRegister] through [#getRegistryKey()].
     /// @param namespace   the namespace for all objects registered to this [DependentDeferredRegister]
-    /// @see #createMenus(String)
+    /// @see #createMenuScreens(String)
     /// @see #createBlockEntityRenderers(String)
     /// @see #createEntityRenderers(String)
     /// @see #createParticleProviders(String)
@@ -62,7 +62,7 @@ public class DependentDeferredRegister<A, B> extends DeferredRegister<B> {
     ///
     /// @param namespace The namespace for all objects registered to this [DependentDeferredRegister]
     /// @see #createDependent(ResourceKey, String)
-    public static MenuScreen createMenus(String namespace) {
+    public static MenuScreen createMenuScreens(String namespace) {
         return new MenuScreen(namespace);
     }
 
