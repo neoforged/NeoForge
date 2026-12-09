@@ -41,28 +41,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /// @see EntityRenderers
 /// @see ParticleProviders
 public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
-    /// [DeferredClientRegister] factory for modded client registries or [vanilla client registries][BuiltInClientRegistries].
-    ///
-    /// If the registry is never created, any [DeferredHolder]s made from this [DeferredClientRegister] will throw an exception.
-    ///
-    /// @param registry  the client registry to register to
-    /// @param namespace the namespace for all objects registered to this [DeferredClientRegister]
-    /// @see #createClient(ResourceKey, String)
-    /// @see #createMenus(String)
-    /// @see #createBlockEntityRenderers(String)
-    /// @see #createEntityRenderers(String)
-    /// @see #createParticleProviders(String)
-    public static <A, B> DeferredClientRegister<A, B> createClient(Registry<B> registry, String namespace) {
-        return createClient(registry.key(), namespace);
-    }
-
     /// [DeferredClientRegister] factory for modded client registries or [vanilla client registries][BuiltInClientRegistries] to lookup based on the provided registry key. Supports both client registries that already exist or do not exist yet.
     ///
     /// If the registry is never created, any [DeferredHolder]s made from this [DeferredClientRegister] will throw an exception.
     ///
     /// @param registryKey the key of the client registry to reference. May come from another [DeferredRegister] through [#getRegistryKey()].
     /// @param namespace   the namespace for all objects registered to this [DeferredClientRegister]
-    /// @see #createClient(Registry, String)
     /// @see #createMenus(String)
     /// @see #createBlockEntityRenderers(String)
     /// @see #createEntityRenderers(String)
@@ -74,7 +58,6 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
     /// Factory for a specialized [DeferredClientRegister] for [`MenuScreens`][ScreenConstructor].
     ///
     /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
-    /// @see #createClient(Registry, String)
     /// @see #createClient(ResourceKey, String)
     public static MenuScreen createMenus(String namespace) {
         return new MenuScreen(namespace);
@@ -83,7 +66,6 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
     /// Factory for a specialized [DeferredClientRegister] for [`BlockEntityRenderers`][BlockEntityRendererProvider].
     ///
     /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
-    /// @see #createClient(Registry, String)
     /// @see #createClient(ResourceKey, String)
     public static BlockEntityRenderers createBlockEntityRenderers(String namespace) {
         return new BlockEntityRenderers(namespace);
@@ -92,7 +74,6 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
     /// Factory for a specialized [DeferredClientRegister] for [`EntityRenderers`][EntityRendererProvider].
     ///
     /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
-    /// @see #createClient(Registry, String)
     /// @see #createClient(ResourceKey, String)
     public static EntityRenderers createEntityRenderers(String namespace) {
         return new EntityRenderers(namespace);
@@ -101,7 +82,6 @@ public class DeferredClientRegister<A, B> extends DeferredRegister<B> {
     /// Factory for a specialized [DeferredClientRegister] for [`ParticleProviders`][ParticleProvider].
     ///
     /// @param namespace The namespace for all objects registered to this [DeferredClientRegister]
-    /// @see #createClient(Registry, String)
     /// @see #createClient(ResourceKey, String)
     public static ParticleProviders createParticleProviders(String namespace) {
         return new ParticleProviders(namespace);
