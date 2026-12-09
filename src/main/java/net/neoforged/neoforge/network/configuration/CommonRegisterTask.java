@@ -34,4 +34,9 @@ public record CommonRegisterTask() implements ICustomConfigurationTask {
         // Version negotiation will have to be implemented properly if a version 2 is ever added.
         sender.accept(new CommonRegisterPayload(1, ConnectionProtocol.PLAY, NetworkRegistry.getCommonPlayChannels(PacketFlow.SERVERBOUND)));
     }
+
+    @Override
+    public ConfigurationTaskContext context() {
+        return ConfigurationTaskContext.NETWORK;
+    }
 }

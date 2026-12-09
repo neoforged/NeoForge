@@ -29,4 +29,9 @@ public record CommonVersionTask() implements ICustomConfigurationTask {
     public void run(Consumer<CustomPacketPayload> sender) {
         sender.accept(new CommonVersionPayload());
     }
+
+    @Override
+    public ConfigurationTaskContext context() {
+        return ConfigurationTaskContext.NETWORK;
+    }
 }

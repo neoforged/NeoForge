@@ -17,6 +17,8 @@ public interface IServerConfigurationPacketListenerExtension extends IServerComm
      * Call when a configuration task is finished
      *
      * @param task The task that was finished
+     * @throws IllegalStateException if {@code task} does not correspond to the currently running task
+     * @apiNote Invoking this method has the same effect as returning true in {@link ConfigurationTask#tick()} of the currently running task
      * @implNote This forces the normally private method implementation in {@link ServerConfigurationPacketListenerImpl#finishCurrentTask(ConfigurationTask.Type)} to become public, and adds this to the signature of {@link ServerConfigurationPacketListener}
      */
     void finishCurrentTask(ConfigurationTask.Type task);

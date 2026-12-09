@@ -64,4 +64,9 @@ public record RegistryDataMapNegotiation(ServerConfigurationPacketListener liste
         });
         sender.accept(new KnownRegistryDataMapsPayload(dataMaps));
     }
+
+    @Override
+    public ConfigurationTaskContext context() {
+        return ConfigurationTaskContext.NETWORK;
+    }
 }

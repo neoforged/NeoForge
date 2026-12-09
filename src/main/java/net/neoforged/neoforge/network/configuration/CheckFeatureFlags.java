@@ -105,4 +105,9 @@ public record CheckFeatureFlags(ServerConfigurationPacketListener listener) impl
     public Type type() {
         return TYPE;
     }
+
+    @Override
+    public ConfigurationTaskContext context() {
+        return ConfigurationTaskContext.NETWORK;
+    }
 }

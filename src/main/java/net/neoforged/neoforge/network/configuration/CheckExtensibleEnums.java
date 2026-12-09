@@ -230,6 +230,11 @@ public record CheckExtensibleEnums(ServerConfigurationPacketListener listener) i
         return TYPE;
     }
 
+    @Override
+    public ConfigurationTaskContext context() {
+        return ConfigurationTaskContext.NETWORK;
+    }
+
     public record EnumEntry(String className, NetworkedEnum.NetworkCheck networkCheck, Optional<ExtensionData> data) {
         public static final StreamCodec<ByteBuf, EnumEntry> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8,

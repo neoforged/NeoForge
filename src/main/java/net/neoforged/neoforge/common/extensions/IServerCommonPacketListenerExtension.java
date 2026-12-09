@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerCommonPacketListener;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,4 +40,9 @@ public interface IServerCommonPacketListenerExtension extends ICommonPacketListe
     default void send(CustomPacketPayload payload, @Nullable ChannelFutureListener listener) {
         this.send(new ClientboundCustomPayloadPacket(payload), listener);
     }
+
+    /**
+     * @return The server the connection is in
+     */
+    MinecraftServer getMinecraftServer();
 }
