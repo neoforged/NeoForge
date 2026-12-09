@@ -108,11 +108,11 @@ public class ClientNeoForgeMod {
     private static final DeferredRegister<MapCodec<? extends ItemModel.Unbaked>> ITEM_MODELS = DeferredRegister.create(ClientRegistries.ITEM_MODEL_TYPE, NeoForgeMod.MOD_ID);
     private static final DeferredRegister<MapCodec<? extends ItemTintSource>> ITEM_TINT_SOURCES = DeferredRegister.create(ClientRegistries.ITEM_TINT_SOURCE_TYPE, NeoForgeMod.MOD_ID);
     private static final DeferredRegister<MapCodec<? extends SpriteSource>> SPRITE_SOURCES = DeferredRegister.create(ClientRegistries.SPRITE_SOURCE_TYPE, NeoForgeMod.MOD_ID);
-    private static final DeferredRegister<MapCodec<? extends CustomUnbakedBlockStateModel>> BLOCK_STATE_MODEL_TYPES = DeferredRegister.create(NeoForgeClientRegistries.BLOCK_STATE_MODEL_TYPE, NeoForgeMod.MOD_ID);
-    private static final DeferredRegister<UnbakedModelLoader<?>> UNBAKED_MODEL_LOADERS = DeferredRegister.create(NeoForgeClientRegistries.UNBAKED_MODEL_LOADER, NeoForgeMod.MOD_ID);
-    private static final DeferredRegister<AnimationTarget> ANIMATION_CHANNEL_TARGETS = DeferredRegister.create(NeoForgeClientRegistries.ANIMATION_CHANNEL_TARGET, Identifier.DEFAULT_NAMESPACE);
-    private static final DeferredRegister<AnimationChannel.Interpolation> ANIMATION_CHANNEL_INTERPOLATIONS = DeferredRegister.create(NeoForgeClientRegistries.ANIMATION_CHANNEL_INTERPOLATION, Identifier.DEFAULT_NAMESPACE);
-    private static final DeferredRegister<PresetEditor> WORLD_PRESET_EDITORS = DeferredRegister.create(NeoForgeClientRegistries.WORLD_PRESET_EDITOR, Identifier.DEFAULT_NAMESPACE);
+    private static final DeferredRegister<MapCodec<? extends CustomUnbakedBlockStateModel>> BLOCK_STATE_MODEL_TYPES = DeferredRegister.create(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, NeoForgeMod.MOD_ID);
+    private static final DeferredRegister<UnbakedModelLoader<?>> UNBAKED_MODEL_LOADERS = DeferredRegister.create(NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER, NeoForgeMod.MOD_ID);
+    private static final DeferredRegister<AnimationTarget> ANIMATION_CHANNEL_TARGETS = DeferredRegister.create(NeoForgeClientRegistries.Keys.ANIMATION_CHANNEL_TARGET, Identifier.DEFAULT_NAMESPACE);
+    private static final DeferredRegister<AnimationChannel.Interpolation> ANIMATION_CHANNEL_INTERPOLATIONS = DeferredRegister.create(NeoForgeClientRegistries.Keys.ANIMATION_CHANNEL_INTERPOLATION, Identifier.DEFAULT_NAMESPACE);
+    private static final DeferredRegister<PresetEditor> WORLD_PRESET_EDITORS = DeferredRegister.create(NeoForgeClientRegistries.Keys.WORLD_PRESET_EDITOR, Identifier.DEFAULT_NAMESPACE);
 
     private static Identifier neoForgeId(String path) {
         return Identifier.fromNamespaceAndPath("neoforge", path);
