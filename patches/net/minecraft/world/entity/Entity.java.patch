@@ -37,7 +37,7 @@
          this.entityData = entityDataBuilder.build();
          this.interpolationHandler = this.createInterpolationHandler();
          this.setPos(0.0, 0.0, 0.0);
-+        this.dimensions = net.neoforged.neoforge.event.EventHooks.getEntitySizeForge(this, Pose.STANDING, this.dimensions).getNewSize();
++        this.dimensions = net.neoforged.neoforge.event.EventHooks.getEnityDimensions(this, Pose.STANDING, this.dimensions);
          this.eyeHeight = this.dimensions.eyeHeight();
 +        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityEvent.EntityConstructing(this));
      }
@@ -297,7 +297,7 @@
          EntityDimensions oldDim = this.dimensions;
          Pose pose = this.getPose();
          EntityDimensions newDim = this.getDimensions(pose);
-+        newDim = net.neoforged.neoforge.event.EventHooks.getEntitySizeForge(this, pose, oldDim, newDim).getNewSize();
++        newDim = net.neoforged.neoforge.event.EventHooks.getEnityDimensions(this, pose, oldDim, newDim);
          this.dimensions = newDim;
          this.eyeHeight = newDim.eyeHeight();
          this.reapplyPosition();

@@ -18,7 +18,7 @@
          BlockState belowState = level.getBlockState(below);
 -        if (!this.canBurn(belowState) && !belowState.isFaceSturdy(level, below, Direction.UP)) {
 +        // Neo: use level-sensitive burn check
-+        if (!this.canCatchFire(level, below, Direction.UP) && !belowState.isFaceSturdy(level, below, Direction.UP)) {
++        if (!this.canBurn(level, below, Direction.UP) && !belowState.isFaceSturdy(level, below, Direction.UP)) {
              BlockState result = this.defaultBlockState();
  
              for (Direction direction : Direction.values()) {
@@ -26,7 +26,7 @@
                  if (property != null) {
 -                    result = result.setValue(property, this.canBurn(level.getBlockState(pos.relative(direction))));
 +                    // Neo: use level-sensitive burn check
-+                    result = result.setValue(property, this.canCatchFire(level, pos.relative(direction), direction.getOpposite()));
++                    result = result.setValue(property, this.canBurn(level, pos.relative(direction), direction.getOpposite()));
                  }
              }
  
@@ -45,7 +45,7 @@
  
 -                    if (age == 15 && random.nextInt(4) == 0 && !this.canBurn(level.getBlockState(pos.below()))) {
 +                    // Neo: use level-sensitive burn check
-+                    if (age == 15 && random.nextInt(4) == 0 && !this.canCatchFire(level, pos.below(), Direction.UP)) {
++                    if (age == 15 && random.nextInt(4) == 0 && !this.canBurn(level, pos.below(), Direction.UP)) {
                          level.removeBlock(pos, false);
                          return;
                      }
@@ -73,13 +73,13 @@
              || level.isRainingAt(testPos.south());
      }
  
-+    /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockExtension#getFlammability] instead
++    /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockExtension#getBurnOdds] instead
 +    @Deprecated
      public int getBurnOdds(BlockState state) {
          return state.getValueOrElse(BlockStateProperties.WATERLOGGED, false) ? 0 : this.burnOdds.getInt(state.getBlock());
      }
  
-+    /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockExtension#getFireSpreadSpeed] instead
++    /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockExtension#getIgniteOdds] instead
 +    @Deprecated
      public int getIgniteOdds(BlockState state) {
          return state.getValueOrElse(BlockStateProperties.WATERLOGGED, false) ? 0 : this.igniteOdds.getInt(state.getBlock());
@@ -88,7 +88,7 @@
 -    private void checkBurnOut(Level level, BlockPos pos, int chance, RandomSource random, int age) {
 -        int odds = this.getBurnOdds(level.getBlockState(pos));
 +    private void checkBurnOut(Level level, BlockPos pos, int chance, RandomSource random, int age, Direction face) {
-+        int odds = level.getBlockState(pos).getFlammability(level, pos, face);
++        int odds = level.getBlockState(pos).getBurnOdds(level, pos, face);
          if (random.nextInt(chance) < odds) {
              BlockState oldState = level.getBlockState(pos);
 +            // Neo: let the block react to burnout
@@ -114,7 +114,7 @@
          for (Direction direction : Direction.values()) {
 -            if (this.canBurn(level.getBlockState(pos.relative(direction)))) {
 +            // Neo: use level-sensitive burn check
-+            if (this.canCatchFire(level, pos.relative(direction), direction.getOpposite())) {
++            if (this.canBurn(level, pos.relative(direction), direction.getOpposite())) {
                  return true;
              }
          }
@@ -123,13 +123,13 @@
          for (Direction direction : Direction.values()) {
              BlockState blockState = level.getBlockState(pos.relative(direction));
 -            odds = Math.max(this.getIgniteOdds(blockState), odds);
-+            odds = Math.max(blockState.getFireSpreadSpeed(level, pos.relative(direction), direction.getOpposite()), odds);
++            odds = Math.max(blockState.getIgniteOdds(level, pos.relative(direction), direction.getOpposite()), odds);
          }
  
          return odds;
      }
  
-+    /// @deprecated Neo: use [#canCatchFire(BlockGetter, BlockPos, Direction)] instead
++    /// @deprecated Neo: use [#canBurn(BlockGetter, BlockPos, Direction)] instead
 +    @Deprecated
      @Override
      protected boolean canBurn(BlockState state) {

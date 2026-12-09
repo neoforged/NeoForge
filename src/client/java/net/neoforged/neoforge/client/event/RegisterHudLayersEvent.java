@@ -15,26 +15,24 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.event.IModBusEvent;
-import net.neoforged.neoforge.client.gui.GuiLayer;
-import net.neoforged.neoforge.client.gui.GuiLayerManager;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.HudLayer;
+import net.neoforged.neoforge.client.gui.HudLayerManager;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Allows users to register custom {@link GuiLayer layers} for GUI rendering.
- *
- * <p>See also {@link RenderGuiLayerEvent} to intercept rendering of registered layers.
- *
- * <p>This event is not {@linkplain ICancellableEvent cancellable}.
- *
- * <p>This event is fired on the mod-specific event bus, only on the {@linkplain LogicalSide#CLIENT logical client}.</p>
- */
-public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
-    private final List<GuiLayerManager.NamedLayer> layers;
+/// Allows users to register custom [`layers`][HudLayer] for HUD rendering.
+///
+/// See also [RenderHudLayerEvent] to intercept rendering of registered layers.
+///
+/// This event is not [cancellable][ICancellableEvent].
+///
+/// This event is fired on the mod-specific event bus, only on the [logical client][LogicalSide#CLIENT].
+public class RegisterHudLayersEvent extends Event implements IModBusEvent {
+    private final List<HudLayerManager.NamedLayer> layers;
 
     @ApiStatus.Internal
-    public RegisterGuiLayersEvent(List<GuiLayerManager.NamedLayer> layers) {
+    public RegisterHudLayersEvent(List<HudLayerManager.NamedLayer> layers) {
         this.layers = layers;
     }
 
@@ -44,7 +42,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
      * @param id    A unique resource id for this layer
      * @param layer The layer
      */
-    public void registerBelowAll(Identifier id, GuiLayer layer) {
+    public void registerBelowAll(Identifier id, HudLayer layer) {
         register(Ordering.BEFORE, null, id, layer);
     }
 
@@ -52,11 +50,11 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
      * Registers a layer that renders below another.
      *
      * @param other The id of the layer to render below. This must be a layer you have already registered or one of the
-     *              {@link VanillaGuiLayers vanilla layers}. Do not use other mods' layers.
+     *              {@link VanillaHudLayers vanilla layers}. Do not use other mods' layers.
      * @param id    A unique resource id for this layer
      * @param layer The layer
      */
-    public void registerBelow(Identifier other, Identifier id, GuiLayer layer) {
+    public void registerBelow(Identifier other, Identifier id, HudLayer layer) {
         register(Ordering.BEFORE, other, id, layer);
     }
 
@@ -64,11 +62,11 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
      * Registers an layer that renders above another.
      *
      * @param other The id of the layer to render above. This must be a layer you have already registered or one of the
-     *              {@link VanillaGuiLayers vanilla layers}. Do not use other mods' layers.
+     *              {@link VanillaHudLayers vanilla layers}. Do not use other mods' layers.
      * @param id    A unique resource id for this layer
      * @param layer The layer
      */
-    public void registerAbove(Identifier other, Identifier id, GuiLayer layer) {
+    public void registerAbove(Identifier other, Identifier id, HudLayer layer) {
         register(Ordering.AFTER, other, id, layer);
     }
 
@@ -78,7 +76,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
      * @param id    A unique resource id for this layer
      * @param layer The layer
      */
-    public void registerAboveAll(Identifier id, GuiLayer layer) {
+    public void registerAboveAll(Identifier id, HudLayer layer) {
         register(Ordering.AFTER, null, id, layer);
     }
 
@@ -91,7 +89,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
      * @see #wrapLayer(Identifier, UnaryOperator) use {@code wrapLayer} if you'd like to
      *      wrap the layer to apply pose stack transformations
      */
-    public void replaceLayer(Identifier id, GuiLayer replacement) {
+    public void replaceLayer(Identifier id, HudLayer replacement) {
         wrapLayer(id, old -> replacement);
     }
 
@@ -104,7 +102,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
      * @param wrapper an unary operator which takes in the old layer and returns the new layer that wraps the old one
      * @throws IllegalArgumentException if a layer with the given {@code id} is not yet registered
      */
-    public void wrapLayer(Identifier id, UnaryOperator<GuiLayer> wrapper) {
+    public void wrapLayer(Identifier id, UnaryOperator<HudLayer> wrapper) {
         Objects.requireNonNull(id);
         Objects.requireNonNull(wrapper);
 
@@ -113,7 +111,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
             if (layer.name().equals(id)) {
                 var wrapped = wrapper.apply(layer.layer());
                 Objects.requireNonNull(wrapped, "wrapping layer must not be null");
-                layers.set(i, new GuiLayerManager.NamedLayer(id, wrapped));
+                layers.set(i, new HudLayerManager.NamedLayer(id, wrapped));
                 return;
             }
         }
@@ -121,7 +119,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
         throw new IllegalArgumentException("Attempted to wrap layer with id '" + id + "', which does not exist!");
     }
 
-    private void register(Ordering ordering, @Nullable Identifier other, Identifier key, GuiLayer layer) {
+    private void register(Ordering ordering, @Nullable Identifier other, Identifier key, HudLayer layer) {
         Objects.requireNonNull(key);
         for (var namedLayer : layers) {
             Preconditions.checkArgument(!namedLayer.name().equals(key), "Layer already registered: " + key);
@@ -141,7 +139,7 @@ public class RegisterGuiLayersEvent extends Event implements IModBusEvent {
             insertPosition = otherIndex.getAsInt() + (ordering == Ordering.BEFORE ? 0 : 1);
         }
 
-        layers.add(insertPosition, new GuiLayerManager.NamedLayer(key, layer));
+        layers.add(insertPosition, new HudLayerManager.NamedLayer(key, layer));
     }
 
     private enum Ordering {

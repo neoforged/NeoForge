@@ -68,7 +68,7 @@ public interface IClientItemExtensions {
      * @param swingProcess      Swing process time, Ranging from 0.0 to 1.0. 0.0 when it's done swinging
      * @return true if it should skip applying other transforms and go straight to rendering
      */
-    default boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
+    default boolean applyCustomHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
         return false;
     }
 

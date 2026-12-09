@@ -483,8 +483,8 @@ public interface IBlockStateExtension {
     /// @param pos   Block position in level
     /// @param face  The face that the fire is coming from
     /// @return A number that is used to determine the speed of fire growth around the block
-    default int getFireSpreadSpeed(BlockGetter level, BlockPos pos, Direction face) {
-        return self().getBlock().getFireSpreadSpeed(self(), level, pos, face);
+    default int getIgniteOdds(BlockGetter level, BlockPos pos, Direction face) {
+        return self().getBlock().getIgniteOdds(self(), level, pos, face);
     }
 
     /// Chance that fire will spread and consume this block.
@@ -494,8 +494,8 @@ public interface IBlockStateExtension {
     /// @param pos   Block position in level
     /// @param face  The face that the fire is coming from
     /// @return A number ranging from 0 to 300 relating used to determine if the block will be consumed by fire
-    default int getFlammability(BlockGetter level, BlockPos pos, Direction face) {
-        return self().getBlock().getFlammability(self(), level, pos, face);
+    default int getBurnOdds(BlockGetter level, BlockPos pos, Direction face) {
+        return self().getBlock().getBurnOdds(self(), level, pos, face);
     }
 
     /**

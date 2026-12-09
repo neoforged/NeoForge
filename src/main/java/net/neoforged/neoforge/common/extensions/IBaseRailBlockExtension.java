@@ -47,7 +47,7 @@ public interface IBaseRailBlockExtension {
      * @param cart  The cart asking for the metadata, null if it is not called by EntityMinecart.
      * @return The direction.
      */
-    RailShape getRailDirection(BlockState state, BlockGetter level, BlockPos pos, @Nullable AbstractMinecart cart);
+    RailShape getRailShape(BlockState state, BlockGetter level, BlockPos pos, @Nullable AbstractMinecart cart);
 
     /**
      * Returns true if the given {@link RailShape} is valid for this rail block.

@@ -18,7 +18,7 @@ public interface FireBlockExtension {
     /// @param pos   Block position
     /// @param face  The side the fire is coming from
     /// @return True if the face can catch fire.
-    default boolean canCatchFire(BlockGetter level, BlockPos pos, Direction face) {
+    default boolean canBurn(BlockGetter level, BlockPos pos, Direction face) {
         return level.getBlockState(pos).isFlammable(level, pos, face);
     }
 }

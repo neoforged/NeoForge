@@ -8,35 +8,34 @@ package net.neoforged.neoforge.client.gui;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
-import net.minecraft.client.gui.Gui;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModLoader;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.event.RenderHudEvent;
+import net.neoforged.neoforge.client.event.RenderHudLayerEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.ApiStatus;
 
-/**
- * Manages individual components rendered as part of {@linkplain Gui the hud}, allowing
- * modders to intercept rendering of these components and add their own in-between.
- *
- * <p>Overlays can be registered using the {@link RegisterGuiLayersEvent} event.
- */
+/// Manages individual components rendered as part of [the hud][Hud], allowing
+/// modders to intercept rendering of these components and add their own in-between.
+///
+/// Overlays can be registered using the [RegisterHudLayersEvent] event.
 @ApiStatus.Internal
-public class GuiLayerManager {
+public class HudLayerManager {
     private final List<NamedLayer> layers = new ArrayList<>();
     private boolean initialized = false;
 
-    public record NamedLayer(Identifier name, GuiLayer layer) {}
+    public record NamedLayer(Identifier name, HudLayer layer) {}
 
-    public GuiLayerManager add(Identifier name, GuiLayer layer) {
+    public HudLayerManager add(Identifier name, HudLayer layer) {
         this.layers.add(new NamedLayer(name, layer));
         return this;
     }
 
-    public GuiLayerManager add(Identifier name, GuiLayer layer, BooleanSupplier shouldRender) {
+    public HudLayerManager add(Identifier name, HudLayer layer, BooleanSupplier shouldRender) {
         this.layers.add(new NamedLayer(name, graphics -> {
             if (shouldRender.getAsBoolean()) {
                 layer.render(graphics);
@@ -45,7 +44,7 @@ public class GuiLayerManager {
         return this;
     }
 
-    public GuiLayerManager add(GuiLayerManager child, BooleanSupplier shouldRender) {
+    public HudLayerManager add(HudLayerManager child, BooleanSupplier shouldRender) {
         // Flatten the layers to allow mods to insert layers between vanilla layers.
         for (var entry : child.layers) {
             add(entry.name(), entry.layer, shouldRender);
@@ -54,30 +53,30 @@ public class GuiLayerManager {
     }
 
     public void render(GuiGraphicsExtractor guiGraphics) {
-        if (NeoForge.EVENT_BUS.post(new RenderGuiEvent.Pre(guiGraphics)).isCanceled()) {
+        if (NeoForge.EVENT_BUS.post(new RenderHudEvent.Pre(guiGraphics)).isCanceled()) {
             return;
         }
 
         renderInner(guiGraphics);
 
-        NeoForge.EVENT_BUS.post(new RenderGuiEvent.Post(guiGraphics));
+        NeoForge.EVENT_BUS.post(new RenderHudEvent.Post(guiGraphics));
     }
 
     private void renderInner(GuiGraphicsExtractor guiGraphics) {
         for (var layer : this.layers) {
-            if (!NeoForge.EVENT_BUS.post(new RenderGuiLayerEvent.Pre(guiGraphics, layer.name(), layer.layer())).isCanceled()) {
+            if (!NeoForge.EVENT_BUS.post(new RenderHudLayerEvent.Pre(guiGraphics, layer.name(), layer.layer())).isCanceled()) {
                 layer.layer().render(guiGraphics);
-                NeoForge.EVENT_BUS.post(new RenderGuiLayerEvent.Post(guiGraphics, layer.name(), layer.layer()));
+                NeoForge.EVENT_BUS.post(new RenderHudLayerEvent.Post(guiGraphics, layer.name(), layer.layer()));
             }
         }
     }
 
     public void initModdedLayers() {
         if (initialized) {
-            throw new IllegalStateException("Duplicate initialization of NamedLayeredDraw");
+            throw new IllegalStateException("Duplicate initialization of HudLayerManager");
         }
         initialized = true;
-        ModLoader.postEvent(new RegisterGuiLayersEvent(this.layers));
+        ModLoader.postEvent(new RegisterHudLayersEvent(this.layers));
     }
 
     public int getLayerCount() {

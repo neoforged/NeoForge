@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.commands.CommandBuildContext;
@@ -847,19 +847,19 @@ public class EventHooks {
         NeoForge.EVENT_BUS.post(event);
     }
 
-    public static EntityEvent.Size getEntitySizeForge(Entity entity, Pose pose, EntityDimensions size) {
-        EntityEvent.Size evt = new EntityEvent.Size(entity, pose, size);
-        NeoForge.EVENT_BUS.post(evt);
-        return evt;
+    public static EntityDimensions getEnityDimensions(Entity entity, Pose pose, EntityDimensions size) {
+        EntityEvent.Size event = new EntityEvent.Size(entity, pose, size);
+        NeoForge.EVENT_BUS.post(event);
+        return event.getNewSize();
     }
 
-    public static EntityEvent.Size getEntitySizeForge(Entity entity, Pose pose, EntityDimensions oldSize, EntityDimensions newSize) {
-        EntityEvent.Size evt = new EntityEvent.Size(entity, pose, oldSize, newSize);
-        NeoForge.EVENT_BUS.post(evt);
-        return evt;
+    public static EntityDimensions getEnityDimensions(Entity entity, Pose pose, EntityDimensions oldSize, EntityDimensions newSize) {
+        EntityEvent.Size event = new EntityEvent.Size(entity, pose, oldSize, newSize);
+        NeoForge.EVENT_BUS.post(event);
+        return event.getNewSize();
     }
 
-    public static boolean canLivingConvert(LivingEntity entity, EntityType<? extends LivingEntity> outcome, Consumer<Integer> timer) {
+    public static boolean canLivingConvert(LivingEntity entity, EntityType<? extends LivingEntity> outcome, IntConsumer timer) {
         return !NeoForge.EVENT_BUS.post(new LivingConversionEvent.Pre(entity, outcome, timer)).isCanceled();
     }
 

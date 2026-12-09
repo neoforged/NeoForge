@@ -6,7 +6,7 @@
      protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 -        return state.getValue(this.getShapeProperty()).isSlope() ? SHAPE_SLOPE : SHAPE_FLAT;
 +        // Neo: give modded rails more control over their shape
-+        return this.getRailDirection(state, level, pos, null).isSlope() ? SHAPE_SLOPE : SHAPE_FLAT;
++        return this.getRailShape(state, level, pos, null).isSlope() ? SHAPE_SLOPE : SHAPE_FLAT;
      }
  
      @Override
@@ -16,7 +16,7 @@
          if (!level.isClientSide() && level.getBlockState(pos).is(this)) {
 -            RailShape shape = state.getValue(this.getShapeProperty());
 +            // Neo: give modded rails more control over their shape
-+            RailShape shape = this.getRailDirection(state, level, pos, null);
++            RailShape shape = this.getRailShape(state, level, pos, null);
              if (shouldBeRemoved(pos, level, shape)) {
                  dropResources(state, level, pos);
                  level.removeBlock(pos, movedByPiston);
@@ -26,7 +26,7 @@
  
 -        RailShape current = state.getValue(this.getShapeProperty());
 +        // Neo: give modded rails more control over their shape
-+        RailShape current = this.getRailDirection(state, level, pos, null);
++        RailShape current = this.getRailShape(state, level, pos, null);
          return new RailState(level, pos, state).place(level.hasNeighborSignal(pos), first, current).getState();
      }
  
@@ -35,7 +35,7 @@
          if (!movedByPiston) {
 -            if (state.getValue(this.getShapeProperty()).isSlope()) {
 +            // Neo: give modded rails more control over their shape
-+            if (this.getRailDirection(state, level, pos, null).isSlope()) {
++            if (this.getRailShape(state, level, pos, null).isSlope()) {
                  level.updateNeighborsAt(pos.above(), this);
              }
  
@@ -43,7 +43,7 @@
          return state.setValue(this.getShapeProperty(), isEastWest ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH).setValue(WATERLOGGED, isWaterSource);
      }
  
-+    /// @deprecated Neo: Use [BaseRailBlock#getRailDirection(BlockState, BlockGetter, BlockPos, net.minecraft.world.entity.vehicle.minecart.AbstractMinecart)] for enhanced ability
++    /// @deprecated Neo: Use [BaseRailBlock#getRailShape(BlockState, BlockGetter, BlockPos, net.minecraft.world.entity.vehicle.minecart.AbstractMinecart)] for enhanced ability
 +    ///             If you do change this property be aware that other functions in this/subclasses may break as they can make assumptions about this property
 +    @Deprecated
      public abstract Property<RailShape> getShapeProperty();
@@ -63,7 +63,7 @@
 +
 +    /// Neo: {@return the shape of this rail}
 +    @Override
-+    public RailShape getRailDirection(BlockState state, BlockGetter world, BlockPos pos, net.minecraft.world.entity.vehicle.minecart.@Nullable AbstractMinecart cart) {
++    public RailShape getRailShape(BlockState state, BlockGetter world, BlockPos pos, net.minecraft.world.entity.vehicle.minecart.@Nullable AbstractMinecart cart) {
 +        return state.getValue(getShapeProperty());
      }
  }

@@ -7,8 +7,8 @@
 +    /// Neo: instantiate a menu of this type with the given extended context
 +    @Override
 +    public T create(int containerId, Inventory inventory, net.minecraft.network.RegistryFriendlyByteBuf extraData) {
-+        if (this.constructor instanceof net.neoforged.neoforge.network.IContainerFactory<T> factory) {
-+            return factory.create(containerId, inventory, extraData);
++        if (this.constructor instanceof net.neoforged.neoforge.network.ExtendedMenuSupplier<T> supplier) {
++            return supplier.create(containerId, inventory, extraData);
 +        }
 +        return this.create(containerId, inventory);
 +    }
