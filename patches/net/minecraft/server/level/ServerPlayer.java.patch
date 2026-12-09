@@ -193,17 +193,15 @@
      }
  
      @Override
-@@ -1431,11 +_,20 @@
+@@ -1429,6 +_,7 @@
+         this.containerCounter = this.containerCounter % 100 + 1;
+     }
  
++    /// Neo: See [IMenuProviderExtension.writeClientSideData][net.neoforged.neoforge.common.extensions.IMenuProviderExtension#writeClientSideData(ServerPlayer, AbstractContainerMenu, net.minecraft.network.RegistryFriendlyByteBuf)] for encoding additional client side data
      @Override
      public OptionalInt openMenu(@Nullable MenuProvider provider) {
-+        return openMenu(provider, (java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf>) null);
-+    }
-+
-+    @Override
-+    public OptionalInt openMenu(@Nullable MenuProvider provider, java.util.function.@Nullable Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extraDataWriter) {
          if (provider == null) {
-             return OptionalInt.empty();
+@@ -1436,6 +_,10 @@
          }
  
          if (this.containerMenu != this.inventoryMenu) {
@@ -214,18 +212,13 @@
              this.closeContainer();
          }
  
-@@ -1448,9 +_,29 @@
+@@ -1448,9 +_,24 @@
  
              return OptionalInt.empty();
          } else {
 +            // Neo: Support sending additional arbitrary data to menu factories on the client-side
 +            byte[] extraData = net.neoforged.neoforge.common.util.FriendlyByteBufUtil.writeCustomData(
-+                    buffer -> {
-+                        provider.writeClientSideData(this, menu, buffer);
-+                        if (extraDataWriter != null) {
-+                            extraDataWriter.accept(buffer);
-+                        }
-+                    },
++                    buffer -> provider.writeClientSideData(this, menu, buffer),
 +                    this.registryAccess()
 +            );
 +            if (extraData.length != 0) {

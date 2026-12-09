@@ -11,12 +11,10 @@ import io.netty.channel.ChannelFutureListener;
 import java.nio.file.Path;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.function.Consumer;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.PacketListener;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.PlayerChatMessage;
@@ -120,7 +118,7 @@ public class FakePlayer extends ServerPlayer {
     public void updateOptions(ClientInformation information) {}
 
     @Override
-    public OptionalInt openMenu(@Nullable MenuProvider menuProvider, @Nullable Consumer<RegistryFriendlyByteBuf> extraDataWriter) {
+    public OptionalInt openMenu(@Nullable MenuProvider menuProvider) {
         return OptionalInt.empty();
     }
 
