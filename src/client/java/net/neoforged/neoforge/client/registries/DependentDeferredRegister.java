@@ -36,12 +36,15 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /// Specialized [DeferredRegister] for [client-only registries][BuiltInClientRegistries] whose objects are connected
 /// to a [common registry][BuiltInRegistries], requiring the names of the two related objects to match.
 ///
+/// @param <A> The type of the related common registry
+/// @param <B> The type of the client registry being registered to
+///
 /// @see MenuScreen
 /// @see BlockEntityRenderers
 /// @see EntityRenderers
 /// @see ParticleProviders
 public class DependentDeferredRegister<A, B> extends DeferredRegister<B> {
-    /// [DependentDeferredRegister] factory for modded client registries or [vanilla client registries][BuiltInClientRegistries] to lookup based on the provided registry key. Supports both client registries that already exist or do not exist yet.
+    /// [DependentDeferredRegister] factory for modded client registries or [vanilla client registries][BuiltInClientRegistries]. Supports both client registries that already exist or do not exist yet.
     ///
     /// If the registry is never created, any [DeferredHolder]s made from this [DependentDeferredRegister] will throw an exception.
     ///
