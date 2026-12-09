@@ -1,11 +1,6 @@
 --- a/net/minecraft/server/network/ConfigurationTask.java
 +++ b/net/minecraft/server/network/ConfigurationTask.java
-@@ -2,17 +_,38 @@
- 
- import java.util.function.Consumer;
- import net.minecraft.network.protocol.Packet;
-+import net.neoforged.neoforge.network.configuration.ConfigurationTaskContext;
- 
+@@ -6,13 +_,33 @@
  public interface ConfigurationTask {
      void start(Consumer<Packet<?>> connection);
  
@@ -26,8 +21,8 @@
 +     * Neo: specify the thread on which the task should start
 +     * @return the thread on which the task should start
 +     */
-+    default ConfigurationTaskContext context() {
-+        return ConfigurationTaskContext.SERVER;
++    default net.neoforged.neoforge.network.configuration.ConfigurationTaskContext context() {
++        return net.neoforged.neoforge.network.configuration.ConfigurationTaskContext.SERVER;
 +    }
 +
      record Type(String id) {

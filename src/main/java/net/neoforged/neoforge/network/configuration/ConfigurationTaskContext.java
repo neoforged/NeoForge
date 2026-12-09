@@ -1,14 +1,17 @@
-package net.neoforged.neoforge.network.configuration;
+/*
+ * Copyright (c) NeoForged and contributors
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
 
-import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.minecraft.server.MinecraftServer;
+package net.neoforged.neoforge.network.configuration;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
+import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
+import net.minecraft.server.MinecraftServer;
 
 public enum ConfigurationTaskContext implements Function<ServerConfigurationPacketListener, Executor> {
-
     /**
      * The configuration task should run on the server thread.
      */
@@ -45,6 +48,7 @@ public enum ConfigurationTaskContext implements Function<ServerConfigurationPack
 
     /**
      * Get the {@code Executor} the configuration task should run on.
+     * 
      * @param listener the {@link ServerConfigurationPacketListener} the task belongs to
      * @return the {@link Executor} the configuration task should run on.
      */
