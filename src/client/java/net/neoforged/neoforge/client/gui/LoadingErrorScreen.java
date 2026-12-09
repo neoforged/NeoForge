@@ -43,7 +43,7 @@ public class LoadingErrorScreen extends ErrorScreen {
     private Component warningHeader;
 
     public LoadingErrorScreen(List<ModLoadingIssue> issues, @Nullable File dumpedLocation, Runnable nextScreenTask) {
-        super(Component.literal("Loading Error"), null);
+        super(Component.literal("Loading Error"), Component.empty());
         this.modLoadWarnings = issues.stream()
                 .filter(issue -> issue.severity() == ModLoadingIssue.Severity.WARNING)
                 .map(FormattedIssue::of)
