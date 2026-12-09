@@ -222,16 +222,10 @@
          return configureRepositoryWithSelection(packRepository, selected, forcedFeatures, true);
      }
  
-@@ -2067,6 +_,14 @@
+@@ -2067,6 +_,8 @@
          return true;
      }
  
-+    public void handleCustomClickAction(Identifier id, Optional<Tag> payload, @Nullable ServerPlayer player, GameProfile profile) {
-+        if (!net.neoforged.neoforge.common.CommonHooks.onCustomClickAction(player, profile, id, payload)) {
-+            this.handleCustomClickAction(id, payload);
-+        }
-+    }
-+
 +    /// @deprecated Neo: Use [#handleCustomClickAction(Identifier, Optional, ServerPlayer, GameProfile)] instead
 +    @Deprecated
      public void handleCustomClickAction(Identifier id, Optional<Tag> payload) {

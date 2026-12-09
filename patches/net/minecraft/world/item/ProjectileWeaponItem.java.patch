@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/item/ProjectileWeaponItem.java
 +++ b/net/minecraft/world/item/ProjectileWeaponItem.java
-@@ -24,12 +_,34 @@
+@@ -26,10 +_,14 @@
          super(properties);
      }
  
@@ -14,28 +14,8 @@
 +    @Deprecated
      public abstract Predicate<ItemStack> getAllSupportedProjectiles();
  
-+    /// Neo: Override this method if the weapon stack allows special projectile that would only be used if it's in hand.
-+    /// The default return value is a union-predicate of [ProjectileWeaponItem#getAllSupportedProjectiles(ItemStack)]
-+    /// and [ProjectileWeaponItem#getSupportedHeldProjectiles()]
-+    ///
-+    /// @param stack The ProjectileWeapon stack
-+    /// @return A predicate that returns true for supported projectile stack in hand
-+    public Predicate<ItemStack> getSupportedHeldProjectiles(ItemStack stack) {
-+        return this.getAllSupportedProjectiles(stack).or(getSupportedHeldProjectiles());
-+    }
-+
-+    /// Neo: Override this method if the allowed projectile is weapon stack dependent.
-+    ///
-+    /// @param stack The ProjectileWeapon stack
-+    /// @return A predicate that returns true for all supported projectile stack
-+    public Predicate<ItemStack> getAllSupportedProjectiles(ItemStack stack) {
-+        return this.getAllSupportedProjectiles();
-+    }
-+
      public static ItemStack getHeldProjectile(LivingEntity entity, Predicate<ItemStack> valid) {
-         if (valid.test(entity.getItemInHand(InteractionHand.OFF_HAND))) {
-             return entity.getItemInHand(InteractionHand.OFF_HAND);
-@@ -97,7 +_,8 @@
+@@ -99,7 +_,8 @@
              arrow.setCritArrow(true);
          }
  
@@ -45,7 +25,7 @@
      }
  
      protected static List<ItemStack> draw(ItemStack weapon, ItemStack projectile, LivingEntity shooter) {
-@@ -120,7 +_,8 @@
+@@ -122,7 +_,8 @@
      }
  
      protected static ItemStack useAmmo(ItemStack weapon, ItemStack projectile, LivingEntity holder, boolean forceInfinite) {
@@ -55,24 +35,3 @@
              ? EnchantmentHelper.processAmmoUse(serverLevel, weapon, projectile, 1)
              : 0;
          if (ammoToUse > projectile.getCount()) {
-@@ -139,5 +_,20 @@
-         }
- 
-         return used;
-+    }
-+
-+    /// Neo: {@return the arrow entity to spawn}
-+    public AbstractArrow customArrow(AbstractArrow arrow, ItemStack projectileStack, ItemStack weaponStack) {
-+        return arrow;
-+    }
-+
-+    /// Neo: Controls what ammo ItemStack that Creative Mode should return if the player has no valid ammo in inventory.
-+    /// Modded weapons should override this to return their own ammo if they do not use vanilla arrows.
-+    ///
-+    /// @param player The player (if in context) firing the weapon
-+    /// @param projectileWeaponItem The weapon ItemStack the ammo is for
-+    /// @return The default ammo ItemStack for this weapon
-+    public ItemStack getDefaultCreativeAmmo(@Nullable Player player, ItemStack projectileWeaponItem) {
-+        return Items.ARROW.getDefaultInstance();
-     }
- }

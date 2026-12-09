@@ -5,17 +5,25 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.EventHooks;
 
 public interface IPlayerExtension {
     private Player self() {
         return (Player) this;
+    }
+
+    default boolean hasCorrectToolForDrops(BlockState state, Level level, BlockPos pos) {
+        return EventHooks.doPlayerHarvestCheck(self(), state, level, pos);
     }
 
     /**
