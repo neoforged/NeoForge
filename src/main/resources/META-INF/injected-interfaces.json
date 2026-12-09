@@ -296,9 +296,6 @@
   "net/minecraft/world/item/Item$Properties": [
     "net/neoforged/neoforge/common/extensions/IItemPropertiesExtensions"
   ],
-  "net/minecraft/world/item/Item$TooltipContext": [
-    "net/neoforged/neoforge/common/extensions/ItemTooltipContextExtension"
-  ],
   "net/minecraft/world/item/ItemInstance": [
     "net/neoforged/neoforge/common/extensions/ItemInstanceExtension"
   ],

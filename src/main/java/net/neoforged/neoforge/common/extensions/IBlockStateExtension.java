@@ -44,6 +44,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.waypoints.TrackedWaypoint.Camera;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.common.enums.BubbleColumnDirection;
@@ -650,7 +651,7 @@ public interface IBlockStateExtension {
      * Whether this block hides the neighbors face pointed towards by the given direction.
      * <p>
      * This method should only be used for blocks you don't control, for your own blocks override
-     * {@link net.minecraft.world.level.block.Block#skipRendering(BlockState, BlockState, Direction)}
+     * {@link Block#skipRendering(BlockState, BlockState, Direction)}
      * on the respective block instead
      *
      * @param level         The world

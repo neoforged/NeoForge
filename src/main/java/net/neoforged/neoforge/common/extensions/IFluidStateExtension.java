@@ -30,7 +30,7 @@ public interface IFluidStateExtension {
      * @return the path type of this fluid
      */
     @Nullable
-    default PathType getBlockPathType(BlockGetter level, BlockPos pos, @org.jspecify.annotations.Nullable Mob mob, boolean canFluidLog) {
+    default PathType getBlockPathType(BlockGetter level, BlockPos pos, @Nullable Mob mob, boolean canFluidLog) {
         return self().getType().getBlockPathType(self(), level, pos, mob, canFluidLog);
     }
 
@@ -47,7 +47,7 @@ public interface IFluidStateExtension {
      * @return the path type of this fluid
      */
     @Nullable
-    default PathType getAdjacentBlockPathType(BlockGetter level, BlockPos pos, @org.jspecify.annotations.Nullable Mob mob, PathType originalType) {
+    default PathType getAdjacentBlockPathType(BlockGetter level, BlockPos pos, @Nullable Mob mob, PathType originalType) {
         return self().getType().getAdjacentBlockPathType(self(), level, pos, mob, originalType);
     }
 

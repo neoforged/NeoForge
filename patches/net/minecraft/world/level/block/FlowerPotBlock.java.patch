@@ -64,7 +64,7 @@
          level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
          return InteractionResult.SUCCESS;
      }
-@@ -110,7 +_,12 @@
+@@ -110,7 +_,13 @@
      }
  
      public Block getPotted() {
@@ -73,6 +73,7 @@
 +    }
 +
 +    /// Neo: {@return the empty variant of this pot or this pot if it is itself the empty pot}
++    @Override
 +    public FlowerPotBlock getEmptyPot() {
 +        return this.emptyPot == null ? this : this.emptyPot.get();
      }

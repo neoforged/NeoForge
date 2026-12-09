@@ -58,7 +58,7 @@ public interface IClientItemExtensions {
         return null;
     }
 
-    /// This method returns an [ArmPose][net.minecraft.client.model.HumanoidModel.ArmPose] that will be used when arms holding this item are rendered.
+    /// This method returns an [ArmPose][HumanoidModel.ArmPose] that will be used when arms holding this item are rendered.
     /// Vanilla ones can be used to mimic vanilla behaviour, or custom ones can be defined using enum extensions.
     ///
     /// @param entityLiving The entity holding the item
@@ -177,10 +177,10 @@ public interface IClientItemExtensions {
     }
 
     /**
-     * Called when armor layers are rendered by {@link net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer}.
+     * Called when armor layers are rendered by {@link EquipmentLayerRenderer}.
      * <p>
      * Allows custom dye colors to be specified per-layer; default vanilla behavior allows for only a single dye color
-     * (specified by the {@link net.minecraft.core.component.DataComponents#DYED_COLOR} data component) for all layers.
+     * (specified by the {@link DataComponents#DYED_COLOR} data component) for all layers.
      * <p>
      * Returning 0 here will cause rendering of this layer to be skipped entirely; this is recommended if the layer
      * doesn't need to be rendered for a particular armor slot.

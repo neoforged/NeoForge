@@ -193,7 +193,7 @@
      }
  
      @Override
-@@ -1429,6 +_,7 @@
+@@ -1431,6 +_,7 @@
          this.containerCounter = this.containerCounter % 100 + 1;
      }
  
@@ -201,7 +201,7 @@
      @Override
      public OptionalInt openMenu(@Nullable MenuProvider provider) {
          if (provider == null) {
-@@ -1436,6 +_,10 @@
+@@ -1438,6 +_,10 @@
          }
  
          if (this.containerMenu != this.inventoryMenu) {
@@ -212,7 +212,7 @@
              this.closeContainer();
          }
  
-@@ -1448,9 +_,24 @@
+@@ -1450,9 +_,24 @@
  
              return OptionalInt.empty();
          } else {
@@ -343,7 +343,7 @@
          ItemStack removed = inventory.removeFromSelected(all);
          this.containerMenu
              .findSlot(inventory, inventory.getSelectedSlot())
-@@ -2368,6 +_,45 @@
+@@ -2368,6 +_,48 @@
      public void swingAndResetAttackStrength(InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity) {
          if (this.swing(hand, animation, sendToSwingingEntity)) {
              this.resetAttackStrengthTicker();
@@ -356,11 +356,13 @@
 +    }
 +
 +    /// Neo: {@return the header shown in this player's tab list}
++    @Override
 +    public Component getTabListHeader() {
 +        return this.tabListHeader;
 +    }
 +
 +    /// Neo: {@return the footer shown in this player's tab list}
++    @Override
 +    public Component getTabListFooter() {
 +        return this.tabListFooter;
 +    }
@@ -369,6 +371,7 @@
 +    ///
 +    /// @param header the new header, or [Component#empty()] to clear
 +    /// @param footer the new footer, or [Component#empty()] to clear
++    @Override
 +    public void setTabListHeaderFooter(final Component header, final Component footer) {
 +        if (java.util.Objects.equals(header, this.tabListHeader) && java.util.Objects.equals(footer, this.tabListFooter)) {
 +            return;
