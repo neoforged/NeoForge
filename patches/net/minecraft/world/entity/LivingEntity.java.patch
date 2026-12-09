@@ -827,18 +827,6 @@
      }
  
      private static @EntityEvent.Value byte entityEventForEquipmentBreak(EquipmentSlot equipmentSlot) {
-@@ -3912,6 +_,11 @@
-     }
- 
-     public EquipmentSlot getEquipmentSlotForItem(ItemStack itemStack) {
-+        final EquipmentSlot slot = itemStack.getEquipmentSlot();
-+        if (slot != null) {
-+            // Neo: Allow modders to set a non-default equipment slot for a stack; e.g. a non-armor chestplate-slot item
-+            return slot;
-+        }
-         Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
-         return equippable != null && this.canUseSlot(equippable.slot()) ? equippable.slot() : EquipmentSlot.MAINHAND;
-     }
 @@ -4037,6 +_,10 @@
      }
  

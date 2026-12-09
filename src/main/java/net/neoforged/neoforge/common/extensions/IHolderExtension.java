@@ -35,16 +35,6 @@ public interface IHolderExtension<T> extends IWithData<T> {
         return null;
     }
 
-    /// Get the resource key held by this Holder, or null if none is present. This method will be overridden
-    /// by Holder implementations to avoid allocation associated with [Holder#unwrapKey()].
-    ///
-    /// @deprecated Call either [#key()] or [#keyOrNull()]
-    @Nullable
-    @Deprecated(forRemoval = true, since = "26.3")
-    default ResourceKey<T> getKey() {
-        return ((Holder<T>) this).unwrapKey().orElse(null);
-    }
-
     /// Get the resource key held by this Holder. This method will be overridden by Holder implementations to avoid allocation associated with [Holder#unwrapKey()]
     /// 
     /// @throws IllegalStateException  If the key has not yet been bound and this is a [Holder.Reference]

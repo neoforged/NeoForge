@@ -6,7 +6,6 @@
 package net.neoforged.neoforge.client.extensions.common;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.model.HumanoidModel;
@@ -43,19 +42,6 @@ public interface IClientItemExtensions {
 
     static IClientItemExtensions of(Item item) {
         return ClientExtensionsManager.ITEM_EXTENSIONS.getOrDefault(item, DEFAULT);
-    }
-
-    /**
-     * Returns the font used to render data related to this item as specified in the {@code context}.
-     * Return {@code null} to use the default font.
-     *
-     * @param stack   The item stack
-     * @param context The context in which the font will be used
-     * @return A {@link Font} or null to use the default
-     */
-    @Nullable
-    default Font getFont(ItemStack stack, FontContext context) {
-        return null;
     }
 
     /// This method returns an [ArmPose][HumanoidModel.ArmPose] that will be used when arms holding this item are rendered.

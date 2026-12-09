@@ -279,22 +279,6 @@ public interface IItemExtension {
         return entity.isEquippableInSlot(stack, armorType);
     }
 
-    /// {@return the equipment slot for the stack, or `null` to use the vanilla logic in [LivingEntity#getEquipmentSlotForItem(ItemStack)]}
-    ///
-    /// Override this to set a non-default armor slot for an ItemStack, but _do
-    /// not_ call this to get the equipment slot of said stack; for that, use
-    /// [LivingEntity#getEquipmentSlotForItem(ItemStack)].
-    ///
-    /// @param stack the stack
-    /// @deprecated To be removed in 26.4. Apply the [net.minecraft.world.item.equipment.Equippable] component to your item instead, such as through the
-    ///             [Item.Properties#equippable(EquipmentSlot)] helper, using [Item.Properties#component(DataComponentType, Object)], or dynamically
-    ///             adding the component.
-    @Deprecated(forRemoval = true, since = "26.3")
-    @Nullable
-    default EquipmentSlot getEquipmentSlot(ItemStack stack) {
-        return null;
-    }
-
     /**
      * Called when a entity tries to play the 'swing' animation.
      *

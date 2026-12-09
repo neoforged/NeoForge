@@ -119,15 +119,6 @@
          if (this.isRemoved()) {
              return null;
          }
-@@ -1215,7 +_,7 @@
-         PlayerList playerList = this.server.getPlayerList();
-         playerList.sendPlayerPermissionLevel(this);
-         oldLevel.removePlayerImmediately(this, Entity.RemovalReason.CHANGED_DIMENSION);
--        this.unsetRemoved();
-+        this.revive();
-         ProfilerFiller profiler = Profiler.get();
-         profiler.push("moving");
-         if (lastDimension == Level.OVERWORLD && newLevel.dimension() == Level.NETHER) {
 @@ -1241,6 +_,9 @@
          this.lastSentHealth = -1.0F;
          this.lastSentFood = -1;

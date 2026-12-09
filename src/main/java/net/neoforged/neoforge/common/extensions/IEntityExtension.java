@@ -119,13 +119,6 @@ public interface IEntityExtension {
     void onRemovedFromLevel();
 
     /**
-     * Revives an entity that has been removed from a world.
-     * Used as replacement for entity.removed = true. Having it as a function allows
-     * the entity to react to being revived.
-     */
-    void revive();
-
-    /**
      * This is used to specify that your entity has multiple individual parts, such as the Vanilla Ender Dragon.
      *
      * See {@link EnderDragon} for an example implementation.

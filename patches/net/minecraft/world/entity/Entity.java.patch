@@ -312,7 +312,7 @@
      }
  
      public void checkDespawn() {
-@@ -4247,6 +_,97 @@
+@@ -4247,6 +_,91 @@
  
      protected @Nullable AABB modifyPassengerFluidInteractionBox(AABB passengerBox) {
          return passengerBox;
@@ -377,12 +377,6 @@
 +    @Override
 +    public void onRemovedFromLevel() {
 +        this.isAddedToLevel = false;
-+    }
-+
-+    // Neo: Helper method to stop an entity from being removed if already marked for removal
-+    @Override
-+    public void revive() {
-+        this.unsetRemoved();
 +    }
 +
 +    // Neo: Hookup Attachment data setting

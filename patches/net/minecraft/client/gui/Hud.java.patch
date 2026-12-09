@@ -256,18 +256,12 @@
              if (!this.minecraft.gameMode.canHurtPlayer()) {
                  y += 14;
              }
-@@ -639,7 +_,13 @@
+@@ -639,7 +_,7 @@
              }
  
              if (alpha > 0) {
 -                graphics.textWithBackdrop(this.getFont(), str, x, y, strWidth, ARGB.white(alpha));
-+                // Neo: Allow overriding the font used for the selected name
-+                Font fallbackFont = this.getFont();
-+                Font font = net.neoforged.neoforge.client.ClientHooks.getSelectedNameFont(this.lastToolHighlight, fallbackFont);
-+                if (font != fallbackFont) {
-+                    x = (graphics.guiWidth() - font.width(highlightTip)) / 2;
-+                }
-+                graphics.textWithBackdrop(font, highlightTip, x, y, strWidth, ARGB.white(alpha));
++                graphics.textWithBackdrop(this.getFont(), highlightTip, x, y, strWidth, ARGB.white(alpha));
              }
          }
      }
