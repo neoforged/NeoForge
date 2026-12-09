@@ -8,7 +8,7 @@
 +public abstract class BlockEntity extends net.neoforged.neoforge.attachment.AttachmentHolder implements DebugValueSource, TypedInstance<BlockEntityType<?>>, IBlockEntityExtension {
      private static final Codec<BlockEntityType<?>> TYPE_CODEC = BuiltInRegistries.BLOCK_ENTITY_TYPE.byNameCodec();
      private static final Logger LOGGER = LogUtils.getLogger();
-+    /// @deprecated  Neo: Field accesses are redirected to [#getType()] with a coremod.
++    /// @deprecated Neo: Field accesses are redirected to [#getType()] with a coremod.
 +    @Deprecated
      private final BlockEntityType<?> type;
      protected @Nullable Level level;

@@ -21,7 +21,7 @@
                  BlockModel wrappedMissingModel = new BlockStateModelWrapper(missingModel, List.of(), IDENTITY);
                  BlockModel.BakingContext context = new BlockModel.BakingContext(
                      this.entityModelSet, this.sprites, this.playerSkinRenderCache, bakedBlockStateModels, wrappedMissingModel
-+                    // Neo: provide access to data-driven animations
++                // Neo: provide access to data-driven animations
 +                    , pendingAnimations
                  );
                  Builder<BlockState, BlockModel> result = ImmutableMap.builder();

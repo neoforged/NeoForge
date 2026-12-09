@@ -44,11 +44,11 @@
 +            Path outputPath = flat ? output : output.resolve("minecraft");
 +            DataGenerator generator = uncached ? new DataGenerator.Uncached(outputPath) : new DataGenerator.Cached(outputPath, SharedConstants.getCurrentVersion(), true);
 +            // Neo: only run vanilla generators if explicitly specified or no mods are declared
-+            if (mods.contains("minecraft") || mods.isEmpty()) {
++            if (mods.contains("minecraft") || mods.isEmpty()) { /*immaculate:ignore*/
              addClientProviders(generator, client);
 -            generator.run();
              Util.shutdownExecutors();
-+            }
++            } /*immaculate:ignore*/
 +            // Neo: holds the asset directory to use for exposing vanilla resources
 +            var assetsDir = optionSet.valueOf(assetsDirOption);
 +            // Neo: holds the asset index to use for exposing vanilla resources

@@ -9,7 +9,7 @@
              Optional<AnimationMetadataSection> animationInfo;
              Optional<TextureMetadataSection> textureInfo;
              List<MetadataSectionType.WithValue<?>> additionalMetadata;
-@@ -68,9 +_,14 @@
+@@ -68,9 +_,15 @@
                  frameSize = new FrameSize(image.getWidth(), image.getHeight());
              }
  
@@ -24,5 +24,6 @@
 +    }
 +
 +    /// Neo: add support for custom [SpriteContents] implementations
-+    @Nullable SpriteContents loadSprite(Identifier spriteLocation, Resource resource, net.neoforged.neoforge.client.textures.SpriteContentsConstructor constructor);
++    @Nullable
++    SpriteContents loadSprite(Identifier spriteLocation, Resource resource, net.neoforged.neoforge.client.textures.SpriteContentsConstructor constructor);
  }

@@ -46,7 +46,7 @@
          );
      }
  
-@@ -44,15 +_,31 @@
+@@ -44,15 +_,32 @@
              new LevelSettings.DifficultySettings(this.difficultySettings.difficulty(), this.difficultySettings.hardcore(), locked),
              this.allowCommands,
              this.dataConfiguration
@@ -67,6 +67,7 @@
 +    }
 +
 +    /// Neo: {@return the lifecycle of the world}
++    ///
 +    /// @deprecated use [#lifecycle()] instead
 +    @Deprecated(forRemoval = true, since = "26.3")
 +    public com.mojang.serialization.Lifecycle getLifecycle() {

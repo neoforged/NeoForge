@@ -15,8 +15,8 @@
                                      .toList();
                                  return RegistryDataLoader.load(
 -                                        resources, dimensionContextRegistries, RegistryDataLoader.DIMENSION_REGISTRIES, backgroundExecutor
-+                                        // Neo: add pending tags for use in loading conditions
-+                                        resources, dimensionContextRegistries, RegistryDataLoader.DIMENSION_REGISTRIES, backgroundExecutor, staticLayerTags
++                                    // Neo: add pending tags for use in loading conditions
++                                    resources, dimensionContextRegistries, RegistryDataLoader.DIMENSION_REGISTRIES, backgroundExecutor, staticLayerTags
                                      )
                                      .thenComposeAsync(
                                          initialWorldgenDimensions -> {

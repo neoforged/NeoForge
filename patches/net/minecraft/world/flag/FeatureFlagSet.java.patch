@@ -188,7 +188,7 @@
 +        int hash = (int)HashCommon.mix(this.mask);
 +        // Neo: hash extended masks
 +        for (long extMask : this.extendedMask) {
-+            hash = 13 * hash + (int) HashCommon.mix(extMask);
++            hash = 13 * hash + (int)HashCommon.mix(extMask);
 +        }
 +        return hash;
      }

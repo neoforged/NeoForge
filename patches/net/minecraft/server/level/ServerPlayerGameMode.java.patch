@@ -26,7 +26,7 @@
                          blockState,
                          item -> this.player.onEquippedItemBroken(item, EquipmentSlot.MAINHAND)
                      );
-+                    if (!event.getUseBlock().isFalse())
++                    if (!event.getUseBlock().isFalse()) /*immaculate:ignore*/
                      blockState.attack(this.level, pos, this.player);
                      progress = blockState.getDestroyProgress(this.player, this.player.level(), pos);
                  }

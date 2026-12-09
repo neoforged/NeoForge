@@ -12,7 +12,7 @@
      private static final int MAX_BLOCK_ITERATIONS_ALONG_TRAVEL_PER_TICK = 16;
      private static final double MAX_MOVEMENT_RESETTING_TRACE_DISTANCE = 8.0;
      private static double viewScale = 1.0;
-+    /// @deprecated  Neo: Field accesses are redirected to [#getType()] with a coremod.
++    /// @deprecated Neo: Field accesses are redirected to [#getType()] with a coremod.
 +    @Deprecated
      private final EntityType<?> type;
      private boolean requiresPrecisePosition;
@@ -72,7 +72,7 @@
                          && !this.isSuppressingBounce()
                          && !effectState.is(BlockTags.SUPPRESSES_BOUNCE)
 -                    ? Math.max(restitution, this.getBlockBounciness(effectState.getBlock()))
-+                    ? Math.max(restitution, this.getBlockBounciness(effectPos, effectState)) // Neo: allow bounciness to be state and position specific
++                            ? Math.max(restitution, this.getBlockBounciness(effectPos, effectState)) // Neo: allow bounciness to be state and position specific
                      : 0.0;
              }
  
@@ -307,7 +307,7 @@
          }
 +        // Neo: ensure target chunk is loaded.
 +        if (this.isAddedToLevel() && !this.level.isClientSide() && !this.isRemoved()) {
-+            this.level.getChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
++            this.level.getChunk((int)Math.floor(x) >> 4, (int)Math.floor(z) >> 4);
 +        }
      }
  

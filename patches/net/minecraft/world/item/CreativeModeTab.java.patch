@@ -141,7 +141,7 @@
              return this;
          }
  
-@@ -175,12 +_,90 @@
+@@ -175,12 +_,93 @@
              return this;
          }
  
@@ -158,6 +158,7 @@
 +        }
 +
 +        /// Neo: give this tab a search bar, with a specific width.
++        ///
 +        /// @param searchBarWidth the width of the search bar
 +        public CreativeModeTab.Builder withSearchBar(int searchBarWidth) {
 +            this.searchBarWidth = searchBarWidth;
@@ -214,12 +215,14 @@
 +        /// Entries added through this method are filtered out if [ItemLike#asItem()] returns [Items#AIR] or if disabled via [Item#isEnabled(FeatureFlagSet)].
 +        /// Note that like the vanilla method this overrides any other calls for this tab to [#displayItems].
 +        public CreativeModeTab.Builder displayItems(Collection<? extends net.minecraft.core.Holder<? extends ItemLike>> collection) {
-+            return this.displayItems((p, o) -> collection.stream()
++            return this.displayItems(
++                (p, o) -> collection.stream()
 +                    .map(net.minecraft.core.Holder::value)
 +                    .map(ItemLike::asItem)
 +                    .filter(i -> i != Items.AIR)
 +                    .filter(i -> i.isEnabled(p.enabledFeatures()))
-+                    .forEach(o::accept));
++                    .forEach(o::accept)
++            );
 +        }
 +
          public CreativeModeTab build() {

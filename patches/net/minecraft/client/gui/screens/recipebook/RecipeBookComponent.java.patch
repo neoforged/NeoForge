@@ -40,13 +40,14 @@
                      .size(35, 27)
                      .message(tabInfo.name())
                      .xOffsetWhenSelected(-2);
-@@ -359,6 +_,14 @@
+@@ -359,6 +_,15 @@
                  tabButton.startAnimation();
              }
          }
 +    }
 +
 +    /// Neo: Helper method to allow overriding the created recipe book tab button to change out rendering.
++    ///
 +    /// @param tabManager Manager of tab elements
 +    /// @param tabInfo    Icon information for the corresponding tab
 +    /// @param tabSprites Sprites to use for the tab background

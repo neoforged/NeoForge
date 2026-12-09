@@ -26,7 +26,7 @@
 +    /// Neo: Expand the max width and height allowed in the deserializer.
 +    /// This should be called by modders who add custom crafting tables that are larger than the vanilla 3x3.
 +    ///
-+    /// @param width your max recipe width
++    /// @param width  your max recipe width
 +    /// @param height your max recipe height
 +    public static void setCraftingSize(int width, int height) {
 +        if (maxWidth < width) {

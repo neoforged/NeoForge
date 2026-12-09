@@ -70,7 +70,7 @@
  
 +            int airSupply = this.getAirSupply();
 +            net.neoforged.neoforge.common.CommonHooks.onLivingBreathe(this, level, airSupply - decreaseAirSupply(airSupply), increaseAirSupply(airSupply) - airSupply);
-+            if (false) // Neo: Handled in CommonHooks#onLivingBreathe(LivingEntity, int, int)
++            if (false) // Neo: Handled in CommonHooks#onLivingBreathe(LivingEntity, int, int)  /*immaculate:ignore*/
              if (this.isEyeInFluid(FluidTags.WATER)
                  && !level.getBlockState(BlockPos.containing(this.getX(), this.getEyeY(), this.getZ())).is(Blocks.BUBBLE_COLUMN)) {
                  boolean canDrownInWater = !this.canBreatheUnderwater()
@@ -384,7 +384,7 @@
      }
  
      public void knockback(double power, double xd, double zd, DamageSource source, float damage, boolean comesFromEffect) {
-+        net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event = net.neoforged.neoforge.common.CommonHooks.onLivingKnockBack(this, (float) power, xd, zd);
++        net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event = net.neoforged.neoforge.common.CommonHooks.onLivingKnockBack(this, (float)power, xd, zd);
 +        if (event.isCanceled()) {
 +            return;
 +        }
@@ -593,14 +593,13 @@
              )
              : 1.0F;
          Vec3 movement = this.handleRelativeFrictionAndCalculateMovement(input, blockFriction);
-@@ -2500,7 +_,9 @@
+@@ -2500,7 +_,8 @@
          boolean isFalling = this.getDeltaMovement().y <= 0.0;
          double oldY = this.getY();
          double baseGravity = this.getEffectiveGravity();
 -        if (this.isInWater()) {
 +        // Neo: allow the entity and the fluid to take control over fluid movement (always returns false for vanilla fluids)
-+        if (this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity))) {
-+        } else if (!this.isInLava()) { // Neo: apply water movement handling to any non-lava fluid without custom movement
++        if (this.isInFluidMatching(this, (entity, type, _) -> entity.moveInFluid(type.value(), input, baseGravity))) {} else if (!this.isInLava()) { // Neo: apply water movement handling to any non-lava fluid without custom movement
              this.travelInWater(input, baseGravity, isFalling, oldY);
          } else {
              this.travelInLava(input, baseGravity, isFalling, oldY);
@@ -635,12 +634,12 @@
                  if (freeFallInterval % 2 == 0) {
                      List<EquipmentSlot> slotsWithGliders = EquipmentSlot.VALUES.stream().filter(slot -> canGlideUsing(this.getItemBySlot(slot), slot)).toList();
 +                    //  Neo: If the list is empty, we probably have something else adding the gliding flight attribute (directly to the entity or otherwise)
-+                    if (!slotsWithGliders.isEmpty()) {
++                    if (!slotsWithGliders.isEmpty()) {  /*immaculate:ignore*/
                      EquipmentSlot slotToDamage = Util.getRandom(slotsWithGliders, this.random);
 -                    this.getItemBySlot(slotToDamage).hurtAndBreak(1, this, slotToDamage);
 +                    // Neo: let the item handle glider damage
 +                    this.getItemBySlot(slotToDamage).onGlideDamage(this, slotToDamage);
-+                    }
++                    }  /*immaculate:ignore*/
                  }
  
                  this.gameEvent(GameEvent.ELYTRA_GLIDE);
@@ -683,7 +682,7 @@
 +        if (!useItem.isEmpty()) {
 +            this.useItemRemaining = net.neoforged.neoforge.event.EventHooks.onItemUseTick(this, useItem, this.getUseItemRemainingTicks());
 +        }
-+        if (this.getUseItemRemainingTicks() > 0)
++        if (this.getUseItemRemainingTicks() > 0) /*immaculate:ignore*/
          useItem.onUseTick(this.level(), this, this.getUseItemRemainingTicks());
 -        if (--this.useItemRemaining == 0 && !this.level().isClientSide() && !useItem.useOnRelease()) {
 +        // Neo: fix Eye of Ender slowing player down when holding use keybind (MC-107185)
@@ -719,13 +718,13 @@
          ItemStack itemInUsedHand = this.getItemInHand(this.getUsedItemHand());
          if (!this.useItem.isEmpty() && ItemStack.isSameItem(itemInUsedHand, this.useItem)) {
              this.useItem = itemInUsedHand;
-+            if (!net.neoforged.neoforge.event.EventHooks.onUseItemStop(this, useItem, this.getUseItemRemainingTicks())) {
++            if (!net.neoforged.neoforge.event.EventHooks.onUseItemStop(this, useItem, this.getUseItemRemainingTicks())) {  /*immaculate:ignore*/
 +            ItemStack copy = this instanceof Player ? useItem.copy() : null;
              this.useItem.releaseUsing(this.level(), this, this.getUseItemRemainingTicks());
 +            if (copy != null && useItem.isEmpty()) {
-+                net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem((Player) this, copy, this.getUsedItemHand());
++                net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem((Player)this, copy, this.getUsedItemHand());
 +            }
-+            }
++            } /*immaculate:ignore*/
              if (this.useItem.useOnRelease()) {
                  this.updatingUsingItem();
              }

@@ -4,7 +4,7 @@
      }
  
      public static BlockPos getLoadedBlockPos(CommandContext<CommandSourceStack> context, ServerLevel level, String name) throws CommandSyntaxException {
-+        return getLoadedBlockPos(context, (Level) level, name);
++        return getLoadedBlockPos(context, (Level)level, name);
 +    }
 +
 +    /// Neo: widen type of level parameter for use in client commands

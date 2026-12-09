@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-@@ -38,6 +_,17 @@
+@@ -38,6 +_,18 @@
      private int cooldownTime = -1;
      private long tickedGameTime;
      private Direction facing;
@@ -10,6 +10,7 @@
 +        protected Integer createSnapshot() {
 +            return cooldownTime;
 +        }
++
 +        @Override
 +        protected void revertToSnapshot(Integer snapshot) {
 +            cooldownTime = snapshot;
@@ -111,7 +112,7 @@
 +    /// Neo: {@return the container or resource handler exposed on the given side by the block or entity at the given position}
 +    public static net.neoforged.neoforge.transfer.item.ContainerOrHandler getContainerOrHandlerAt(Level level, BlockPos pos, @Nullable Direction side) {
 +        return getContainerOrHandlerAt(
-+                level, pos, level.getBlockState(pos), (double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5, side
++            level, pos, level.getBlockState(pos), (double)pos.getX() + 0.5, (double)pos.getY() + 0.5, (double)pos.getZ() + 0.5, side
 +        );
 +    }
 +

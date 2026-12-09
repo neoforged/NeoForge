@@ -45,13 +45,13 @@
 +                    // Neo: let custom cloud renderer prepare, if present
 +                    if (this.levelRenderState.customCloudsRenderer != null) {
 +                        this.levelRenderState.customCloudsRenderer.prepare(
-+                                this.levelRenderState,
-+                                this.levelRenderState.cameraRenderState.pos,
-+                                cloudStatus,
-+                                this.levelRenderState.cloudColor,
-+                                this.levelRenderState.cloudHeight,
-+                                this.optionsRenderState.cloudRange,
-+                                this.levelRenderState.cameraRenderState.viewRotationMatrix
++                            this.levelRenderState,
++                            this.levelRenderState.cameraRenderState.pos,
++                            cloudStatus,
++                            this.levelRenderState.cloudColor,
++                            this.levelRenderState.cloudHeight,
++                            this.optionsRenderState.cloudRange,
++                            this.levelRenderState.cameraRenderState.viewRotationMatrix
 +                        );
 +                    }
                      this.cloudRenderer
@@ -95,13 +95,13 @@
 +            // Neo: let custom cloud renderer prepare, if present
 +            if (this.levelRenderState.customCloudsRenderer != null) {
 +                this.levelRenderState.customCloudsRenderer.prepare(
-+                        this.levelRenderState,
-+                        this.levelRenderState.cameraRenderState.pos,
-+                        this.optionsRenderState.cloudStatus,
-+                        this.levelRenderState.cloudColor,
-+                        this.levelRenderState.cloudHeight,
-+                        this.optionsRenderState.cloudRange,
-+                        this.levelRenderState.cameraRenderState.viewRotationMatrix
++                    this.levelRenderState,
++                    this.levelRenderState.cameraRenderState.pos,
++                    this.optionsRenderState.cloudStatus,
++                    this.levelRenderState.cloudColor,
++                    this.levelRenderState.cloudHeight,
++                    this.optionsRenderState.cloudRange,
++                    this.levelRenderState.cameraRenderState.viewRotationMatrix
 +                );
 +            }
              this.cloudRenderer
@@ -124,7 +124,7 @@
                  featureFrame.executeOit(stage, renderPass);
                  this.worldBorderRenderer.render(this.levelRenderState.worldBorderRenderState, renderPass, cameraState.pos, renderDistance, stage);
 +                // Neo: defer to custom weather renderer, if present
-+                if (this.levelRenderState.customWeatherEffectRenderer == null || !this.levelRenderState.customWeatherEffectRenderer.renderSnowAndRain(this.levelRenderState, this.levelRenderState.weatherRenderState, this.levelRenderState.cameraRenderState.pos, stage, renderPass))
++                if (this.levelRenderState.customWeatherEffectRenderer == null || !this.levelRenderState.customWeatherEffectRenderer.renderSnowAndRain(this.levelRenderState, this.levelRenderState.weatherRenderState, this.levelRenderState.cameraRenderState.pos, stage, renderPass)) /*immaculate:ignore*/
                  this.weatherEffectRenderer.render(this.levelRenderState.weatherRenderState, renderPass, stage);
                  if (shouldRenderClouds) {
                      this.blitClouds(stage, renderPass);
@@ -163,7 +163,7 @@
  
          Vec3 cameraPos = this.levelRenderState.cameraRenderState.pos;
 +        // Neo: defer to custom weather renderer, if present
-+        if (this.levelRenderState.customWeatherEffectRenderer == null || !this.levelRenderState.customWeatherEffectRenderer.renderSnowAndRain(this.levelRenderState, this.levelRenderState.weatherRenderState, this.levelRenderState.cameraRenderState.pos, null, renderPass))
++        if (this.levelRenderState.customWeatherEffectRenderer == null || !this.levelRenderState.customWeatherEffectRenderer.renderSnowAndRain(this.levelRenderState, this.levelRenderState.weatherRenderState, this.levelRenderState.cameraRenderState.pos, null, renderPass)) /*immaculate:ignore*/
          this.weatherEffectRenderer.render(this.levelRenderState.weatherRenderState, renderPass, null);
 +        profiler.push("neoforge_render_after_weather");
 +        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterWeather(this, this.levelRenderState, null, this.levelRenderState.cameraRenderState.viewRotationMatrix, this.visibleSections, renderPass));

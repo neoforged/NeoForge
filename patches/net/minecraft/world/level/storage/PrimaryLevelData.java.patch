@@ -59,8 +59,8 @@
 +        var unknownFeatureFlags = new HashSet<net.minecraft.resources.Identifier>();
 +        net.minecraft.world.flag.FeatureFlags.REGISTRY.fromNames(enabledFeatures.map(net.minecraft.resources.Identifier::parse).collect(Collectors.toSet()), unknownFeatureFlags::add);
 +        var missingModdedFlags = unknownFeatureFlags.stream()
-+                .filter(java.util.function.Predicate.not(name -> name.getNamespace().equals(net.minecraft.resources.Identifier.DEFAULT_NAMESPACE)))
-+                .map(net.minecraft.resources.Identifier::toString);
++            .filter(java.util.function.Predicate.not(name -> name.getNamespace().equals(net.minecraft.resources.Identifier.DEFAULT_NAMESPACE)))
++            .map(net.minecraft.resources.Identifier::toString);
 +        return java.util.stream.Stream.concat(removedFeatures, missingModdedFlags).distinct();
      }
  

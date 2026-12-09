@@ -1,6 +1,6 @@
 --- a/net/minecraft/data/recipes/RecipeProvider.java
 +++ b/net/minecraft/data/recipes/RecipeProvider.java
-@@ -92,19 +_,32 @@
+@@ -92,19 +_,33 @@
          .put(BlockFamily.Variant.COBBLED, (context, result, base) -> context.stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, result, base, 1))
          .build();
  
@@ -11,8 +11,9 @@
 +
 +    /// A Neo-added constructor that allows providers to specify the default mod id and conditions that should
 +    /// apply to all recipes.
++    ///
 +    /// @param defaultModId The default mod id to apply to [RecipeBuilder#save(RecipeOutput)] and [RecipeBuilder#save(RecipeOutput, String)].
-+    /// @param conditions The base conditions to apply to all recipes.
++    /// @param conditions   The base conditions to apply to all recipes.
 +    protected RecipeProvider(BootstrapContext<Recipe<?>> recipeOutput, BootstrapContext<Advancement> advancementOutput, @Nullable String defaultModId, net.neoforged.neoforge.common.conditions.ICondition... conditions) {
          this.advancementOutput = advancementOutput;
 -        this.output = new RecipeOutput() {

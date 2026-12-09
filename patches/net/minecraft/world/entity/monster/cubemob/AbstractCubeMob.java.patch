@@ -5,7 +5,7 @@
              float radius = size / 2.0F;
  
 +            // Neo: Don't spawn particles if it's handled by the implementation itself
-+            if (!this.spawnCustomParticles())
++            if (!this.spawnCustomParticles()) /*immaculate:ignore*/
              for (int i = 0; i < size * 16.0F; i++) {
                  float dir = this.random.nextFloat() * (float) (Math.PI * 2);
                  float d = this.random.nextFloat() * 0.5F + 0.5F;

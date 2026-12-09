@@ -160,15 +160,16 @@
                  .filter(e -> !this.itemInfos.containsKey(e.value()))
                  .map(e -> e.key().identifier())
                  .toList();
-@@ -142,7 +_,10 @@
+@@ -142,7 +_,11 @@
          }
  
          public CompletableFuture<?> save(CachedOutput cache, PackOutput.PathProvider pathProvider) {
 -            return DataProvider.saveAll(cache, ClientItem.CODEC, item -> pathProvider.json(item.builtInRegistryHolder().key().identifier()), this.itemInfos);
 +            // Neo: save both item-attached and arbitrarily named client item files
 +            return CompletableFuture.allOf(
-+                    DataProvider.saveAll(cache, ClientItem.CODEC, item -> pathProvider.json(item.builtInRegistryHolder().key().identifier()), this.itemInfos),
-+                    DataProvider.saveAll(cache, ClientItem.CODEC, pathProvider::json, this.idItemInfos));
++                DataProvider.saveAll(cache, ClientItem.CODEC, item -> pathProvider.json(item.builtInRegistryHolder().key().identifier()), this.itemInfos),
++                DataProvider.saveAll(cache, ClientItem.CODEC, pathProvider::json, this.idItemInfos)
++            );
          }
      }
  

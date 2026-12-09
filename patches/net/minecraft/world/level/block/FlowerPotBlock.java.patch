@@ -20,7 +20,7 @@
 +        this.potted = null; // Unused, redirected by coremod
 +        this.flowerDelegate = () -> potted;
 +        // If we're constructing the empty pot at Blocks.FLOWER_POT, then the field will be null
-+        this.emptyPot = Blocks.FLOWER_POT == null ? null : () -> (FlowerPotBlock) Blocks.FLOWER_POT;
++        this.emptyPot = Blocks.FLOWER_POT == null ? null : () -> (FlowerPotBlock)Blocks.FLOWER_POT;
 +    }
 +
 +    /// Neo: Constructs a flower pot with the given empty pot and potted flower/plant.
@@ -51,7 +51,7 @@
      ) {
          BlockState newContents = (itemStack.getItem() instanceof BlockItem blockItem
 -                ? POTTED_BY_CONTENT.getOrDefault(blockItem.getBlock(), Blocks.AIR)
-+                ? this.emptyPot == null ? this.getFullPot(blockItem.getBlock()) : Blocks.AIR
++            ? this.emptyPot == null ? this.getFullPot(blockItem.getBlock()) : Blocks.AIR
                  : Blocks.AIR)
              .defaultBlockState();
          if (newContents.isAir()) {

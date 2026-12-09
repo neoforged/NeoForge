@@ -186,9 +186,9 @@
 -                () -> packsToEnable.stream()
 -                    .map(this.packRepository::getPack)
 -                    .filter(Objects::nonNull)
-+                () -> this.packRepository
-+                    .rebuildSelected(packsToEnable)
-+                    .stream()
++            () -> this.packRepository
++                .rebuildSelected(packsToEnable)
++                .stream()
                      .flatMap(Pack::open)
                      .collect(ImmutableList.toImmutableList()),
                  this
@@ -264,7 +264,7 @@
 +    }
 +
 +    /// Neo: {@return the tick time of the given dimension over the last 100 ticks}
-+    public long @Nullable[] getTickTime(ResourceKey<Level> dimension) {
++    public long @Nullable [] getTickTime(ResourceKey<Level> dimension) {
 +        return this.perDimensionTickTimes.get(dimension);
 +    }
 +

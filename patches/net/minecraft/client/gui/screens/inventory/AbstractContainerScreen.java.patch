@@ -68,7 +68,7 @@
                          if (target.mayPickup(this.minecraft.player)
                              && target.hasItem()
 -                            && target.container == slotWidget.slot().container
-+                            // Neo: allow custom slots to override comparison of their backing inventory
++                        // Neo: allow custom slots to override comparison of their backing inventory
 +                            && target.isSameInventory(slotWidget.slot())
                              && AbstractContainerMenu.canItemQuickReplace(target, this.lastQuickMoved, true)) {
                              this.slotClicked(targetWidget, target.index, button, ContainerInput.QUICK_MOVE);

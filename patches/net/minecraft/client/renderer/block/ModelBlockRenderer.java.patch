@@ -25,7 +25,7 @@
 -                if (this.ambientOcclusion && blockState.getLightEmission() == 0 && this.parts.getFirst().useAmbientOcclusion()) {
 +                boolean perPartAO = net.neoforged.neoforge.client.config.NeoForgeClientConfig.INSTANCE.handleAmbientOcclusionPerPart.getAsBoolean();
 +                // Neo: use extended AO getter and level-sensitive light getter
-+                boolean useAO = this.ambientOcclusion && (perPartAO || switch(this.parts.getFirst().ambientOcclusion()) {
++                boolean useAO = this.ambientOcclusion && (perPartAO || switch (this.parts.getFirst().ambientOcclusion()) {
 +                    case TRUE -> true;
 +                    case DEFAULT -> blockState.getLightEmission(level, pos) == 0;
 +                    case FALSE -> false;
@@ -152,7 +152,7 @@
 +            // Neo: add support for blocks with dynamic tint amounts
 +            if (this.tintSources.isEmpty()) {
 +                net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions.of(state)
-+                        .collectDynamicTintValues(state, level, pos, this.computedTintValues);
++                    .collectDynamicTintValues(state, level, pos, this.computedTintValues);
 +                if (!this.computedTintValues.isEmpty()) {
 +                    for (int i = 0; i < this.computedTintValues.size(); i++) {
 +                        this.tintSources.add(null);
