@@ -93,7 +93,9 @@ public class DeferredRegister<T> {
      * @see #create(ResourceKey, String)
      * @see #createItems(String)
      * @see #createBlocks(String)
+     * @deprecated Use {@link #create(ResourceKey, String)}
      */
+    @Deprecated(forRemoval = true, since = "26.4")
     public static <T> DeferredRegister<T> create(Registry<T> registry, String namespace) {
         return new DeferredRegister<>(registry.key(), namespace);
     }
