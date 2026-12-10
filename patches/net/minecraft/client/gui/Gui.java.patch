@@ -60,12 +60,20 @@
          this.screen = newScreen;
          if (newScreen != null) {
              newScreen.added();
-@@ -424,6 +_,8 @@
+@@ -420,10 +_,16 @@
+         };
+ 
+         for (Function<Runnable, Screen> function : Lists.reverse(screens)) {
++            if (onboardingScreenAdded && function == screens.getFirst()) {
++                nextStep = net.neoforged.neoforge.client.loading.ClientModLoader.completeModLoading(nextStep);
++            }
+             Screen screen = function.apply(nextStep);
              nextStep = () -> this.setScreen(screen);
          }
  
-+        nextStep = net.neoforged.neoforge.client.loading.ClientModLoader.completeModLoading(nextStep);
-+
++        if (!onboardingScreenAdded) {
++            nextStep = net.neoforged.neoforge.client.loading.ClientModLoader.completeModLoading(nextStep);
++        }
          return nextStep;
      }
  

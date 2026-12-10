@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.client.loading;
 
+import com.mojang.text2speech.Narrator;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
@@ -14,6 +15,7 @@ import net.minecraft.CrashReportCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.NativeModuleLister;
 import net.minecraft.world.level.DataPackConfig;
 import net.neoforged.fml.Logging;
@@ -72,12 +74,22 @@ public class ClientModLoader extends CommonModLoader {
             load(periodicTick);
             ModLoader.runInitTask("Client network registry lock", ModWorkManager.syncExecutor(), periodicTick, ClientNetworkRegistry::setup);
         } catch (ModLoadingException e) {
-            File gameDir = Minecraft.getInstance().gameDirectory;
+            Minecraft minecraft = Minecraft.getInstance();
+            File gameDir = minecraft.gameDirectory;
             CrashReport report = CrashReport.forThrowable(e, "stage");
             CrashReportCategory category = report.addCategory("Finish mod loading");
             NativeModuleLister.addCrashSection(category);
-            Minecraft.getInstance().fillReport(report);
+            minecraft.fillReport(report);
             Minecraft.saveReport(gameDir, report);
+            if (minecraft.options.onboardAccessibility && minecraft.getNarrator().isActive()) {
+                try {
+                    // The fatal dialog is displayed by FML and does not run Minecraft screen narration.
+                    Narrator.getNarrator().say(FMLTranslations.parseMessage("fml.fatalerror.onboarding.narration"), true,
+                            minecraft.options.getFinalSoundSourceVolume(SoundSource.VOICE));
+                } catch (RuntimeException | LinkageError narrationError) {
+                    LOGGER.warn("Could not narrate the fatal mod loading error", narrationError);
+                }
+            }
             reportFatalError(e, gameDir.toPath(), report);
         }
         if (earlyLoadingScreen != null) {
