@@ -9,3 +9,30 @@
      }
  
      HolderGetter.Provider holderGetters();
+@@ -25,22 +_,22 @@
+ 
+     static ParseContext of(CommandSourceStack sender) {
+         FeatureFlagSet enabledFeatures = sender.enabledFeatures();
+-        return new ParseContext.Simple(
++        return new net.neoforged.neoforge.server.permission.handler.ExtendedParseContext(new ParseContext.Simple(
+             sender.permissions(),
+             sender.getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+             ValidationWrapper.Provider.IMMEDIATE
+-        );
++        ), java.util.Optional.ofNullable(sender.getPlayer()));
+     }
+ 
+     static ParseContext of(ServerPlayer sender) {
+         FeatureFlagSet enabledFeatures = sender.level().enabledFeatures();
+-        return new ParseContext.Simple(
++        return new net.neoforged.neoforge.server.permission.handler.ExtendedParseContext(new ParseContext.Simple(
+             sender.permissions(),
+             sender.level().getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+             ValidationWrapper.Provider.IMMEDIATE
+-        );
++        ), java.util.Optional.of(sender));
+     }
+ 
+     record Simple(

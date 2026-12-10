@@ -9,9 +9,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.IdentifierException;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.config.NeoForgeSyncedConfig;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -20,6 +23,7 @@ import net.neoforged.neoforge.server.permission.exceptions.UnregisteredPermissio
 import net.neoforged.neoforge.server.permission.handler.DefaultPermissionHandler;
 import net.neoforged.neoforge.server.permission.handler.IPermissionHandler;
 import net.neoforged.neoforge.server.permission.handler.IPermissionHandlerFactory;
+import net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck;
 import net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import org.apache.logging.log4j.LogManager;
@@ -45,6 +49,27 @@ public final class PermissionAPI {
     }
 
     /**
+     * <p>Returns a predicate usable in command permission checks</p>
+     * <p><strong>Warning:</strong> PermissionNodes <strong>must</strong> be registered using the
+     * {@link PermissionGatherEvent.Nodes}.</p>
+     * <p>Example:
+     *
+     * <pre>{@code
+     * @SubscribeEvent
+     * public static void registerCommand(RegisterCommandsEvent evt) {
+     *     evt.getDispatcher().register(Commands.literal("foo").requires(PermissionAPI.commandRequire(node)));
+     * }
+     * }</pre>
+     *
+     * @param node the PermissionNode for which you want to query
+     * @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to, defaults to the
+     *         PermissionNodes default handler.
+     */
+    public static <T extends PermissionSetSupplier> Predicate<T> commandRequire(PermissionNode<Boolean> node) {
+        return new NeoPermissionProviderCheck<>(sup -> sup.getPermission(node));
+    }
+
+    /**
      * <p>Queries a player's permission for a given node and contexts</p>
      * <p><strong>Warning:</strong> PermissionNodes <strong>must</strong> be registered using the
      * {@link PermissionGatherEvent.Nodes} event before querying.</p>
@@ -60,7 +85,36 @@ public final class PermissionAPI {
      */
     public static <T> T getPermission(ServerPlayer player, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
         if (!activeHandler.getRegisteredNodes().contains(node)) throw new UnregisteredPermissionException(node);
-        return activeHandler.getPermission(player, node, context);
+        return activeHandler.getPermission(new PermissionSetSupplier() {
+            @Override
+            public PermissionSet permissions() {
+                return player.permissions();
+            }
+
+            @Override
+            public ServerPlayer getPlayer() {
+                return player;
+            }
+        }, node, context);
+    }
+
+    /**
+     * <p>Queries a targets permission for a given node and contexts</p>
+     * <p><strong>Warning:</strong> PermissionNodes <strong>must</strong> be registered using the
+     * {@link PermissionGatherEvent.Nodes} event before querying.</p>
+     *
+     * @param target  target for which you want to check permissions
+     * @param node    the PermissionNode for which you want to query
+     * @param context optional array of PermissionDynamicContext, single entries will be ignored if they weren't
+     *                registered to the node
+     * @param <T>     type of the queried PermissionNode
+     * @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to, defaults to the
+     *         PermissionNodes default handler.
+     * @throws UnregisteredPermissionException when the PermissionNode wasn't registered properly
+     */
+    public static <T> T getPermission(PermissionSetSupplier target, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
+        if (!activeHandler.getRegisteredNodes().contains(node)) throw new UnregisteredPermissionException(node);
+        return activeHandler.getPermission(target, node, context);
     }
 
     /**

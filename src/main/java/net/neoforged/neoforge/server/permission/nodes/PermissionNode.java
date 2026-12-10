@@ -11,6 +11,7 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.neoforged.neoforge.server.permission.handler.IPermissionHandler;
@@ -140,13 +141,13 @@ public final class PermissionNode<T> {
     @FunctionalInterface
     public interface PermissionResolver<T> {
         /**
-         * @param player     an online player
-         * @param playerUUID if the player is null, this UUID belongs to an offline player,
-         *                   otherwise it must match the UUID of the passed in player.
+         * @param target     the target who's permission should be checked
+         * @param playerUUID if the target is null, this UUID belongs to an offline player,
+         *                   otherwise it matches the UUID of the passed in player if exists.
          * @param context    may contain DynamicContext if it was provided
          * @return according Permission Value
          */
-        T resolve(@Nullable ServerPlayer player, UUID playerUUID, PermissionDynamicContext<?>... context);
+        T resolve(@Nullable PermissionSetSupplier target, @Nullable UUID playerUUID, PermissionDynamicContext<?>... context);
     }
 
     @Override

@@ -239,6 +239,9 @@
   "net/minecraft/server/players/PlayerList": [
     "net/neoforged/neoforge/common/extensions/IPlayerListExtension"
   ],
+  "net/minecraft/server/permissions/PermissionSetSupplier": [
+    "net/neoforged/neoforge/server/permission/handler/IPermissionSetSupplierExtension"
+  ],
   "net/minecraft/tags/TagBuilder": [
     "net/neoforged/neoforge/common/extensions/ITagBuilderExtension"
   ],

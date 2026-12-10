@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 
@@ -35,8 +36,9 @@ public final class DefaultPermissionHandler implements IPermissionHandler {
     }
 
     @Override
-    public <T> T getPermission(ServerPlayer player, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
-        return node.getDefaultResolver().resolve(player, player.getUUID(), context);
+    public <T> T getPermission(PermissionSetSupplier target, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
+        ServerPlayer player = target.getPlayer();
+        return node.getDefaultResolver().resolve(target, player != null ? player.getUUID() : null, context);
     }
 
     @Override
