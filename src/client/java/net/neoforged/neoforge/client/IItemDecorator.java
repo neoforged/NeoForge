@@ -16,8 +16,8 @@ import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 public interface IItemDecorator {
     /// Called after [GuiGraphicsExtractor#itemDecorations(Font, ItemStack, int, int, String)] has rendered the item bar, but before the cooldown overlay or the item
     /// count has been rendered.
-    void renderMainDecorations(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int x, int y);
+    void extractMainDecorations(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int x, int y);
 
     /// Called after [GuiGraphicsExtractor#itemDecorations(Font, ItemStack, int, int, String)] has rendered all decorations including the cooldown overlay and item count.
-    default void renderAfterDecorations(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int x, int y) {}
+    default void extractAfterDecorations(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int x, int y) {}
 }

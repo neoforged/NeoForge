@@ -37,7 +37,7 @@ public class CustomItemDecorationsTest {
 
     private static class StackSizeDurabilityBar implements IItemDecorator {
         @Override
-        public void renderMainDecorations(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+        public void extractMainDecorations(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int xOffset, int yOffset) {
             float f = Math.max(0.0F, (float) stack.getCount() / stack.getMaxStackSize());
             int i = Math.round((float) stack.getCount() * 13.0F / stack.getMaxStackSize());
             int j = ARGB.opaque(Mth.hsvToRgb(f / 3.0F, 1f, 1f));
