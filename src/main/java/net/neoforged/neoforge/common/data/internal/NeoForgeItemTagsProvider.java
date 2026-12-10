@@ -498,22 +498,16 @@ public final class NeoForgeItemTagsProvider extends BlockTagCopyingItemTagProvid
     }
 
     @SuppressWarnings("unchecked")
-    private TagKey<Block> getForgeBlockTag(String name) {
-        try {
-            name = name.toUpperCase(Locale.ENGLISH);
-            return (TagKey<Block>) Tags.Blocks.class.getDeclaredField(name).get(null);
-        } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException | SecurityException e) {
-            throw new IllegalStateException(Tags.Blocks.class.getName() + " is missing tag name: " + name);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
     private TagKey<Item> getForgeItemTag(String name) {
         try {
             name = name.toUpperCase(Locale.ENGLISH);
             return (TagKey<Item>) Tags.Items.class.getDeclaredField(name).get(null);
         } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException | SecurityException e) {
-            throw new IllegalStateException(Tags.Items.class.getName() + " is missing tag name: " + name);
+            try {
+                return ((BlockItemTagId) Tags.BlockItems.class.getDeclaredField(name).get(null)).item();
+            } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException | SecurityException e2) {
+                throw new IllegalStateException("Neither Tags.Items nor Tags.BlockItems declares a tag with name: " + name);
+            }
         }
     }
 
