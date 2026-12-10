@@ -48,7 +48,7 @@
                      boolean isRightArm = arm == HumanoidArm.RIGHT;
                      int invert = isRightArm ? 1 : -1;
 +                    // Neo: Allow items to define custom arm animation
-+                    if (!net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(itemStack).applyForgeHandTransform(poseStack, playerState, arm, itemStack, partialTicks, inverseArmHeight, attack))
++                    if (!net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(itemStack).applyCustomHandTransform(poseStack, playerState, arm, itemStack, partialTicks, inverseArmHeight, attack))
                      if (avatarRenderState.isUsingItem && state.useItemRemainingTicks > 0 && avatarRenderState.useItemHand == hand) {
                          ItemUseAnimation useAnimation = itemStack.getUseAnimation();
                          if (!useAnimation.hasCustomArmTransform()) {

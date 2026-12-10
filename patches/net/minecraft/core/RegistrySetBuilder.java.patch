@@ -1,6 +1,6 @@
 --- a/net/minecraft/core/RegistrySetBuilder.java
 +++ b/net/minecraft/core/RegistrySetBuilder.java
-@@ -65,6 +_,11 @@
+@@ -67,6 +_,11 @@
          return this;
      }
  
@@ -12,7 +12,7 @@
      private static HolderLookup.Provider buildProviderWithContext(HolderLookup.Provider context, Stream<? extends HolderLookup.RegistryLookup<?>> newRegistries) {
          Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>> lookups = new HashMap<>();
          context.listRegistries()
-@@ -82,6 +_,10 @@
+@@ -84,6 +_,10 @@
              newRegistry.freeze();
              newRegistry.errorOnMissingHolders(state);
              bootstrappedRegistries.add(newRegistry.registry());
@@ -23,7 +23,7 @@
          }
  
          state.throwOnError();
-@@ -104,12 +_,17 @@
+@@ -106,12 +_,17 @@
              .toList();
          RegistrySetBuilder.BuildState state = RegistrySetBuilder.BuildState.createAndApply(context, expandedEntries);
          List<HolderLookup.RegistryLookup<?>> bootstrappedRegistries = new ArrayList<>(state.bootstrappedRegistries.size());
@@ -41,7 +41,7 @@
          }
  
          HolderLookup.Provider patchOnlyRegistries = buildProviderWithContext(context, bootstrappedRegistries.stream());
-@@ -117,7 +_,7 @@
+@@ -119,7 +_,7 @@
          HolderLookup.Provider fullPatchedRegistries = EmptyTagLookupWrapper.wrap(
              PatchedRegistry.applyPatches(context, fallbackProvider, patchOnlyRegistries, clonerFactory, state.bootstrappedRegistries.keySet())
          );
@@ -50,7 +50,7 @@
      }
  
      private static <T> ResourceKey<? extends Registry<T>> eyerollCast(ResourceKey<? extends Registry<? extends T>> registryKey) {
-@@ -128,7 +_,11 @@
+@@ -130,7 +_,11 @@
          return entries.flatMap(RegistrySetBuilder.RegistryStub::requiredRegistries).distinct();
      }
  
@@ -63,7 +63,7 @@
          public static <T> RegistrySetBuilder.BootstrappedRegistryState<T> create(ResourceKey<? extends Registry<T>> key, Lifecycle lifecycle) {
              BootstrapRegistry<T> newRegistry = new BootstrapRegistry<>(key, lifecycle);
              return new RegistrySetBuilder.BootstrappedRegistryState<>(newRegistry, new HashMap<>());
-@@ -137,6 +_,14 @@
+@@ -139,6 +_,14 @@
          public BootstrapContext<T> createBootstrapContext(RegistrySetBuilder.BuildState state) {
              return new BootstrapContext<T>() {
                  @Override
@@ -78,7 +78,7 @@
                  public Holder.Reference<T> register(ResourceKey<T> key, T value) {
                      T previousValue = BootstrappedRegistryState.this.registeredValues.put(key, value);
                      if (previousValue != null) {
-@@ -155,6 +_,12 @@
+@@ -157,6 +_,12 @@
                  public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> key) {
                      return state.contextRegistries.lookupOrThrow(key).listElements();
                  }
@@ -91,7 +91,7 @@
              };
          }
  
-@@ -175,6 +_,11 @@
+@@ -177,6 +_,11 @@
          }
  
          public void validatePatchHolders(RegistrySetBuilder.BuildState state, HolderLookup.Provider fallback) {
@@ -103,18 +103,14 @@
              HolderLookup<T> baseRegistry = fallback.lookupOrThrow(this.registry.key());
              this.registry
                  .removeIf(
-@@ -250,7 +_,14 @@
+@@ -252,7 +_,10 @@
          }
      }
  
--    public record PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches) {
-+    public record PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches, Map<ResourceKey<? extends Registry<?>>, Map<ResourceKey<?>, List<net.neoforged.neoforge.common.conditions.ICondition>>> conditionsByRegistry) {
+-    public record PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches) implements RegistrySetBuilderPatchedRegistriesExtension {
++    public record PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches, Map<ResourceKey<? extends Registry<?>>, Map<ResourceKey<?>, List<net.neoforged.neoforge.common.conditions.ICondition>>> conditionsByRegistry) implements RegistrySetBuilderPatchedRegistriesExtension {
 +        public PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches) {
 +            this(full, patches, Map.of());
-+        }
-+
-+        public net.neoforged.neoforge.common.data.RegistriesWithConditions patchesWithConditions() {
-+            return new net.neoforged.neoforge.common.data.RegistriesWithConditions(this.patches, this.conditionsByRegistry);
 +        }
      }
  

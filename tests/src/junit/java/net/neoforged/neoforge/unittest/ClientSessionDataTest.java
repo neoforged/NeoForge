@@ -88,7 +88,7 @@ public class ClientSessionDataTest {
     @Mod(TestMod.MOD_ID)
     public static class TestMod {
         public static final String MOD_ID = "client_session_data_test";
-        private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MOD_ID);
+        private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);
         public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> PERSISTED = ATTACHMENT_TYPES.register("persisted",
                 () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("value")).build());
         public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> SYNCED = ATTACHMENT_TYPES.register("synced",

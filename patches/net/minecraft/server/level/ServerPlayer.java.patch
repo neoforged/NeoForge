@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -326,6 +_,10 @@
+@@ -328,6 +_,10 @@
          }
  
          private void broadcastDataValue(AbstractContainerMenu container, int id, int value) {
@@ -11,7 +11,7 @@
              ServerPlayer.this.connection.send(new ClientboundContainerSetDataPacket(container.containerId, id, value));
          }
  
-@@ -371,10 +_,26 @@
+@@ -373,10 +_,26 @@
          public void sendSystemMessage(Component message) {
              ServerPlayer.this.sendSystemMessage(message);
          }
@@ -38,7 +38,7 @@
  
      public ServerPlayer(MinecraftServer server, ServerLevel level, GameProfile gameProfile, ClientInformation clientInformation) {
          super(level, gameProfile);
-@@ -722,7 +_,26 @@
+@@ -724,7 +_,26 @@
                  }
  
                  if (!this.isSleeping()) {
@@ -66,7 +66,7 @@
                  }
              }
  
-@@ -777,6 +_,12 @@
+@@ -779,6 +_,12 @@
                  this.connection.send(new ClientboundSetExperiencePacket(this.experienceProgress, this.totalExperience, this.experienceLevel));
              }
  
@@ -79,7 +79,7 @@
              if (this.tickCount % 20 == 0) {
                  CriteriaTriggers.LOCATION.trigger(this);
              }
-@@ -790,7 +_,8 @@
+@@ -792,7 +_,8 @@
  
      private void synchronizeSpecialItemUpdates(ItemStack itemStack) {
          MapId mapId = itemStack.get(DataComponents.MAP_ID);
@@ -89,7 +89,7 @@
          if (data != null) {
              Packet<?> packet = data.getUpdatePacket(mapId, this);
              if (packet != null) {
-@@ -939,6 +_,9 @@
+@@ -941,6 +_,9 @@
      @Override
      public void die(DamageSource source) {
          this.gameEvent(GameEvent.ENTITY_DIE);
@@ -99,7 +99,7 @@
          boolean showDeathMessage = this.level().getGameRules().get(GameRules.SHOW_DEATH_MESSAGES);
          if (showDeathMessage) {
              Component deathMessage = this.getCombatTracker().getDeathMessage();
-@@ -1161,7 +_,8 @@
+@@ -1163,7 +_,8 @@
                  .map(p -> ServerPlayer.RespawnPosAngle.of(p, pos, 0.0F));
          } else {
              if (!forced) {
@@ -109,7 +109,7 @@
              }
  
              boolean freeBottom = block.isPossibleToRespawnInThis(blockState);
-@@ -1184,6 +_,9 @@
+@@ -1186,6 +_,9 @@
      }
  
      public @Nullable ServerPlayer teleport(TeleportTransition transition) {
@@ -119,16 +119,7 @@
          if (this.isRemoved()) {
              return null;
          }
-@@ -1213,7 +_,7 @@
-         PlayerList playerList = this.server.getPlayerList();
-         playerList.sendPlayerPermissionLevel(this);
-         oldLevel.removePlayerImmediately(this, Entity.RemovalReason.CHANGED_DIMENSION);
--        this.unsetRemoved();
-+        this.revive();
-         ProfilerFiller profiler = Profiler.get();
-         profiler.push("moving");
-         if (lastDimension == Level.OVERWORLD && newLevel.dimension() == Level.NETHER) {
-@@ -1239,6 +_,9 @@
+@@ -1241,6 +_,9 @@
          this.lastSentHealth = -1.0F;
          this.lastSentFood = -1;
          this.teleportSpectators(transition, oldLevel);
@@ -138,7 +129,7 @@
          return this;
      }
  
-@@ -1278,10 +_,21 @@
+@@ -1280,10 +_,21 @@
  
      @Override
      public Either<Player.BedSleepingProblem, Unit> startSleepInBed(AbstractBedBlock bedBlock, BlockState bedBlockState, BedRule rule, BlockPos pos) {
@@ -161,7 +152,7 @@
              if (!this.bedInRange(pos, direction)) {
                  return Either.left(Player.BedSleepingProblem.TOO_FAR_AWAY);
              }
-@@ -1315,6 +_,20 @@
+@@ -1317,6 +_,20 @@
                  }
              }
  
@@ -182,7 +173,7 @@
              Either<Player.BedSleepingProblem, Unit> result = super.startSleepInBed(bedBlock, bedBlockState, rule, pos).ifRight(unit -> {
                  this.awardStat(bedBlock.getSleptInBedStatType());
                  if (canSetSpawn) {
-@@ -1327,9 +_,7 @@
+@@ -1329,9 +_,7 @@
  
              this.level().updateSleepingPlayerList();
              return result;
@@ -193,17 +184,15 @@
      }
  
      @Override
-@@ -1431,11 +_,20 @@
+@@ -1431,6 +_,7 @@
+         this.containerCounter = this.containerCounter % 100 + 1;
+     }
  
++    /// Neo: See [IMenuProviderExtension.writeClientSideData][net.neoforged.neoforge.common.extensions.IMenuProviderExtension#writeClientSideData(ServerPlayer, AbstractContainerMenu, net.minecraft.network.RegistryFriendlyByteBuf)] for encoding additional client side data
      @Override
      public OptionalInt openMenu(@Nullable MenuProvider provider) {
-+        return openMenu(provider, (java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf>) null);
-+    }
-+
-+    @Override
-+    public OptionalInt openMenu(@Nullable MenuProvider provider, java.util.function.@Nullable Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extraDataWriter) {
          if (provider == null) {
-             return OptionalInt.empty();
+@@ -1438,6 +_,10 @@
          }
  
          if (this.containerMenu != this.inventoryMenu) {
@@ -214,18 +203,13 @@
              this.closeContainer();
          }
  
-@@ -1448,9 +_,29 @@
+@@ -1450,9 +_,24 @@
  
              return OptionalInt.empty();
          } else {
 +            // Neo: Support sending additional arbitrary data to menu factories on the client-side
 +            byte[] extraData = net.neoforged.neoforge.common.util.FriendlyByteBufUtil.writeCustomData(
-+                    buffer -> {
-+                        provider.writeClientSideData(this, menu, buffer);
-+                        if (extraDataWriter != null) {
-+                            extraDataWriter.accept(buffer);
-+                        }
-+                    },
++                    buffer -> provider.writeClientSideData(this, menu, buffer),
 +                    this.registryAccess()
 +            );
 +            if (extraData.length != 0) {
@@ -244,7 +228,7 @@
              return OptionalInt.of(this.containerCounter);
          }
      }
-@@ -1471,6 +_,7 @@
+@@ -1473,6 +_,7 @@
          this.connection.send(new ClientboundMountScreenOpenPacket(this.containerCounter, inventoryColumns, horse.getId()));
          this.containerMenu = new HorseInventoryMenu(this.containerCounter, this.getInventory(), container, horse, inventoryColumns);
          this.initMenu(this.containerMenu);
@@ -252,7 +236,7 @@
      }
  
      @Override
-@@ -1484,6 +_,7 @@
+@@ -1486,6 +_,7 @@
          this.connection.send(new ClientboundMountScreenOpenPacket(this.containerCounter, inventoryColumns, nautilus.getId()));
          this.containerMenu = new NautilusInventoryMenu(this.containerCounter, this.getInventory(), container, nautilus, inventoryColumns);
          this.initMenu(this.containerMenu);
@@ -260,7 +244,7 @@
      }
  
      @Override
-@@ -1512,6 +_,7 @@
+@@ -1514,6 +_,7 @@
      public void doCloseContainer() {
          this.containerMenu.removed(this);
          this.inventoryMenu.transferState(this.containerMenu);
@@ -268,7 +252,7 @@
          this.containerMenu = this.inventoryMenu;
      }
  
-@@ -1729,6 +_,15 @@
+@@ -1731,6 +_,15 @@
          this.setShoulderEntityRight(oldPlayer.getShoulderEntityRight());
          this.setLastDeathLocation(oldPlayer.getLastDeathLocation());
          this.waypointIcon().copyFrom(oldPlayer.waypointIcon());
@@ -284,7 +268,7 @@
      }
  
      private void transferInventoryXpAndScore(Player oldPlayer) {
-@@ -1831,6 +_,10 @@
+@@ -1833,6 +_,10 @@
  
      public boolean setGameMode(GameType mode) {
          boolean wasSpectator = this.isSpectator();
@@ -295,7 +279,7 @@
          if (!this.gameMode.changeGameModeForPlayer(mode)) {
              return false;
          }
-@@ -2015,6 +_,9 @@
+@@ -2017,6 +_,9 @@
      public void setCamera(@Nullable Entity newCamera) {
          Entity oldCamera = this.getCamera();
          this.camera = newCamera == null ? this : newCamera;
@@ -305,7 +289,7 @@
          if (oldCamera != this.camera) {
              if (this.camera.level() instanceof ServerLevel level) {
                  this.teleportTo(level, this.camera.getX(), this.camera.getY(), this.camera.getZ(), Set.of(), this.getYRot(), this.getXRot(), false);
-@@ -2041,7 +_,11 @@
+@@ -2043,7 +_,11 @@
      }
  
      public @Nullable Component getTabListDisplayName() {
@@ -318,7 +302,7 @@
      }
  
      public int getTabListOrder() {
-@@ -2069,6 +_,9 @@
+@@ -2071,6 +_,9 @@
      }
  
      public void setRespawnPosition(ServerPlayer.@Nullable RespawnConfig respawnConfig, boolean showMessage) {
@@ -328,7 +312,7 @@
          if (showMessage && respawnConfig != null && !respawnConfig.isSamePosition(this.respawnConfig)) {
              this.sendSystemMessage(SPAWN_SET_MESSAGE);
          }
-@@ -2120,6 +_,9 @@
+@@ -2122,6 +_,9 @@
      }
  
      private GameType calculateGameModeForNewPlayer(@Nullable GameType loadedGameType) {
@@ -338,7 +322,7 @@
          GameType forcedGameType = this.server.getForcedGameType();
          if (forcedGameType == null
              || !(this.server instanceof DedicatedServer) && this.server.getProfilePermissions(this.nameAndId()).hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
-@@ -2157,6 +_,11 @@
+@@ -2159,6 +_,11 @@
  
      public void drop(boolean all) {
          Inventory inventory = this.getInventory();
@@ -350,7 +334,7 @@
          ItemStack removed = inventory.removeFromSelected(all);
          this.containerMenu
              .findSlot(inventory, inventory.getSelectedSlot())
-@@ -2366,6 +_,59 @@
+@@ -2368,6 +_,48 @@
      public void swingAndResetAttackStrength(InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity) {
          if (this.swing(hand, animation, sendToSwingingEntity)) {
              this.resetAttackStrengthTicker();
@@ -363,33 +347,22 @@
 +    }
 +
 +    /// Neo: {@return the header shown in this player's tab list}
++    @Override
 +    public Component getTabListHeader() {
 +        return this.tabListHeader;
 +    }
 +
 +    /// Neo: {@return the footer shown in this player's tab list}
++    @Override
 +    public Component getTabListFooter() {
 +        return this.tabListFooter;
-+    }
-+
-+    /// Neo: set the tab list header while preserving the footer.
-+    ///
-+    /// @param header the new header, or [Component#empty()] to clear
-+    public void setTabListHeader(Component header) {
-+        this.setTabListHeaderFooter(header, this.tabListFooter);
-+    }
-+
-+    /// Neo: set the tab list footer while preserving the header.
-+    ///
-+    /// @param footer the new footer, or [Component#empty()] to clear
-+    public void setTabListFooter(Component footer) {
-+        this.setTabListHeaderFooter(this.tabListHeader, footer);
 +    }
 +
 +    /// Neo: set the tab list header and footer at once.
 +    ///
 +    /// @param header the new header, or [Component#empty()] to clear
 +    /// @param footer the new footer, or [Component#empty()] to clear
++    @Override
 +    public void setTabListHeaderFooter(final Component header, final Component footer) {
 +        if (java.util.Objects.equals(header, this.tabListHeader) && java.util.Objects.equals(footer, this.tabListFooter)) {
 +            return;

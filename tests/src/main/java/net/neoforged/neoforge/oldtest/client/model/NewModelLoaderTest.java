@@ -111,7 +111,7 @@ public class NewModelLoaderTest {
 
     @Mod(value = MODID, dist = Dist.CLIENT)
     public static final class Client {
-        private static final DeferredRegister<UnbakedModelLoader<?>> MODEL_LOADERS = DeferredRegister.create(NeoForgeClientRegistries.UNBAKED_MODEL_LOADER, MODID);
+        private static final DeferredRegister<UnbakedModelLoader<?>> MODEL_LOADERS = DeferredRegister.create(NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER, MODID);
 
         public Client(IEventBus modBus) {
             MODEL_LOADERS.register(modBus);

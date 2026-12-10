@@ -29,7 +29,7 @@
 +    /// A new [net.neoforged.neoforge.common.damagesource.DamageContainer] is instantiated
 +    /// via [#hurtServer(ServerLevel, DamageSource, float)] after invulnerability checks, and is removed from
 +    /// the stack before the method's return.
-+    protected java.util.Stack<net.neoforged.neoforge.common.damagesource.DamageContainer> damageContainers = new java.util.Stack<>();
++    protected final java.util.Deque<net.neoforged.neoforge.common.damagesource.DamageContainer> damageContainers = new java.util.ArrayDeque<>();
  
      protected LivingEntity(EntityType<? extends LivingEntity> type, Level level) {
          super(type, level);
@@ -300,7 +300,7 @@
  
                  Optional<Float> damageBlocked = blocksAttacks.resolveBlockedDamage(source, damage, angle);
 -                blocksAttacks.hurtBlockingItem(this.level(), blockingWith, this, this.getUsedItemHand(), damageBlocked.orElse(0.0F));
-+                var damageContainer = this.damageContainers.empty() ? new net.neoforged.neoforge.common.damagesource.DamageContainer(source, damage) : this.damageContainers.peek();
++                var damageContainer = this.damageContainers.isEmpty() ? new net.neoforged.neoforge.common.damagesource.DamageContainer(source, damage) : this.damageContainers.peek();
 +                var event = net.neoforged.neoforge.common.CommonHooks.onDamageBlock(this, damageContainer, damageBlocked.orElse(0F), !blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false));
 +                if (!event.getBlocked()) {
 +                    return Optional.empty();
@@ -827,18 +827,6 @@
      }
  
      private static @EntityEvent.Value byte entityEventForEquipmentBreak(EquipmentSlot equipmentSlot) {
-@@ -3912,6 +_,11 @@
-     }
- 
-     public EquipmentSlot getEquipmentSlotForItem(ItemStack itemStack) {
-+        final EquipmentSlot slot = itemStack.getEquipmentSlot();
-+        if (slot != null) {
-+            // Neo: Allow modders to set a non-default equipment slot for a stack; e.g. a non-armor chestplate-slot item
-+            return slot;
-+        }
-         Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
-         return equippable != null && this.canUseSlot(equippable.slot()) ? equippable.slot() : EquipmentSlot.MAINHAND;
-     }
 @@ -4037,6 +_,10 @@
      }
  

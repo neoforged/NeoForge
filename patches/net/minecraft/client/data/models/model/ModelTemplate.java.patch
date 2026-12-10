@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/data/models/model/ModelTemplate.java
 +++ b/net/minecraft/client/data/models/model/ModelTemplate.java
-@@ -53,6 +_,13 @@
+@@ -55,6 +_,13 @@
      public Identifier create(Identifier target, TextureMapping textures, BiConsumer<Identifier, ModelInstance> output) {
          Map<TextureSlot, Material> slots = this.createMap(textures);
          output.accept(target, () -> {
@@ -14,7 +14,7 @@
              JsonObject result = new JsonObject();
              this.model.ifPresent(m -> result.addProperty("parent", m.toString()));
              if (!slots.isEmpty()) {
-@@ -65,11 +_,15 @@
+@@ -67,8 +_,6 @@
              }
  
              return result;
@@ -23,12 +23,3 @@
      }
  
      private Map<TextureSlot, Material> createMap(TextureMapping mapping) {
-         return Streams.concat(this.requiredSlots.stream(), mapping.getForced()).collect(ImmutableMap.toImmutableMap(Function.identity(), mapping::get));
-+    }
-+
-+    /// Neo: {@return an extended template builder based on this template}
-+    /// Allows generating models using all vanilla features and/or NeoForge extensions of JSON models.
-+    public net.neoforged.neoforge.client.model.generators.template.ExtendedModelTemplateBuilder extend() {
-+        return net.neoforged.neoforge.client.model.generators.template.ExtendedModelTemplateBuilder.of(this);
-     }
- }

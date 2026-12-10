@@ -80,6 +80,11 @@ public final class FluidInteractionRegistry {
         addInteraction(Fluids.LAVA, new InteractionInformation(
                 (level, currentPos, relativePos, _) -> level.getBlockState(currentPos.below()).is(Blocks.SOUL_SOIL) && level.getBlockState(relativePos).is(Blocks.BLUE_ICE),
                 Blocks.BASALT.defaultBlockState()));
+
+        // Water + Blue Ice = Brittle Ice
+        addInteraction(Fluids.WATER, new InteractionInformation(
+                (level, currentPos, relativePos, _) -> currentPos.getY() == relativePos.getY() && level.getBlockState(relativePos).is(Blocks.BLUE_ICE),
+                (level, currentPos, _, _) -> level.setBlockAndUpdate(currentPos, EventHooks.fireFluidPlaceBlockEvent(level, currentPos, currentPos, Blocks.BRITTLE_ICE.defaultBlockState()))));
     }
 
     /**

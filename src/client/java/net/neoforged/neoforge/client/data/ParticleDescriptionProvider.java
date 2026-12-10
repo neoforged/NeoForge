@@ -28,7 +28,7 @@ import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
-import net.neoforged.neoforge.client.registries.DeferredClientRegister;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.PackGatherer;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -66,7 +66,7 @@ import org.jetbrains.annotations.VisibleForTesting;
  *
  * @see DataProvider
  * @see ParticleDescription
- * @see DeferredClientRegister.ParticleProviders#registerSpriteRegistration(DeferredHolder, Supplier)
+ * @see DependentDeferredRegister.ParticleProviders#registerSpriteRegistration(DeferredHolder, Supplier)
  */
 public abstract class ParticleDescriptionProvider implements DataProvider {
     private final PackOutput.PathProvider particlesPath;

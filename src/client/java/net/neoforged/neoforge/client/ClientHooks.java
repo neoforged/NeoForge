@@ -159,7 +159,7 @@ import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.ConfigureMainRenderTargetEvent;
-import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+import net.neoforged.neoforge.client.event.CustomizeHudOverlayEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.FrameGraphSetupEvent;
@@ -457,8 +457,8 @@ public class ClientHooks {
         return from.getItem().shouldCauseReequipAnimation(from, to, changed);
     }
 
-    public static CustomizeGuiOverlayEvent.BossEventProgress onCustomizeBossEventProgress(GuiGraphicsExtractor guiGraphics, Window window, LerpingBossEvent bossInfo, int x, int y, int increment) {
-        CustomizeGuiOverlayEvent.BossEventProgress evt = new CustomizeGuiOverlayEvent.BossEventProgress(window, guiGraphics, bossInfo, x, y, increment);
+    public static CustomizeHudOverlayEvent.BossEventProgress onCustomizeBossEventProgress(GuiGraphicsExtractor guiGraphics, Window window, LerpingBossEvent bossInfo, int x, int y, int increment) {
+        CustomizeHudOverlayEvent.BossEventProgress evt = new CustomizeHudOverlayEvent.BossEventProgress(window, guiGraphics, bossInfo, x, y, increment);
         NeoForge.EVENT_BUS.post(evt);
         return evt;
     }
@@ -668,25 +668,8 @@ public class ClientHooks {
         }
     }
 
-    public static Font getTooltipFont(ItemStack stack, Font fallbackFont) {
-        return getStackFont(stack, IClientItemExtensions.FontContext.TOOLTIP, fallbackFont);
-    }
-
-    public static Font getItemCountFont(ItemStack stack, Font fallbackFont) {
-        return getStackFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT, fallbackFont);
-    }
-
-    public static Font getSelectedNameFont(ItemStack stack, Font fallbackFont) {
-        return getStackFont(stack, IClientItemExtensions.FontContext.SELECTED_ITEM_NAME, fallbackFont);
-    }
-
-    private static Font getStackFont(ItemStack stack, IClientItemExtensions.FontContext fontContext, Font fallbackFont) {
-        Font stackFont = IClientItemExtensions.of(stack).getFont(stack, fontContext);
-        return stackFont == null ? fallbackFont : stackFont;
-    }
-
-    public static RenderTooltipEvent.Pre onRenderTooltipPre(ItemStack stack, GuiGraphicsExtractor graphics, int x, int y, int screenWidth, int screenHeight, List<ClientTooltipComponent> components, Font fallbackFont, ClientTooltipPositioner positioner) {
-        var preEvent = new RenderTooltipEvent.Pre(stack, graphics, x, y, screenWidth, screenHeight, getTooltipFont(stack, fallbackFont), components, positioner);
+    public static RenderTooltipEvent.Pre onRenderTooltipPre(ItemStack stack, GuiGraphicsExtractor graphics, int x, int y, int screenWidth, int screenHeight, List<ClientTooltipComponent> components, Font font, ClientTooltipPositioner positioner) {
+        var preEvent = new RenderTooltipEvent.Pre(stack, graphics, x, y, screenWidth, screenHeight, font, components, positioner);
         NeoForge.EVENT_BUS.post(preEvent);
         return preEvent;
     }
@@ -707,9 +690,7 @@ public class ClientHooks {
         return gatherTooltipComponentsFromElements(stack, elements, mouseX, screenWidth, screenHeight, fallbackFont);
     }
 
-    public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements, int mouseX, int screenWidth, int screenHeight, Font fallbackFont) {
-        Font font = getTooltipFont(stack, fallbackFont);
-
+    public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements, int mouseX, int screenWidth, int screenHeight, Font font) {
         var event = new RenderTooltipEvent.GatherComponents(stack, screenWidth, screenHeight, elements, -1);
         NeoForge.EVENT_BUS.post(event);
         if (event.isCanceled()) return List.of();

@@ -43,16 +43,7 @@
              task.runTask(SectionRenderDispatcher.this.fixedBuffers);
          }
  
-@@ -425,14 +_,28 @@
-             return success;
-         }
- 
-+        /// Neo: {@return whether this section has no renderable geometry}
-+        @Override
-+        public boolean isEmpty() {
-+            return !getSectionMesh().hasRenderableLayers();
-+        }
-+
+@@ -428,11 +_,19 @@
          private class CompileTask extends SectionRenderDispatcher.RenderSection.SectionTask {
              private final RenderSectionRegion region;
              private final long startTimeNs;

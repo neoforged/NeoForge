@@ -6,6 +6,7 @@
 package net.neoforged.neoforge.internal;
 
 import java.util.concurrent.Executor;
+import net.minecraft.SharedConstants;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoader;
@@ -41,6 +42,8 @@ public abstract class CommonModLoader {
     }
 
     protected static void begin(Runnable periodicTask, RegistryManager registryManager, boolean datagen) {
+        SharedConstants.CHECK_DATA_FIXER_SCHEMA = false;
+
         var syncExecutor = ModWorkManager.syncExecutor();
 
         ModLoader.gatherAndInitializeMods(syncExecutor, ModWorkManager.parallelExecutor(), periodicTask);
