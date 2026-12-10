@@ -147,7 +147,7 @@
          if (effect == null) {
              this.activeEffects.put(newEffect.getEffect(), newEffect);
              this.onEffectAdded(newEffect, source);
-@@ -1023,6 +_,11 @@
+@@ -1023,7 +_,16 @@
          return changed;
      }
  
@@ -157,8 +157,13 @@
 +    /// @return If the mob effect instance can be applied to this entity
 +    @org.jetbrains.annotations.ApiStatus.OverrideOnly
      public boolean canBeAffected(MobEffectInstance newEffect) {
++        // Neo: Allow effects to control if they can affect a given entity
++        if (!newEffect.getEffect().value().canEntityBeAffected(newEffect, this)) {
++            return false;
++        }
          if (newEffect.is(MobEffects.INFESTED) && this.is(EntityTypeTags.IMMUNE_TO_INFESTED)) {
              return false;
+         } else if (newEffect.is(MobEffects.FREEZING) && this.is(EntityTypeTags.IMMUNE_TO_FREEZING)) {
 @@ -1042,7 +_,7 @@
      }
  
