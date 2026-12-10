@@ -9,14 +9,19 @@
  
      public GuiGraphicsExtractor(Minecraft minecraft, GuiRenderState guiRenderState, int mouseX, int mouseY) {
          this.minecraft = minecraft;
-@@ -889,6 +_,7 @@
+@@ -886,8 +_,12 @@
+         if (!itemStack.isEmpty()) {
+             this.pose.pushMatrix();
+             this.itemBar(itemStack, x, y);
++            // Neo: Render any custom item decorations (similar to the item bar)
++            var decoratorHandler = net.neoforged.neoforge.client.ItemDecoratorHandler.of(itemStack);
++            decoratorHandler.render(this, font, itemStack, x, y, false);
              this.itemCooldown(itemStack, x, y);
              this.itemCount(font, itemStack, x, y, overrideItemCount);
++            decoratorHandler.render(this, font, itemStack, x, y, true);
              this.pose.popMatrix();
-+            net.neoforged.neoforge.client.ItemDecoratorHandler.of(itemStack).render(this, font, itemStack, x, y);
          }
      }
- 
 @@ -1030,9 +_,12 @@
      }
  

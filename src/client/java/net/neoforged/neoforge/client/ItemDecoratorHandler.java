@@ -47,13 +47,13 @@ public final class ItemDecoratorHandler {
         return DECORATOR_LOOKUP.getOrDefault(stack.getItem(), EMPTY);
     }
 
-    public void render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+    public void render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset, boolean tail) {
         if (itemDecorators.isEmpty()) {
             return;
         }
 
         for (IItemDecorator itemDecorator : itemDecorators) {
-            itemDecorator.render(guiGraphics, font, stack, xOffset, yOffset);
+            itemDecorator.render(guiGraphics, font, stack, xOffset, yOffset, tail);
         }
     }
 }
