@@ -361,4 +361,14 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     default void onGlideDamage(LivingEntity wearer, EquipmentSlot slot) {
         self().getItem().onGlideDamage(self(), wearer, slot);
     }
+
+    /// Call to get the Mod ID of the mod that *created* the ItemStack, instead of the real Mod ID that *registered* it.
+    /// For example the Potion items return the Mod ID that added the corresponding potion here.
+    ///
+    /// Mods that register subitems for other mods can override this. Informational mods can call it to show the mod that created the item.
+    ///
+    /// @return the Mod ID for the ItemStack.
+    default String getCreatorModId() {
+        return self().getItem().getCreatorModId(self());
+    }
 }
