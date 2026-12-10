@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.Registry;
@@ -106,11 +107,9 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
         return this.getId(this.getValue(name));
     }
 
-    protected void clear(boolean full) {
+    protected void clear() {
+        this.clearCallbacks.forEach(clearCallback -> clearCallback.onClear(this));
         this.aliases.clear();
-        if (full) {
-            this.dataMaps.clear();
-        }
     }
 
     /**
@@ -120,6 +119,12 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
     protected abstract void registerIdMapping(ResourceKey<T> key, int id);
 
     protected abstract void unfreeze(boolean clearTags);
+
+    protected final void validateIdInRange(int newId) {
+        if (newId > this.getMaxId()) {
+            throw new IllegalStateException(String.format(Locale.ENGLISH, "Invalid id %d - maximum id range of %d exceeded.", newId, this.getMaxId()));
+        }
+    }
 
     @Override
     public <A> @Nullable A getData(DataMapType<T, A> type, ResourceKey<T> key) {

@@ -9,28 +9,17 @@
      private final ResourceKey<? extends Registry<T>> key;
      private final ObjectList<Holder.Reference<T>> byId = new ObjectArrayList<>(256);
      private final Reference2IntMap<T> toId = Util.make(new Reference2IntOpenHashMap<>(), t -> t.defaultReturnValue(-1));
-@@ -87,9 +_,20 @@
- 
-     @Override
-     public Holder.Reference<T> register(ResourceKey<T> key, T value, RegistrationInfo registrationInfo) {
-+        return this.register(this.byId.size(), key, value, registrationInfo);
-+    }
-+
-+    /// Neo: registers the given key-value pair with the given int ID. Used for full-backup registry snapshots
-+    public Holder.Reference<T> register(int id, ResourceKey<T> key, T value, RegistrationInfo registrationInfo) {
+@@ -90,6 +_,9 @@
          this.validateWrite(key);
          Objects.requireNonNull(key);
          Objects.requireNonNull(value);
-+        int newId = id;
 +        // Neo: validate ID limit specified by the registry builder
-+        if (newId > this.getMaxId()) {
-+            throw new IllegalStateException(String.format(java.util.Locale.ENGLISH, "Invalid id %d - maximum id range of %d exceeded.", newId, this.getMaxId()));
-+        }
++        this.validateIdInRange(this.byId.size());
 +
          if (this.byLocation.containsKey(key.identifier())) {
              throw (IllegalStateException)DevUtil.pauseInIde(new IllegalStateException("Adding duplicate key '" + key + "' to registry"));
          }
-@@ -108,16 +_,19 @@
+@@ -108,6 +_,8 @@
              holder.bindKey(key);
          } else {
              holder = this.byKey.computeIfAbsent(key, k -> Holder.Reference.createStandAlone(this, (ResourceKey<T>)k));
@@ -39,10 +28,7 @@
          }
  
          this.byKey.put(key, holder);
-         this.byLocation.put(key.identifier(), holder);
-         this.byValue.put(value, holder);
--        int newId = this.byId.size();
-         this.byId.add(holder);
+@@ -118,6 +_,8 @@
          this.toId.put(value, newId);
          this.registrationInfos.put(key, registrationInfo);
          this.registryLifecycle = this.registryLifecycle.add(registrationInfo.lifecycle());
@@ -105,7 +91,7 @@
 +    /// Neo: For internal use only. Use [net.neoforged.neoforge.registries.DeferredRegister] or [net.neoforged.neoforge.registries.RegisterEvent] for registering values.
 +    @Override
 +    @org.jetbrains.annotations.ApiStatus.Internal
-+    public void unfreeze(boolean clearTags) {
++    protected void unfreeze(boolean clearTags) {
 +        if (clearTags) {
 +            // unbind tags which were bound by the previous freeze
 +            this.allTags = MappedRegistry.TagSet.unbound();
@@ -167,7 +153,7 @@
              @Override
              public void apply() {
                  pendingTags.forEach((id, tag) -> {
-@@ -459,6 +_,52 @@
+@@ -459,6 +_,39 @@
                  MappedRegistry.this.refreshTagsInHolders();
              }
          };
@@ -175,32 +161,19 @@
 +
 +    /// Neo: clear the registry to prepare for registry snapshot application
 +    @Override
-+    protected void clear(boolean full) {
++    @org.jetbrains.annotations.ApiStatus.Internal
++    protected void clear() {
 +        this.validateWrite();
-+        this.clearCallbacks.forEach(clearCallback -> clearCallback.onClear(this, full));
-+        super.clear(full);
++        super.clear();
 +        this.byId.clear();
 +        this.toId.clear();
-+        if (full) {
-+            this.byLocation.clear();
-+            this.byKey.clear();
-+            this.byValue.clear();
-+            this.allTags = MappedRegistry.TagSet.unbound();
-+            this.frozenTags.entrySet().removeIf(entry -> !entry.getValue().isBound());
-+            if (this.unregisteredIntrusiveHolders != null) {
-+                this.unregisteredIntrusiveHolders.clear();
-+                this.unregisteredIntrusiveHolders = null;
-+            }
-+        }
 +    }
 +
 +    /// Neo: register a key <-> ID mapping from a shallow registry snapshot
 +    @Override
 +    protected void registerIdMapping(ResourceKey<T> key, int id) {
 +        this.validateWrite(key);
-+        if (id > this.getMaxId()) {
-+            throw new IllegalStateException(String.format(java.util.Locale.ENGLISH, "Invalid id %d - maximum id range of %d exceeded.", id, this.getMaxId()));
-+        }
++        this.validateIdInRange(id);
 +        // Don't use byId() method, it will return the default value if the entry is absent
 +        if (0 <= id && id < this.byId.size() && this.byId.get(id) != null) {
 +            throw new IllegalStateException("Duplicate id " + id + " for " + key + " and " + this.getKey(this.byId.get(id).value()));
