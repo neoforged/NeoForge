@@ -29,14 +29,14 @@ public interface IMobEffectExtension {
     }
 
     /// Override-Only. Call via [CommonHooks#canMobEffectBeApplied(LivingEntity, MobEffectInstance, Entity)].
-    /// This method does not provide a full context of if an entity can be affected as it does not perform the vanilla logic
-    /// done in [LivingEntity#canBeAffected(MobEffectInstance)]
+    /// This method is not enough to determine whether an entity can be affected by this effect as it does not perform the
+    /// [vanilla logic][LivingEntity#canBeAffected(MobEffectInstance)]. The entity will make the final decision.
     /// 
-    /// @param instance Instance of this mob effect
-    /// @param entity   The entity the effect is being added to.
-    /// @return If the mob effect instance can be applied to the given entity.
+    /// @param instance instance of this mob effect
+    /// @param entity   the entity the effect might be applied to
+    /// @return whether the mob effect instance can be applied to the given entity
     @ApiStatus.OverrideOnly
-    default boolean canEntityBeAffected(MobEffectInstance instance, LivingEntity entity) {
+    default boolean canAffectEntity(MobEffectInstance instance, LivingEntity entity) {
         return true;
     }
 }

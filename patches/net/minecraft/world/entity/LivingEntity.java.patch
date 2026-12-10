@@ -158,7 +158,7 @@
 +    @org.jetbrains.annotations.ApiStatus.OverrideOnly
      public boolean canBeAffected(MobEffectInstance newEffect) {
 +        // Neo: Allow effects to control if they can affect a given entity
-+        if (!newEffect.getEffect().value().canEntityBeAffected(newEffect, this)) {
++        if (!newEffect.getEffect().value().canAffectEntity(newEffect, this)) {
 +            return false;
 +        }
          if (newEffect.is(MobEffects.INFESTED) && this.is(EntityTypeTags.IMMUNE_TO_INFESTED)) {
