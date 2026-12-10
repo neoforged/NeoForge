@@ -30,7 +30,7 @@ public interface IMobEffectExtension {
 
     /// Called (**override-only**) for whether this mob effect can affect an entity.
     ///
-    /// This method is not enough to determine whether an entity can be affected by this effect as the entity 
+    /// This method is not enough to determine whether an entity can be affected by this effect as the entity
     /// is responsible for the final decision.
     /// 
     /// Call [CommonHooks#canMobEffectBeApplied(LivingEntity, MobEffectInstance, Entity)] instead.
