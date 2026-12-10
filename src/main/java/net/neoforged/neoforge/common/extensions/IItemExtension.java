@@ -513,7 +513,7 @@ public interface IItemExtension {
     ///
     /// @return the Mod ID for the ItemStack.
     default String getCreatorModId(ItemStack itemStack) {
-        String modId = BuiltInRegistries.ITEM.getKey(self()).getNamespace();
+        String modId = itemStack.typeHolder().key().identifier().getNamespace();
         if (modId.equals(Identifier.DEFAULT_NAMESPACE)) {
             if (itemStack.has(DataComponents.STORED_ENCHANTMENTS)) {
                 ItemEnchantments enchantments = itemStack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
