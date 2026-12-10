@@ -219,7 +219,7 @@
  
      public void blockEntityChanged(BlockPos pos) {
          if (this.hasChunkAt(pos)) {
-@@ -911,16 +_,20 @@
+@@ -911,16 +_,19 @@
      public abstract Scoreboard getScoreboard();
  
      public void updateNeighbourForOutputSignal(BlockPos pos, Block changedBlock) {
@@ -229,16 +229,16 @@
              BlockPos relativePos = pos.relative(direction);
              if (this.hasChunkAt(relativePos)) {
                  BlockState state = this.getBlockState(relativePos);
-+                // Neo: broken BE update handling patch, requires BC to fix
-+                state.onNeighborChange(this, relativePos, pos);
-                 if (state.is(Blocks.COMPARATOR)) {
+-                if (state.is(Blocks.COMPARATOR)) {
++                // Neo: allow any block to receive comparator input updates
++                if (state.handlesAnalogSignal(this, pos, direction.getOpposite(), false)) {
                      this.neighborChanged(state, relativePos, changedBlock, null, false);
                  } else if (state.isRedstoneConductor(this, relativePos)) {
                      relativePos = relativePos.relative(direction);
                      state = this.getBlockState(relativePos);
 -                    if (state.is(Blocks.COMPARATOR)) {
-+                    // Neo: send to any blockstate that wants weak changes, but exclude vanilla comparators from vertical updates
-+                    if (state.getWeakChanges(this, relativePos) && (direction.getAxis().isHorizontal() || !state.is(Blocks.COMPARATOR))) {
++                    // Neo: allow any block to receive comparator input updates
++                    if (state.handlesAnalogSignal(this, pos, direction.getOpposite(), true)) {
                          this.neighborChanged(state, relativePos, changedBlock, null, false);
                      }
                  }
