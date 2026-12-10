@@ -8,6 +8,6 @@ package net.neoforged.neoforge.client.gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 @FunctionalInterface
-public interface GuiLayer {
+public interface HudLayer {
     void render(GuiGraphicsExtractor guiGraphics);
 }

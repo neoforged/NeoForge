@@ -6,7 +6,7 @@
  
 +    /// Neo: apply the given position-sensitive predicate
 +    @Override
-+    public BlockMatcher filterPosition(java.util.function.BiPredicate<BlockState, BlockPos> predicate) {
++    public OrderedBlockMatcher filterPosition(java.util.function.BiPredicate<BlockState, BlockPos> predicate) {
 +        super.filterPosition(predicate);
 +        return this;
 +    }

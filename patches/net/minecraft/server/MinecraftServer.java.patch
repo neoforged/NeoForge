@@ -241,7 +241,7 @@
      }
  
      @Deprecated
-@@ -2225,6 +_,27 @@
+@@ -2225,6 +_,21 @@
  
      public ServerDebugSubscribers debugSubscribers() {
          return this.debugSubscribers;
@@ -260,12 +260,6 @@
 +    /// Neo: {@return the tick time of the given dimension over the last 100 ticks}
 +    public long @Nullable[] getTickTime(ResourceKey<Level> dimension) {
 +        return this.perDimensionTickTimes.get(dimension);
-+    }
-+
-+    /// @deprecated Neo: cached status is non-functional
-+    @Deprecated(forRemoval = true, since = "26.3")
-+    public @Nullable String getStatusJson() {
-+        return null;
      }
  
      public enum MultiplayerScope {

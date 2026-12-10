@@ -31,7 +31,6 @@ import org.jetbrains.annotations.ApiStatus;
 public class ArrowLooseEvent extends PlayerEvent implements ICancellableEvent {
     private final ItemStack bow;
     private final Level level;
-    private final boolean hasAmmo;
     private int charge;
 
     @ApiStatus.Internal
@@ -40,17 +39,6 @@ public class ArrowLooseEvent extends PlayerEvent implements ICancellableEvent {
         this.bow = bow;
         this.level = level;
         this.charge = charge;
-        this.hasAmmo = true;
-    }
-
-    /// @deprecated Use [net.neoforged.neoforge.event.EventHooks#onArrowLoose(ItemStack, Level, Player, int)] instead.
-    @Deprecated(forRemoval = true, since = "26.3")
-    public ArrowLooseEvent(Player player, ItemStack bow, Level level, int charge, boolean hasAmmo) {
-        super(player);
-        this.bow = bow;
-        this.level = level;
-        this.charge = charge;
-        this.hasAmmo = hasAmmo;
     }
 
     public ItemStack getBow() {
@@ -59,12 +47,6 @@ public class ArrowLooseEvent extends PlayerEvent implements ICancellableEvent {
 
     public Level getLevel() {
         return this.level;
-    }
-
-    /// @deprecated This always returns `true`.
-    @Deprecated(forRemoval = true, since = "26.3")
-    public boolean hasAmmo() {
-        return this.hasAmmo;
     }
 
     public int getCharge() {

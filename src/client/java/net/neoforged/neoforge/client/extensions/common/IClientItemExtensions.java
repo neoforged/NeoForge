@@ -6,7 +6,6 @@
 package net.neoforged.neoforge.client.extensions.common;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.model.HumanoidModel;
@@ -45,19 +44,6 @@ public interface IClientItemExtensions {
         return ClientExtensionsManager.ITEM_EXTENSIONS.getOrDefault(item, DEFAULT);
     }
 
-    /**
-     * Returns the font used to render data related to this item as specified in the {@code context}.
-     * Return {@code null} to use the default font.
-     *
-     * @param stack   The item stack
-     * @param context The context in which the font will be used
-     * @return A {@link Font} or null to use the default
-     */
-    @Nullable
-    default Font getFont(ItemStack stack, FontContext context) {
-        return null;
-    }
-
     /// This method returns an [ArmPose][HumanoidModel.ArmPose] that will be used when arms holding this item are rendered.
     /// Vanilla ones can be used to mimic vanilla behaviour, or custom ones can be defined using enum extensions.
     ///
@@ -82,7 +68,7 @@ public interface IClientItemExtensions {
      * @param swingProcess      Swing process time, Ranging from 0.0 to 1.0. 0.0 when it's done swinging
      * @return true if it should skip applying other transforms and go straight to rendering
      */
-    default boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
+    default boolean applyCustomHandTransform(PoseStack poseStack, PlayerRenderState playerRenderState, HumanoidArm arm, ItemStack itemInHand, float partialTick, float equipProcess, float swingProcess) {
         return false;
     }
 

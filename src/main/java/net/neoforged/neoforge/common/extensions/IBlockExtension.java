@@ -597,7 +597,7 @@ public interface IBlockExtension {
     /// @param direction The direction that the fire is coming from
     /// @return True if the face can be on fire, false otherwise.
     default boolean isFlammable(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return state.getFireSpreadSpeed(level, pos, direction) > 0;
+        return state.getIgniteOdds(level, pos, direction) > 0;
     }
 
     /// Called when fire is updating on a neighbor block.
@@ -608,7 +608,7 @@ public interface IBlockExtension {
     /// @param pos       Block position in level
     /// @param direction The direction that the fire is coming from
     /// @return A number that is used to determine the speed of fire growth around the block
-    default int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+    default int getIgniteOdds(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         if (state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
             return 0;
         }
@@ -624,7 +624,7 @@ public interface IBlockExtension {
     /// @param pos       Block position in level
     /// @param direction The direction that the fire is coming from
     /// @return A number ranging from 0 to 300 relating used to determine if the block will be consumed by fire
-    default int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+    default int getBurnOdds(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         if (state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
             return 0;
         }

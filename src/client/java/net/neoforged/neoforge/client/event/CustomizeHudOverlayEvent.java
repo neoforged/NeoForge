@@ -20,12 +20,12 @@ import org.jetbrains.annotations.ApiStatus;
  * @see BossEventProgress
  * @see Chat
  */
-public abstract class CustomizeGuiOverlayEvent extends Event {
+public abstract class CustomizeHudOverlayEvent extends Event {
     private final Window window;
     private final GuiGraphicsExtractor guiGraphics;
 
     @ApiStatus.Internal
-    protected CustomizeGuiOverlayEvent(Window window, GuiGraphicsExtractor guiGraphics) {
+    protected CustomizeHudOverlayEvent(Window window, GuiGraphicsExtractor guiGraphics) {
         this.window = window;
         this.guiGraphics = guiGraphics;
     }
@@ -45,7 +45,7 @@ public abstract class CustomizeGuiOverlayEvent extends Event {
     /// custom elements rendered in place of vanilla's bar rendering.
     ///
     /// This event is fired on the [game event bus][NeoForge#EVENT_BUS], only on the [logical client][LogicalSide#CLIENT].
-    public static class BossEventProgress extends CustomizeGuiOverlayEvent implements ICancellableEvent {
+    public static class BossEventProgress extends CustomizeHudOverlayEvent implements ICancellableEvent {
         private final LerpingBossEvent bossEvent;
         private final int x;
         private final int y;
@@ -97,7 +97,7 @@ public abstract class CustomizeGuiOverlayEvent extends Event {
      * <p>This event is fired on the {@linkplain NeoForge#EVENT_BUS main Forge event bus},
      * only on the {@linkplain LogicalSide#CLIENT logical client}.</p>
      */
-    public static class Chat extends CustomizeGuiOverlayEvent {
+    public static class Chat extends CustomizeHudOverlayEvent {
         private int posX;
         private int posY;
 

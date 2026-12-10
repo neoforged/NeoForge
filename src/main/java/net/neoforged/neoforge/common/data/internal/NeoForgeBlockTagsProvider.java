@@ -388,7 +388,11 @@ public final class NeoForgeBlockTagsProvider extends BlockTagsProvider {
             name = name.toUpperCase(Locale.ENGLISH);
             return (TagKey<Block>) Tags.Blocks.class.getDeclaredField(name).get(null);
         } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException | SecurityException e) {
-            throw new IllegalStateException(Tags.Blocks.class.getName() + " is missing tag name: " + name);
+            try {
+                return ((BlockItemTagId) Tags.BlockItems.class.getDeclaredField(name).get(null)).block();
+            } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException | SecurityException e2) {
+                throw new IllegalStateException("Neither Tags.Blocks nor Tags.BlockItems declares a tag with name: " + name);
+            }
         }
     }
 

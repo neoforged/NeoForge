@@ -9,7 +9,7 @@
 +        // Neo: add support for modded powered rails
 +        if (state.getBlock() instanceof PoweredRailBlock poweredRail && !poweredRail.isActivatorRail() && state.getValue(PoweredRailBlock.POWERED)) {
 +            // Neo: give modded rails more control over their shape
-+            RailShape shape = ((BaseRailBlock)state.getBlock()).getRailDirection(state, this.level(), pos, this);
++            RailShape shape = ((BaseRailBlock)state.getBlock()).getRailShape(state, this.level(), pos, this);
              if (shape == RailShape.EAST_WEST) {
                  if (this.isRedstoneConductor(pos.west())) {
                      return new Vec3(1.0, 0.0, 0.0);

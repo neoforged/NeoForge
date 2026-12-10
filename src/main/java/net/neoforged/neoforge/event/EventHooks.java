@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.commands.CommandBuildContext;
@@ -698,15 +698,6 @@ public class EventHooks {
         return event.getAction();
     }
 
-    /// @deprecated Use [#onArrowLoose(ItemStack, Level, Player, int)] instead.
-    @Deprecated(forRemoval = true, since = "26.3")
-    public static int onArrowLoose(ItemStack stack, Level level, Player player, int charge, boolean hasAmmo) {
-        ArrowLooseEvent event = new ArrowLooseEvent(player, stack, level, charge, hasAmmo);
-        if (NeoForge.EVENT_BUS.post(event).isCanceled())
-            return -1;
-        return event.getCharge();
-    }
-
     public static int onArrowLoose(ItemStack stack, Level level, Player player, int charge) {
         ArrowLooseEvent event = new ArrowLooseEvent(player, stack, level, charge);
         if (NeoForge.EVENT_BUS.post(event).isCanceled())
@@ -856,19 +847,19 @@ public class EventHooks {
         NeoForge.EVENT_BUS.post(event);
     }
 
-    public static EntityEvent.Size getEntitySizeForge(Entity entity, Pose pose, EntityDimensions size) {
-        EntityEvent.Size evt = new EntityEvent.Size(entity, pose, size);
-        NeoForge.EVENT_BUS.post(evt);
-        return evt;
+    public static EntityDimensions getEnityDimensions(Entity entity, Pose pose, EntityDimensions size) {
+        EntityEvent.Size event = new EntityEvent.Size(entity, pose, size);
+        NeoForge.EVENT_BUS.post(event);
+        return event.getNewSize();
     }
 
-    public static EntityEvent.Size getEntitySizeForge(Entity entity, Pose pose, EntityDimensions oldSize, EntityDimensions newSize) {
-        EntityEvent.Size evt = new EntityEvent.Size(entity, pose, oldSize, newSize);
-        NeoForge.EVENT_BUS.post(evt);
-        return evt;
+    public static EntityDimensions getEnityDimensions(Entity entity, Pose pose, EntityDimensions oldSize, EntityDimensions newSize) {
+        EntityEvent.Size event = new EntityEvent.Size(entity, pose, oldSize, newSize);
+        NeoForge.EVENT_BUS.post(event);
+        return event.getNewSize();
     }
 
-    public static boolean canLivingConvert(LivingEntity entity, EntityType<? extends LivingEntity> outcome, Consumer<Integer> timer) {
+    public static boolean canLivingConvert(LivingEntity entity, EntityType<? extends LivingEntity> outcome, IntConsumer timer) {
         return !NeoForge.EVENT_BUS.post(new LivingConversionEvent.Pre(entity, outcome, timer)).isCanceled();
     }
 

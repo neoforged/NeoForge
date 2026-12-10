@@ -5,19 +5,14 @@
 
 package net.neoforged.neoforge.common.extensions;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -279,22 +274,6 @@ public interface IItemExtension {
         return entity.isEquippableInSlot(stack, armorType);
     }
 
-    /// {@return the equipment slot for the stack, or `null` to use the vanilla logic in [LivingEntity#getEquipmentSlotForItem(ItemStack)]}
-    ///
-    /// Override this to set a non-default armor slot for an ItemStack, but _do
-    /// not_ call this to get the equipment slot of said stack; for that, use
-    /// [LivingEntity#getEquipmentSlotForItem(ItemStack)].
-    ///
-    /// @param stack the stack
-    /// @deprecated To be removed in 26.4. Apply the [net.minecraft.world.item.equipment.Equippable] component to your item instead, such as through the
-    ///             [Item.Properties#equippable(EquipmentSlot)] helper, using [Item.Properties#component(DataComponentType, Object)], or dynamically
-    ///             adding the component.
-    @Deprecated(forRemoval = true, since = "26.3")
-    @Nullable
-    default EquipmentSlot getEquipmentSlot(ItemStack stack) {
-        return null;
-    }
-
     /**
      * Called when a entity tries to play the 'swing' animation.
      *
@@ -497,28 +476,7 @@ public interface IItemExtension {
      */
     default boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
         // Fix MC-176559 mending resets mining progress / breaking animation
-        if (!newStack.is(oldStack.getItem()))
-            return true;
-
-        if (!newStack.isDamageableItem() || !oldStack.isDamageableItem())
-            return !ItemStack.isSameItemSameComponents(newStack, oldStack);
-
-        DataComponentMap newComponents = newStack.getComponents();
-        DataComponentMap oldComponents = oldStack.getComponents();
-
-        if (newComponents.isEmpty() || oldComponents.isEmpty())
-            return !(newComponents.isEmpty() && oldComponents.isEmpty());
-
-        Set<DataComponentType<?>> newKeys = new HashSet<>(newComponents.keySet());
-        Set<DataComponentType<?>> oldKeys = new HashSet<>(oldComponents.keySet());
-
-        newKeys.remove(DataComponents.DAMAGE);
-        oldKeys.remove(DataComponents.DAMAGE);
-
-        if (!newKeys.equals(oldKeys))
-            return true;
-
-        return !newKeys.stream().allMatch(key -> Objects.equals(newComponents.get(key), oldComponents.get(key)));
+        return !ItemStack.matchesIgnoringComponents(oldStack, newStack, type -> type == DataComponents.DAMAGE_TYPE, false);
     }
 
     /**

@@ -26,7 +26,7 @@
          Vec3 movement = this.getDeltaMovement();
 -        RailShape shape = state.getValue(((BaseRailBlock)state.getBlock()).getShapeProperty());
 +        // Neo: give modded rails more control over their shape
-+        RailShape shape = ((BaseRailBlock)state.getBlock()).getRailDirection(state, this.level(), pos, this.minecart);
++        RailShape shape = ((BaseRailBlock)state.getBlock()).getRailShape(state, this.level(), pos, this.minecart);
          switch (shape) {
              case ASCENDING_EAST:
                  this.setDeltaMovement(movement.add(-slideSpeed, 0.0, 0.0));
@@ -40,7 +40,7 @@
          if (BaseRailBlock.isRail(state)) {
 -            RailShape shape = state.getValue(((BaseRailBlock)state.getBlock()).getShapeProperty());
 +            // Neo: give modded rails more control over their shape
-+            RailShape shape = ((BaseRailBlock)state.getBlock()).getRailDirection(state, this.level(), railPos, this.minecart);
++            RailShape shape = ((BaseRailBlock)state.getBlock()).getRailShape(state, this.level(), railPos, this.minecart);
              y = yt;
              if (shape.isSlope()) {
                  y = yt + 1;
@@ -54,7 +54,7 @@
          if (BaseRailBlock.isRail(state)) {
 -            RailShape shape = state.getValue(((BaseRailBlock)state.getBlock()).getShapeProperty());
 +            // Neo: give modded rails more control over their shape
-+            RailShape shape = ((BaseRailBlock)state.getBlock()).getRailDirection(state, this.level(), railPos, this.minecart);
++            RailShape shape = ((BaseRailBlock)state.getBlock()).getRailShape(state, this.level(), railPos, this.minecart);
              Pair<Vec3i, Vec3i> exits = AbstractMinecart.exits(shape);
              Vec3i exit0 = exits.getFirst();
              Vec3i exit1 = exits.getSecond();
