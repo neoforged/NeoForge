@@ -28,13 +28,17 @@ public interface IMobEffectExtension {
         return self().getColor();
     }
 
-    /// Override-Only. Call via [CommonHooks#canMobEffectBeApplied(LivingEntity, MobEffectInstance, Entity)].
-    /// This method is not enough to determine whether an entity can be affected by this effect as it does not perform the
-    /// [vanilla logic][LivingEntity#canBeAffected(MobEffectInstance)]. The entity will make the final decision.
+    /// Called (**override-only**) for whether this mob effect can affect an entity.
+    ///
+    /// This method is not enough to determine whether an entity can be affected by this effect as the entity 
+    /// is responsible for the final decision.
+    /// 
+    /// Call [CommonHooks#canMobEffectBeApplied(LivingEntity, MobEffectInstance, Entity)] instead.
     /// 
     /// @param instance instance of this mob effect
     /// @param entity   the entity the effect might be applied to
     /// @return whether the mob effect instance can be applied to the given entity
+    /// @see LivingEntity#canBeAffected(MobEffectInstance)
     @ApiStatus.OverrideOnly
     default boolean canAffectEntity(MobEffectInstance instance, LivingEntity entity) {
         return true;
