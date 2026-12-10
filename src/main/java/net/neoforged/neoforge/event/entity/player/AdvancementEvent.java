@@ -7,6 +7,7 @@ package net.neoforged.neoforge.event.entity.player;
 
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.common.NeoForge;
@@ -43,8 +44,13 @@ public abstract class AdvancementEvent extends PlayerEvent {
      * @see AdvancementProgress#isDone()
      */
     public static class AdvancementEarnEvent extends AdvancementEvent {
-        public AdvancementEarnEvent(Player player, AdvancementHolder earned) {
+        public AdvancementEarnEvent(ServerPlayer player, AdvancementHolder earned) {
             super(player, earned);
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
     }
 
@@ -65,11 +71,16 @@ public abstract class AdvancementEvent extends PlayerEvent {
         private final String criterionName;
         private final AdvancementEvent.AdvancementProgressEvent.ProgressType progressType;
 
-        public AdvancementProgressEvent(Player player, AdvancementHolder progressed, AdvancementProgress advancementProgress, String criterionName, AdvancementEvent.AdvancementProgressEvent.ProgressType progressType) {
+        public AdvancementProgressEvent(ServerPlayer player, AdvancementHolder progressed, AdvancementProgress advancementProgress, String criterionName, AdvancementEvent.AdvancementProgressEvent.ProgressType progressType) {
             super(player, progressed);
             this.advancementProgress = advancementProgress;
             this.criterionName = criterionName;
             this.progressType = progressType;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         /**

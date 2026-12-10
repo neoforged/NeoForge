@@ -7,9 +7,9 @@ package net.neoforged.neoforge.event.entity.player;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.levelgen.PhantomSpawner;
 
@@ -23,9 +23,14 @@ public class PlayerSpawnPhantomsEvent extends PlayerEvent {
     private int phantomsToSpawn;
     private Result result = Result.DEFAULT;
 
-    public PlayerSpawnPhantomsEvent(Player player, int phantomsToSpawn) {
+    public PlayerSpawnPhantomsEvent(ServerPlayer player, int phantomsToSpawn) {
         super(player);
         this.phantomsToSpawn = phantomsToSpawn;
+    }
+
+    @Override
+    public ServerPlayer getEntity() {
+        return (ServerPlayer) this.entity;
     }
 
     /**

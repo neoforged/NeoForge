@@ -872,7 +872,7 @@ public class CommonHooks {
      * @return null if game type should not be changed, desired new GameType otherwise
      */
     @Nullable
-    public static GameType onChangeGameType(Player player, GameType currentGameType, GameType newGameType) {
+    public static GameType onChangeGameType(ServerPlayer player, GameType currentGameType, GameType newGameType) {
         if (currentGameType != newGameType) {
             PlayerEvent.PlayerChangeGameModeEvent evt = new PlayerEvent.PlayerChangeGameModeEvent(player, currentGameType, newGameType);
             NeoForge.EVENT_BUS.post(evt);
