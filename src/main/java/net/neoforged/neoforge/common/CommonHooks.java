@@ -53,7 +53,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -127,19 +126,11 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PotionItem;
-import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.TippedArrowItem;
-import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -991,41 +982,6 @@ public class CommonHooks {
         LivingGetProjectileEvent event = new LivingGetProjectileEvent(entity, projectileWeaponItem, projectile);
         NeoForge.EVENT_BUS.post(event);
         return event.getProjectileItemStack();
-    }
-
-    /**
-     * Used as the default implementation of {@link Item#getCreatorModId}. Call that method instead.
-     */
-    @Nullable
-    public static String getDefaultCreatorModId(HolderLookup.Provider registries, ItemStack itemStack) {
-        Item item = itemStack.getItem();
-        Identifier registryName = BuiltInRegistries.ITEM.getKey(item);
-        String modId = registryName == null ? null : registryName.getNamespace();
-        if ("minecraft".equals(modId)) {
-            if (itemStack.has(DataComponents.STORED_ENCHANTMENTS)) {
-                Set<Holder<Enchantment>> enchantments = itemStack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).keySet();
-                if (enchantments.size() == 1) {
-                    Holder<Enchantment> enchantmentHolder = enchantments.iterator().next();
-                    Optional<ResourceKey<Enchantment>> key = enchantmentHolder.unwrapKey();
-                    if (key.isPresent()) {
-                        return key.get().identifier().getNamespace();
-                    }
-                }
-            } else if (item instanceof PotionItem || item instanceof TippedArrowItem) {
-                PotionContents potionContents = itemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-                Optional<Holder<Potion>> potionType = potionContents.potion();
-                Optional<ResourceKey<Potion>> key = potionType.flatMap(Holder::unwrapKey);
-                if (key.isPresent()) {
-                    return key.get().identifier().getNamespace();
-                }
-            } else if (item instanceof SpawnEggItem) {
-                Optional<ResourceKey<EntityType<?>>> key = BuiltInRegistries.ENTITY_TYPE.getResourceKey(TypedEntityData.getType(itemStack));
-                if (key.isPresent()) {
-                    return key.get().identifier().getNamespace();
-                }
-            }
-        }
-        return modId;
     }
 
     public static boolean onFarmlandTrample(ServerLevel level, BlockPos pos, BlockState state, double fallDistance, Entity entity) {
