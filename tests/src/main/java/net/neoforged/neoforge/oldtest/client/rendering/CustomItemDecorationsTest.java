@@ -37,18 +37,16 @@ public class CustomItemDecorationsTest {
 
     private static class StackSizeDurabilityBar implements IItemDecorator {
         @Override
-        public void render(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int xOffset, int yOffset, boolean tail) {
-            if (tail) {
-                float f = Math.max(0.0F, (float) stack.getCount() / stack.getMaxStackSize());
-                int i = Math.round((float) stack.getCount() * 13.0F / stack.getMaxStackSize());
-                int j = ARGB.opaque(Mth.hsvToRgb(f / 3.0F, 1f, 1f));
-                int x = xOffset + 2;
-                int y = yOffset + 13;
-                graphics.pose().pushMatrix();
-                graphics.fill(x, y, x + 13, y + 2, CommonColors.BLACK);
-                graphics.fill(x, y, x + i, y + 1, j);
-                graphics.pose().popMatrix();
-            }
+        public void renderMainDecorations(GuiGraphicsExtractor graphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+            float f = Math.max(0.0F, (float) stack.getCount() / stack.getMaxStackSize());
+            int i = Math.round((float) stack.getCount() * 13.0F / stack.getMaxStackSize());
+            int j = ARGB.opaque(Mth.hsvToRgb(f / 3.0F, 1f, 1f));
+            int x = xOffset + 2;
+            int y = yOffset + 13;
+            graphics.pose().pushMatrix();
+            graphics.fill(x, y, x + 13, y + 2, CommonColors.BLACK);
+            graphics.fill(x, y, x + i, y + 1, j);
+            graphics.pose().popMatrix();
         }
     }
 }
