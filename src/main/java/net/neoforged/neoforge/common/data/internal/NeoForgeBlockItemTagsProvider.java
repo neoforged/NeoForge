@@ -49,7 +49,7 @@ public class NeoForgeBlockItemTagsProvider extends BlockItemTagsProvider {
         for (ColorCollection<BlockItemId> colorCollection : dyeableBlockItems()) {
             ColorCollection.zipApply(builders, colorCollection, CombinedAppender::add);
         }
-        addColoredTags(Tags.BlockItems.DYED);
+        addColoredTags(Tags.BlockItems.DYED, Tags.BlockItems.DYED_COLORS);
 
         tag(Tags.BlockItems.DYEABLE_UNDYED_SIMPLE)
                 .add(BlockItemIds.CANDLE)
@@ -196,23 +196,8 @@ public class NeoForgeBlockItemTagsProvider extends BlockItemTagsProvider {
                 BlockItemIds.DYED_TERRACOTTA, BlockItemIds.WOOL, BlockItemIds.WOOL_SLAB, BlockItemIds.WOOL_STAIRS);
     }
 
-    private void addColoredTags(BlockItemTagId group) {
+    private void addColoredTags(BlockItemTagId group, ColorCollection<BlockItemTagId> children) {
         CombinedAppender appender = tag(group);
-        // Since the colored tags are within block items, they should have the name
-        // names for block and item tags
-        String prefix = group.block().location().getPath().toUpperCase(Locale.ENGLISH) + '_';
-        for (DyeColor color : DyeColor.values()) {
-            BlockItemTagId tag = getForgeTag(prefix + color.getName());
-            appender.addTag(tag);
-        }
-    }
-
-    private BlockItemTagId getForgeTag(String name) {
-        try {
-            name = name.toUpperCase(Locale.ENGLISH);
-            return (BlockItemTagId) Tags.BlockItems.class.getDeclaredField(name).get(null);
-        } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException | SecurityException e) {
-            throw new IllegalStateException(Tags.BlockItems.class.getName() + " is missing tag name: " + name);
-        }
+        children.forEach(appender::addTag);
     }
 }
