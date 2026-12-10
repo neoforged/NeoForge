@@ -10,17 +10,20 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -37,10 +40,16 @@ import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.SpyglassItem;
+import net.minecraft.world.item.TippedArrowItem;
 import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantment.EnchantmentDefinition;
@@ -49,7 +58,6 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 import org.jetbrains.annotations.ApiStatus;
@@ -496,23 +504,42 @@ public interface IItemExtension {
         }
     }
 
-    /**
-     * Called to get the Mod ID of the mod that *created* the ItemStack, instead of
-     * the real Mod ID that *registered* it.
-     *
-     * For example the Forge Universal Bucket creates a subitem for each modded
-     * fluid, and it returns the modded fluid's Mod ID here.
-     *
-     * Mods that register subitems for other mods can override this. Informational
-     * mods can call it to show the mod that created the item.
-     *
-     * @param itemStack the ItemStack to check
-     * @return the Mod ID for the ItemStack, or null when there is no specially
-     *         associated mod and {@link net.minecraft.core.Registry#getKey(Object)} would return null.
-     */
-    @Nullable
-    default String getCreatorModId(HolderLookup.Provider registries, ItemStack itemStack) {
-        return CommonHooks.getDefaultCreatorModId(registries, itemStack);
+    /// Called to get the Mod ID of the mod that *created* the ItemStack, instead of the real Mod ID that *registered* it.
+    /// For example the Potion items return the Mod ID that added the corresponding potion here.
+    ///
+    /// Mods that register subitems for other mods can override this. Informational mods can call it to show the mod that created the item.
+    ///
+    /// @param itemStack the ItemStack to check
+    ///
+    /// @return the Mod ID for the ItemStack.
+    default String getCreatorModId(ItemStack itemStack) {
+        String modId = BuiltInRegistries.ITEM.getKey(self()).getNamespace();
+        if (modId.equals(Identifier.DEFAULT_NAMESPACE)) {
+            if (itemStack.has(DataComponents.STORED_ENCHANTMENTS)) {
+                ItemEnchantments enchantments = itemStack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+                if (enchantments.size() == 1) {
+                    ResourceKey<Enchantment> key = enchantments.keySet().iterator().next().keyOrNull();
+                    if (key != null) {
+                        return key.identifier().getNamespace();
+                    }
+                }
+            } else if (self() instanceof PotionItem || self() instanceof TippedArrowItem) {
+                PotionContents potionContents = itemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+                Optional<ResourceKey<Potion>> potionType = potionContents.potion().map(Holder::keyOrNull);
+                if (potionType.isPresent()) {
+                    return potionType.get().identifier().getNamespace();
+                }
+            } else if (self() instanceof SpawnEggItem) {
+                EntityType<?> type = TypedEntityData.getType(itemStack);
+                if (type != null) {
+                    Optional<ResourceKey<EntityType<?>>> key = BuiltInRegistries.ENTITY_TYPE.getResourceKey(type);
+                    if (key.isPresent()) {
+                        return key.get().identifier().getNamespace();
+                    }
+                }
+            }
+        }
+        return modId;
     }
 
     /**
