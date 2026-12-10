@@ -10,9 +10,11 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.sounds.SoundSource;
@@ -106,7 +108,7 @@ public class ClientModLoader extends CommonModLoader {
         return anyOutdated ? VersionChecker.Status.OUTDATED : null;
     }
 
-    public static Runnable completeModLoading(Runnable initialScreensTask) {
+    public static void addLoadingWarningScreen(List<Function<Runnable, Screen>> screens) {
         List<ModLoadingIssue> warnings = ModLoader.getLoadingIssues();
         if (!warnings.isEmpty()) {
             // Always log these warnings.
@@ -117,10 +119,9 @@ public class ClientModLoader extends CommonModLoader {
             }
 
             if (NeoForgeClientConfig.INSTANCE.showLoadWarnings.get()) {
-                return () -> Minecraft.getInstance().gui.setScreen(new LoadingErrorScreen(warnings, null, initialScreensTask));
+                screens.add(next -> new LoadingErrorScreen(warnings, null, next));
             }
         }
-        return initialScreensTask;
     }
 
     public static void reportFatalError(Throwable error, Path gameDir, CrashReport report) {

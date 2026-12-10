@@ -24,7 +24,6 @@
   "fml.button.open.crashreport": "Open crash report",
   "fml.button.open.mods.folder": "Open Mods Folder",
   "fml.button.continue.launch": "Proceed to main menu",
-  "fml.fatalerror.onboarding.narration": "Minecraft could not start because a mod failed to load. Press Tab to select an action and Enter to activate it. Press Escape to quit.",
 
   "neoforge.screen.mods.button.open_folder": "Open Mods Folder",
   "neoforge.screen.mods.button.sort": "Sort",

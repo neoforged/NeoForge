@@ -24,7 +24,6 @@
   "fml.button.open.crashreport": "打开崩溃报告",
   "fml.button.open.mods.folder": "打开模组文件夹",
   "fml.button.continue.launch": "继续进入主菜单",
-  "fml.fatalerror.onboarding.narration": "由于模组加载失败，Minecraft 无法启动。按 Tab 键选择操作，按回车键确认，或按 Escape 键退出。",
   "neoforge.screen.mods.button.open_folder": "打开模组文件夹",
   "neoforge.screen.mods.button.sort": "排序",
   "neoforge.screen.mods.button.homepage": "主页",
