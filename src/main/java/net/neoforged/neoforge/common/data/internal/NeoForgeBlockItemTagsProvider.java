@@ -6,14 +6,12 @@
 package net.neoforged.neoforge.common.data.internal;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Function;
 import net.minecraft.data.tags.BlockItemTagsProvider;
 import net.minecraft.references.BlockItemId;
 import net.minecraft.references.BlockItemIds;
 import net.minecraft.tags.BlockItemTagId;
 import net.minecraft.tags.BlockItemTags;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.ColorCollection;
 import net.neoforged.neoforge.common.Tags;
 
