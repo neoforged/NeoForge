@@ -43,9 +43,9 @@ import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.waypoints.TrackedWaypoint.Camera;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.common.enums.BubbleColumnDirection;
 import net.neoforged.neoforge.common.util.BlockRelocability;
@@ -349,20 +349,6 @@ public interface IBlockStateExtension {
     }
 
     /**
-     * Called when a block entity on a side of this block changes, is created, or is destroyed.
-     *
-     * <p>This method is not suitable for listening to capability invalidations.
-     * For capability invalidations specifically, use {@link BlockCapabilityCache} instead.
-     *
-     * @param level    The level
-     * @param pos      Block position in level
-     * @param neighbor Block position of neighbor
-     */
-    default void onNeighborChange(LevelReader level, BlockPos pos, BlockPos neighbor) {
-        self().getBlock().onNeighborChange(self(), level, pos, neighbor);
-    }
-
-    /**
      * Called to determine whether to allow the block to handle its own indirect power rather than using the default rules.
      *
      * @param level The level
@@ -374,17 +360,16 @@ public interface IBlockStateExtension {
         return self().getBlock().shouldCheckWeakPower(self(), level, pos, side);
     }
 
-    /**
-     * If this block should be notified of weak changes.
-     * Weak changes are changes 1 block away through a solid block.
-     * Similar to comparators.
-     *
-     * @param level The current level
-     * @param pos   Block position in level
-     * @return true To be notified of changes
-     */
-    default boolean getWeakChanges(LevelReader level, BlockPos pos) {
-        return self().getBlock().getWeakChanges(self(), level, pos);
+    /// Returns whether this block should have [Block#neighborChanged(BlockState, Level, BlockPos, Block, Orientation, boolean)]
+    /// called on it when the analog output of an adjacent block changes.
+    ///
+    /// @param level    The level this block is in
+    /// @param pos      The position this block is at
+    /// @param side     The side of this block where the analog signal changed
+    /// @param indirect Whether the signal is indirect (transmitted through another block)
+    /// @return whether this block reacts to analog signal changes
+    default boolean handlesAnalogSignal(LevelReader level, BlockPos pos, Direction side, boolean indirect) {
+        return self().getBlock().handlesAnalogSignal(self(), level, pos, side, indirect);
     }
 
     /// Level-sensitive overload of [BlockBehaviour.BlockStateBase#getSounds()].
