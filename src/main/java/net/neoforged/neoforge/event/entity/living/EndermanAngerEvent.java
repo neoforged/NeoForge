@@ -34,6 +34,6 @@ public class EndermanAngerEvent extends LivingEvent implements ICancellableEvent
 
     @Override
     public Enderman getEntity() {
-        return (Enderman) super.getEntity();
+        return (Enderman) this.entity;
     }
 }

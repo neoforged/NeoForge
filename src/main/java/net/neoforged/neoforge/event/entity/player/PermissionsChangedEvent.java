@@ -24,6 +24,11 @@ public class PermissionsChangedEvent extends PlayerEvent implements ICancellable
         this.newLevel = newLevel;
     }
 
+    @Override
+    public ServerPlayer getEntity() {
+        return (ServerPlayer) this.entity;
+    }
+
     /**
      * @return The new permission level.
      */

@@ -27,7 +27,7 @@ public class ClientInformationUpdatedEvent extends PlayerEvent {
 
     @Override
     public ServerPlayer getEntity() {
-        return (ServerPlayer) super.getEntity();
+        return (ServerPlayer) this.entity;
     }
 
     /**

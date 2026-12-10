@@ -51,16 +51,13 @@ import org.jspecify.annotations.Nullable;
  * @see PlayerEvent.PlayerChangeGameModeEvent
  **/
 public abstract class PlayerEvent extends LivingEvent {
-    private final Player player;
-
     public PlayerEvent(Player player) {
         super(player);
-        this.player = player;
     }
 
     @Override
     public Player getEntity() {
-        return player;
+        return (Player) this.entity;
     }
 
     /**
@@ -222,7 +219,7 @@ public abstract class PlayerEvent extends LivingEvent {
         @Nullable
         private Component displayName;
 
-        public TabListNameFormat(Player player) {
+        public TabListNameFormat(ServerPlayer player) {
             super(player);
         }
 
@@ -234,6 +231,11 @@ public abstract class PlayerEvent extends LivingEvent {
         public void setDisplayName(@Nullable Component displayName) {
             this.displayName = displayName;
         }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
+        }
     }
 
     /**
@@ -244,19 +246,24 @@ public abstract class PlayerEvent extends LivingEvent {
      * {@linkplain NeoForge#EVENT_BUS game event bus}.
      */
     public static class Clone extends PlayerEvent {
-        private final Player original;
+        private final ServerPlayer original;
         private final boolean wasDeath;
 
-        public Clone(Player _new, Player oldPlayer, boolean wasDeath) {
-            super(_new);
+        public Clone(ServerPlayer newPlayer, ServerPlayer oldPlayer, boolean wasDeath) {
+            super(newPlayer);
             this.original = oldPlayer;
             this.wasDeath = wasDeath;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         /**
          * The old Player that this new entity is a clone of.
          */
-        public Player getOriginal() {
+        public ServerPlayer getOriginal() {
             return original;
         }
 
@@ -278,9 +285,14 @@ public abstract class PlayerEvent extends LivingEvent {
     public static class StartTracking extends PlayerEvent {
         private final Entity target;
 
-        public StartTracking(Player player, Entity target) {
+        public StartTracking(ServerPlayer player, Entity target) {
             super(player);
             this.target = target;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         /**
@@ -300,9 +312,14 @@ public abstract class PlayerEvent extends LivingEvent {
     public static class StopTracking extends PlayerEvent {
         private final Entity target;
 
-        public StopTracking(Player player, Entity target) {
+        public StopTracking(ServerPlayer player, Entity target) {
             super(player);
             this.target = target;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         /**
@@ -327,10 +344,15 @@ public abstract class PlayerEvent extends LivingEvent {
         private final File playerDirectory;
         private final String playerUUID;
 
-        public LoadFromFile(Player player, File originDirectory, String playerUUID) {
+        public LoadFromFile(ServerPlayer player, File originDirectory, String playerUUID) {
             super(player);
             this.playerDirectory = originDirectory;
             this.playerUUID = playerUUID;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         /**
@@ -501,7 +523,7 @@ public abstract class PlayerEvent extends LivingEvent {
         /// {@return the player logging in}
         @Override
         public ServerPlayer getEntity() {
-            return (ServerPlayer) super.getEntity();
+            return (ServerPlayer) this.entity;
         }
     }
 
@@ -517,12 +539,12 @@ public abstract class PlayerEvent extends LivingEvent {
         /// {@return the player logging out}
         @Override
         public ServerPlayer getEntity() {
-            return (ServerPlayer) super.getEntity();
+            return (ServerPlayer) this.entity;
         }
     }
 
     /**
-     * Fired when the player is respawned via {@link PlayerList#respawn(ServerPlayer, boolean)}
+     * Fired when the player is respawned via {@link PlayerList#respawn(ServerPlayer, boolean, Entity.RemovalReason)}
      * after creating and initializing the new {@link ServerPlayer}.
      * <p>
      * This event is not {@linkplain net.neoforged.bus.api.ICancellableEvent cancellable}, and is fired on the
@@ -531,9 +553,14 @@ public abstract class PlayerEvent extends LivingEvent {
     public static class PlayerRespawnEvent extends PlayerEvent {
         private final boolean endConquered;
 
-        public PlayerRespawnEvent(Player player, boolean endConquered) {
+        public PlayerRespawnEvent(ServerPlayer player, boolean endConquered) {
             super(player);
             this.endConquered = endConquered;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         /**
@@ -556,10 +583,15 @@ public abstract class PlayerEvent extends LivingEvent {
         private final ResourceKey<Level> fromDim;
         private final ResourceKey<Level> toDim;
 
-        public PlayerChangedDimensionEvent(Player player, ResourceKey<Level> fromDim, ResourceKey<Level> toDim) {
+        public PlayerChangedDimensionEvent(ServerPlayer player, ResourceKey<Level> fromDim, ResourceKey<Level> toDim) {
             super(player);
             this.fromDim = fromDim;
             this.toDim = toDim;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         public ResourceKey<Level> getFrom() {
@@ -582,10 +614,15 @@ public abstract class PlayerEvent extends LivingEvent {
         private final GameType currentGameMode;
         private GameType newGameMode;
 
-        public PlayerChangeGameModeEvent(Player player, GameType currentGameMode, GameType newGameMode) {
+        public PlayerChangeGameModeEvent(ServerPlayer player, GameType currentGameMode, GameType newGameMode) {
             super(player);
             this.currentGameMode = currentGameMode;
             this.newGameMode = newGameMode;
+        }
+
+        @Override
+        public ServerPlayer getEntity() {
+            return (ServerPlayer) this.entity;
         }
 
         public GameType getCurrentGameMode() {
