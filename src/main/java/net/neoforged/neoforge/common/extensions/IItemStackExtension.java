@@ -362,12 +362,15 @@ public interface IItemStackExtension extends ItemInstanceExtension {
         self().getItem().onGlideDamage(self(), wearer, slot);
     }
 
-    /// Call to get the Mod ID of the mod that *created* the ItemStack, instead of the real Mod ID that *registered* it.
-    /// For example the Potion items return the Mod ID that added the corresponding potion here.
+    /// Returns the mod ID (namespace) of the mod that *created* the item stack, instead of the mod that *registered* it.
+    /// For example, the potion item (added by vanilla or `minecraft`) would return the mod ID of the potion effect contained within.
+    /// If the creator mod ID cannot be identified clearly, the namespace of this item's ID is returned.
     ///
     /// Mods that register subitems for other mods can override this. Informational mods can call it to show the mod that created the item.
     ///
-    /// @return the Mod ID for the ItemStack.
+    /// @return the creator mod ID of the item stack
+    /// @throws NullPointerException if this method is called on an unregistered item stack
+    /// @see IItemExtension#getCreatorModId(ItemStack)
     default String getCreatorModId() {
         return self().getItem().getCreatorModId(self());
     }
