@@ -124,7 +124,7 @@
          List<Identifier> unboundEntries = this.byKey
              .entrySet()
              .stream()
-@@ -296,11 +_,15 @@
+@@ -296,11 +_,16 @@
                  throw new IllegalStateException("Some intrusive holders were not registered: " + this.unregisteredIntrusiveHolders.values());
              }
  
@@ -139,6 +139,7 @@
 -            throw new IllegalStateException("Tags already present before freezing");
 +            // Neo: we freeze/unfreeze the registry to apply snapshots and tags need to be preserved in those cases
 +            // throw new IllegalStateException("Tags already present before freezing");
++            return this;
          }
  
          List<Identifier> unboundTags = this.frozenTags
