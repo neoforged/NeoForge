@@ -225,10 +225,13 @@ public class ModListScreen extends Screen {
         this.fixedSidebarLayout.arrangeElements(); // Arrange to figure out the height
         this.displayList = sidebar.addChild(new ModsList(this.layout.getContentHeight() - this.fixedSidebarLayout.getHeight() - 5));
 
+        if (this.displayPanel != null) {
+            this.displayPanel.reset();
+        }
         this.displayPanel = new ModInfoPanel(INFO_PANEL_WIDTH, this.layout.getContentHeight());
         main.addChild(this.displayPanel.getMainLayout());
 
-        this.allEntries.clear();
+        this.clearEntries();
         for (ModDisplayInfo mod : mods) {
             this.allEntries.add(this.displayList.new Entry(this.versionCheck.get(mod.id()), mod));
         }
@@ -253,15 +256,21 @@ public class ModListScreen extends Screen {
 
     @Override
     public void onClose() {
-        final TextureManager textureManager = this.minecraft.getTextureManager();
-        for (ModsList.Entry entry : this.allEntries) {
-            if (entry.iconData != null) {
-                textureManager.release(entry.iconData.sprite);
-            }
-        }
+        this.clearEntries();
         assert this.displayPanel != null;
         this.displayPanel.close();
         this.minecraft.gui.setScreen(this.lastScreen);
+    }
+
+    private void clearEntries() {
+        TextureManager textureManager = this.minecraft.getTextureManager();
+        for (ModsList.Entry entry : this.allEntries) {
+            if (entry.iconData != null) {
+                textureManager.release(entry.iconData.sprite);
+                entry.iconData.resources.close();
+            }
+        }
+        this.allEntries.clear();
     }
 
     private void updateModsList() {
@@ -285,7 +294,7 @@ public class ModListScreen extends Screen {
         }
     }
 
-    private record ImageData(Identifier sprite, int width, int height) {}
+    private record ImageData(Identifier sprite, TextureResources resources, int width, int height) {}
 
     @Nullable
     private ImageData loadImage(String type, String modId, ImageResource imageResource, boolean blurred) {
@@ -307,9 +316,10 @@ public class ModListScreen extends Screen {
         final TextureManager textureManager = this.minecraft.getTextureManager();
         final Identifier sprite = Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "mod/" + type + "/" + modId);
         GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(blurred ? FilterMode.LINEAR : FilterMode.NEAREST);
-        textureManager.registerProvider(sprite, new ExternalTextureProvider(TextureResources.from2dImage(sprite::toString, image, sampler)));
+        TextureResources resources = TextureResources.from2dImage(sprite::toString, image, sampler);
+        textureManager.registerProvider(sprite, new ExternalTextureProvider(resources));
 
-        return new ImageData(sprite, image.getWidth(), image.getHeight());
+        return new ImageData(sprite, resources, image.getWidth(), image.getHeight());
     }
 
     private class ModsList extends ObjectSelectionList<ModsList.Entry> {
@@ -588,7 +598,8 @@ public class ModListScreen extends Screen {
         private void reset() {
             if (this.bannerData != null) {
                 final TextureManager textureManager = ModListScreen.this.minecraft.getTextureManager();
-                textureManager.release(bannerData.sprite);
+                textureManager.release(this.bannerData.sprite);
+                this.bannerData.resources.close();
                 this.bannerData = null;
             }
             this.bannerWidget.updateResource(MissingTextureAtlasSprite.getLocation(), 0, 0);
