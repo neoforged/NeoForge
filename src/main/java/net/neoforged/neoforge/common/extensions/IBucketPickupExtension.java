@@ -9,20 +9,12 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.BarrierBlock;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.BucketPickup;
-import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import org.jspecify.annotations.Nullable;
 
 public interface IBucketPickupExtension {
@@ -44,50 +36,21 @@ public interface IBucketPickupExtension {
     }
 
     default FluidStack pickupFluid(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState blockState) {
-        // instance checks here rather than patching in overloads
-        // logic pulled from `pickupBlock` overloads
-        if (this instanceof SimpleWaterloggedBlock) {
-            // barrier blocks only allow taking the fluid for creative players
-            var pickupAllowed = true;
+        var bucket = self().pickupBlock(user, level, pos, blockState);
 
-            if (blockState.getBlock() instanceof BarrierBlock) {
-                pickupAllowed = user instanceof Player player && player.isCreative();
-            }
-
-            if (pickupAllowed && blockState.getValue(BlockStateProperties.WATERLOGGED)) {
-                level.setBlockAndUpdate(pos, blockState.setValue(BlockStateProperties.WATERLOGGED, false));
-
-                if (!blockState.canSurvive(level, pos)) {
-                    level.destroyBlock(pos, true);
-                }
-
-                return new FluidStack(Fluids.WATER, FluidInstance.BUCKET_VOLUME);
-            }
-        } else if (this instanceof BubbleColumnBlock) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
-            return new FluidStack(Fluids.WATER, FluidInstance.BUCKET_VOLUME);
-        } else if (this instanceof LiquidBlock liquid) {
-            if (blockState.getValue(LiquidBlock.LEVEL) == 0) {
-                var fluid = liquid.fluid.getFluidStackFromLevel(level, pos, blockState.getFluidState());
-
-                if (!fluid.isEmpty()) {
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
-                    return fluid;
-                }
-            }
-        } /* else if(this instanceof PowderSnowBlock) {
-             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
-          
-             if(!level.isClientSide()) {
-                 level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, pos, Block.getId(blockState));
-             }
-          
-             return new ItemStack(Items.POWDER_SNOW_BUCKET);
-          }*/
-        else {
-            return blockState.getFluidState().getFluidStackFromLevel(level, pos);
+        if (bucket.isEmpty()) {
+            return FluidStack.EMPTY;
         }
 
-        return FluidStack.EMPTY;
+        // let mods handle conversion directly via capabilities
+        var fluid = FluidUtil.getFirstStackContained(bucket);
+
+        // no fluid returned, but we got a bucket
+        // let the fluid handle the conversion
+        if (fluid.isEmpty() && bucket.getItem() instanceof BucketItem item) {
+            fluid = item.getContent().getFluidStackFromItemStack(bucket);
+        }
+
+        return fluid;
     }
 }
