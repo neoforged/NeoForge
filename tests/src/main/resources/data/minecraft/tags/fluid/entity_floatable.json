@@ -2,7 +2,6 @@
     "values": [
         "neotests_entity_fluid_interaction:honey",
         "neotests_entity_fluid_interaction:milk",
-        "neotests_entity_fluid_interaction:seed_oil",
-        "neotests_entity_fluids:potion"
+        "neotests_entity_fluid_interaction:seed_oil"
     ]
 }
