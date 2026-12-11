@@ -8,6 +8,7 @@ package net.neoforged.neoforge.debug.fluid.potion;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.alchemy.PotionIds;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.debug.fluid.FluidTests;
 import net.neoforged.neoforge.fluids.FluidInstance;
@@ -194,6 +196,83 @@ public interface PotionFluidTests {
                         FluidStack.isSameFluidSameComponents(stack, resource.toStack(FluidInstance.BUCKET_VOLUME)),
                         "Expected '" + resource + "' but got '" + stack + "'"))
                 .thenExecute(() -> helper.setBlock(pos, Blocks.AIR.defaultBlockState()))
+                .thenSucceed();
+    }
+
+    @GameTest
+    @EmptyTemplate
+    @TestHolder(description = "Tests to see if potion fluid can be placed correctly from dispensers", enabledByDefault = true)
+    static void placePickupPotionFluidDispenser(ExtendedGameTestHelper helper) {
+        var dispenserPos = new BlockPos(1, 1, 1);
+        var dispenserFacing = Direction.NORTH;
+        var redstonePos = dispenserPos.relative(dispenserFacing.getClockWise());
+        var fluidPos = dispenserPos.relative(dispenserFacing);
+
+        var potionContents = createPotionContents(helper, PotionIds.POISON);
+        var bucket = new ItemStackTemplate(
+                PotionFluidSetup.BUCKET.value(),
+                DataComponentPatch.builder()
+                        .set(DataComponents.POTION_CONTENTS, potionContents)
+                        .build());
+
+        helper.startSequence()
+                // place dispenser with potion bucket inside
+                .thenExecute(() -> {
+                    helper.setBlock(dispenserPos, Blocks.DISPENSER);
+                    helper.assertBlockPresent(Blocks.DISPENSER, dispenserPos);
+                    var blockEntity = helper.getBlockEntity(dispenserPos, DispenserBlockEntity.class);
+                    blockEntity.setItem(0, bucket.create());
+
+                    helper.assertContainerContains(dispenserPos, PotionFluidSetup.BUCKET.value());
+
+                    helper.assertTrue(
+                            ItemStack.isSameItemSameComponents(blockEntity.getItem(0), bucket),
+                            "Expected '" + bucket + "' but got '" + blockEntity.getItem(0) + "'");
+                })
+                // activate the dispenser (place fluid)
+                .thenExecute(() -> {
+                    helper.setBlock(redstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    helper.assertBlockPresent(Blocks.REDSTONE_BLOCK, redstonePos);
+                })
+                // wait for dispenser to activate
+                .thenIdle(SharedConstants.TICKS_PER_SECOND)
+                // remove redstone block and validate empty bucket inside
+                .thenExecute(() -> {
+                    helper.destroyBlock(redstonePos);
+                    helper.assertBlockNotPresent(Blocks.REDSTONE_BLOCK, redstonePos);
+
+                    helper.assertContainerContains(dispenserPos, Items.BUCKET);
+                })
+                // validate fluid exists
+                .thenExecute(() -> assertIsPotionFluid(helper, fluidPos, potionContents, false))
+                // wait for fluid to flow
+                .thenIdle(SharedConstants.TICKS_PER_SECOND)
+                // validate flowed fluid has correct data
+                .thenExecute(() -> {
+                    for (var direction : LiquidBlock.POSSIBLE_FLOW_DIRECTIONS) {
+                        var otherPos = fluidPos.relative(direction);
+                        assertIsPotionFluid(helper, otherPos, potionContents, true);
+                    }
+                })
+                // activate dispenser (pickup fluid)
+                .thenExecute(() -> {
+                    helper.setBlock(redstonePos, Blocks.REDSTONE_BLOCK.defaultBlockState());
+                    helper.assertBlockPresent(Blocks.REDSTONE_BLOCK, redstonePos);
+                })
+                // wait for dispenser to activate
+                .thenIdle(SharedConstants.TICKS_PER_SECOND)
+                // remove redstone block and validate potion bucket inside
+                .thenExecute(() -> {
+                    helper.destroyBlock(redstonePos);
+                    helper.assertBlockNotPresent(Blocks.REDSTONE_BLOCK, redstonePos);
+
+                    var blockEntity = helper.getBlockEntity(dispenserPos, DispenserBlockEntity.class);
+                    helper.assertContainerContains(dispenserPos, PotionFluidSetup.BUCKET.value());
+
+                    helper.assertTrue(
+                            ItemStack.isSameItemSameComponents(blockEntity.getItem(0), bucket),
+                            "Expected '" + bucket + "' but got '" + blockEntity.getItem(0) + "'");
+                })
                 .thenSucceed();
     }
 
