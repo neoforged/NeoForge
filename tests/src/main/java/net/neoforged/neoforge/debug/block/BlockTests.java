@@ -116,7 +116,7 @@ public class BlockTests {
                 .withLang("Woodless Fence Gate")
                 .withBlockItem();
 
-        reg.addClientProvider(output -> new ModelProvider(output, reg.modId()) {
+        reg.addClientProvider(output -> new ModelProvider(output) {
             @Override
             protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
                 var family = new BlockFamily.Builder(Blocks.IRON_BLOCK).fenceGate(gate.value()).getFamily();
@@ -356,7 +356,7 @@ public class BlockTests {
                 return side.getAxis() == Direction.Axis.X ? TriState.FALSE : TriState.DEFAULT;
             }
         }, () -> BlockBehaviour.Properties.ofFullCopy(Blocks.COBBLESTONE_WALL));
-        reg.addClientProvider((output, registries) -> new BlockTagsProvider(output, registries, reg.modId()) {
+        reg.addClientProvider((output, registries) -> new BlockTagsProvider(output, registries) {
             @Override
             protected void addTags(HolderLookup.Provider registries) {
                 tag(BlockTags.WALLS).add(wallBlock.key());

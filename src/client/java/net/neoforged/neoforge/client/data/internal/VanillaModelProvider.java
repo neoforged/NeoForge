@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.model.item.TrimmedArmorModel.PaletteTransfo
 
 public class VanillaModelProvider extends ModelProvider {
     public VanillaModelProvider(PackOutput packOutput) {
-        super(packOutput, "minecraft");
+        super(packOutput.withModId("minecraft"));
     }
 
     @Override

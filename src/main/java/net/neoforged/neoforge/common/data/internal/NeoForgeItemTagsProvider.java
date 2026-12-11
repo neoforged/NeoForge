@@ -31,7 +31,7 @@ import net.neoforged.neoforge.common.data.ItemTagsProvider;
 
 public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
     public NeoForgeItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, "neoforge");
+        super(output, lookupProvider);
     }
 
     @SuppressWarnings("unchecked")

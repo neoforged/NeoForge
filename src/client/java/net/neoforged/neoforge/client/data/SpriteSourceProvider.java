@@ -38,8 +38,8 @@ public abstract class SpriteSourceProvider extends JsonCodecProvider<List<Option
 
     private final Map<Identifier, SourceList> atlases = new HashMap<>();
 
-    public SpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, String modId) {
-        super(output, PackOutput.Target.RESOURCE_PACK, "atlases", CODEC, lookupProvider, modId);
+    public SpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        super(output, PackOutput.Target.RESOURCE_PACK, "atlases", CODEC, lookupProvider);
     }
 
     /**

@@ -57,7 +57,7 @@ public class ScaffoldingTest {
 
     private static final class ScaffoldingModels extends ModelProvider {
         public ScaffoldingModels(PackOutput output) {
-            super(output, MODID);
+            super(output);
         }
 
         @Override

@@ -82,7 +82,7 @@ public class DeferredBlockBuilder<T extends Block> extends DeferredBlock<T> {
             return this;
         }
 
-        helper.addClientProvider(output -> new ModelProvider(output, helper.modId()) {
+        helper.addClientProvider(output -> new ModelProvider(output) {
             @Override
             protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
                 ModelTemplate template;

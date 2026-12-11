@@ -6,12 +6,13 @@
 package net.neoforged.neoforge.common.data.internal;
 
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.data.SoundDefinitionsProvider;
 
 public class VanillaSoundDefinitionsProvider extends SoundDefinitionsProvider {
     public VanillaSoundDefinitionsProvider(PackOutput output) {
-        super(output, "minecraft");
+        super(output.withModId(Identifier.DEFAULT_NAMESPACE));
     }
 
     @Override

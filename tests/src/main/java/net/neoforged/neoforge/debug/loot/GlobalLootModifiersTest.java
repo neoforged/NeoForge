@@ -253,7 +253,7 @@ public class GlobalLootModifiersTest {
                         .build(SMELT.identifier()))));
 
         var subpackName = HELPER.registerSubpack("smelt_glms");
-        HELPER.clientSubpack(subpackName, subpack -> subpack.addProvider((output, registries) -> new GlobalLootModifierProvider(output, registries, HELPER.modId()) {
+        HELPER.clientSubpack(subpackName, subpack -> subpack.addProvider((output, registries) -> new GlobalLootModifierProvider(output, registries) {
             @Override
             protected void start() {
                 add("smelting", new SmeltingEnchantmentModifier(
@@ -300,7 +300,7 @@ public class GlobalLootModifiersTest {
     @TestHolder(description = "Tests if a GLM replacing loot table values works, by replacing seeds with wheat when harvesting wheat")
     static void wheatSeedReplacerTest(final DynamicTest test) {
         var subpackName = HELPER.registerSubpack("wheat_seed_glms");
-        HELPER.clientSubpack(subpackName, subpack -> subpack.addProvider((output, registries) -> new GlobalLootModifierProvider(output, registries, HELPER.modId()) {
+        HELPER.clientSubpack(subpackName, subpack -> subpack.addProvider((output, registries) -> new GlobalLootModifierProvider(output, registries) {
             @Override
             protected void start() {
                 HolderLookup.RegistryLookup<Block> blocks = registries.lookupOrThrow(Registries.BLOCK);

@@ -280,7 +280,7 @@ public class DataGeneratorTest {
         private final ResourceManager resourceManager;
 
         public SoundDefinitions(final PackOutput output, final ResourceManager resourceManager) {
-            super(output, MODID);
+            super(output);
 
             this.resourceManager = resourceManager;
         }
@@ -471,7 +471,7 @@ public class DataGeneratorTest {
 
     public static class Tags extends BlockTagsProvider {
         public Tags(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-            super(output, lookupProvider, MODID);
+            super(output, lookupProvider);
         }
 
         @Override
@@ -500,7 +500,7 @@ public class DataGeneratorTest {
 
     public static class Lang extends LanguageProvider {
         public Lang(PackOutput gen) {
-            super(gen, MODID, "en_us");
+            super(gen, "en_us");
         }
 
         @Override
