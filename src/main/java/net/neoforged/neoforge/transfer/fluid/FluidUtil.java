@@ -253,19 +253,8 @@ public final class FluidUtil {
             FluidStack pickedUpFluid = bucketPickup.pickupFluid(player, level, pos, level.getBlockState(pos));
 
             if (pickedUpFluid.isEmpty()) {
-                // Nothing was picked up fallback to vanilla bucket pickup logic
-                ItemStack pickedUpStack = bucketPickup.pickupBlock(player, level, pos, level.getBlockState(pos));
-                if (pickedUpStack.getItem() instanceof BucketItem bucket) {
-                    pickedUpFluid = bucket.getContent().getFluidStackFromLevel(level, pos, fluidState);
-                } else {
-                    // Not a bucket, abort
-                    if (!pickedUpStack.isEmpty()) {
-                        // Be loud since we are going to void the stack
-                        LOGGER.warn("Picked up stack is not a bucket. Fluid {} at {} in {} picked up as {}.",
-                                fluidStack.typeHolder().key(), pos, level.dimension().identifier(), pickedUpStack);
-                    }
-                    return FluidStack.EMPTY;
-                }
+                // Nothing was picked up, abort
+                return FluidStack.EMPTY;
             }
 
             if (!resource.matches(pickedUpFluid)) {

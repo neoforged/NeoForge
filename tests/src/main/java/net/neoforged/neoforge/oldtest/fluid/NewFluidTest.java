@@ -20,6 +20,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -140,7 +141,7 @@ public class NewFluidTest {
         }
 
         @Override
-        public FluidStack pickupFluid(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState blockState) {
+        public FluidStack pickupFluid(@Nullable LivingEntity user, Level level, BlockPos pos, BlockState blockState) {
             if (blockState.getValue(FLUIDLOGGED)) {
                 level.setBlockAndUpdate(pos, blockState.setValue(FLUIDLOGGED, false));
                 return new FluidStack(TEST_FLUID, FluidInstance.BUCKET_VOLUME);
