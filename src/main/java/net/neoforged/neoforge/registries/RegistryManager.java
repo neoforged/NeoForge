@@ -201,12 +201,12 @@ public class RegistryManager {
                 throw t;
             }
         }
+        CommonHooks.modifyAttributes();
         freezeRegistries(BuiltInRegistries.REGISTRY);
         takeFrozenSnapshot();
     }
 
     public static void runPostRegistrationTasks() {
-        CommonHooks.modifyAttributes();
         SpawnPlacements.fireSpawnPlacementEvent();
         ModLoader.postEvent(new BlockEntityTypeAddBlocksEvent());
         CreativeModeTabRegistry.sortTabs();
