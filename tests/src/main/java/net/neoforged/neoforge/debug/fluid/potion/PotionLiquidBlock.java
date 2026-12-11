@@ -41,7 +41,7 @@ final class PotionLiquidBlock extends LiquidBlock implements EntityBlock {
             return FluidStack.EMPTY;
         }
 
-        var stack = new FluidStack(PotionFluidSetup.FLUID, FluidInstance.BUCKET_VOLUME);
+        FluidStack stack = new FluidStack(PotionFluidSetup.FLUID, FluidInstance.BUCKET_VOLUME);
         stack.set(DataComponents.POTION_CONTENTS, blockEntity.getPotionContents());
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
         return stack;

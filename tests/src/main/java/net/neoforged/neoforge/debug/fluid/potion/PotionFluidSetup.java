@@ -58,9 +58,8 @@ interface PotionFluidSetup {
 
     static void register(TestFramework framework) {
         REGISTRATION.register(framework.modEventBus(), framework.container());
-        var events = REGISTRATION.eventListeners();
 
-        events.accept((RegisterCapabilitiesEvent event) -> event.registerItem(
+        REGISTRATION.eventListeners().accept((RegisterCapabilitiesEvent event) -> event.registerItem(
                 Capabilities.Fluid.ITEM,
                 (_, access) -> new BucketResourceHandler(access),
                 BUCKET));

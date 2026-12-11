@@ -249,7 +249,7 @@ public final class FluidUtil {
                 return FluidStack.EMPTY;
             }
             // Try pickup fluid directly first
-            var pickedUpFluid = bucketPickup.pickupFluid(player, level, pos, level.getBlockState(pos));
+            FluidStack pickedUpFluid = bucketPickup.pickupFluid(player, level, pos, level.getBlockState(pos));
 
             if (pickedUpFluid.isEmpty()) {
                 // Nothing was picked up fallback to vanilla bucket pickup logic
