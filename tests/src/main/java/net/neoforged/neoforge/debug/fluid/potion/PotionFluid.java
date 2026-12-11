@@ -9,12 +9,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -50,13 +47,6 @@ final class PotionFluid extends BaseFlowingFluid {
         var fluid = super.getFluidStackFromItemStack(stack);
         fluid.copyFrom(DataComponents.POTION_CONTENTS, stack);
         return fluid;
-    }
-
-    @Override
-    protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier) {
-        if (level.getBlockEntity(pos) instanceof PotionLiquidBlockEntity blockEntity) {
-            blockEntity.applyTo(entity);
-        }
     }
 
     @Override
