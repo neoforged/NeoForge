@@ -295,6 +295,7 @@ public interface IFluidExtension {
     /// {@return the bucket containing this fluid}
     ///
     /// @param fluidStack The stack holding this fluid
+    /// @see #getFluidStackFromItemStack(ItemStack) For the inverse
     default ItemStack getBucket(FluidStack fluidStack) {
         return new ItemStack(BuiltInRegistries.ITEM.getOrThrow(self().getBucket()).value());
     }
@@ -381,9 +382,21 @@ public interface IFluidExtension {
         return getExtendedProperties().getDescriptionId();
     }
 
+    /// Called after fluid as been placed in world to allow any post placement state changes to occur
+    ///
+    /// @param level      Level containing this fluid
+    /// @param pos        Position of this fluid
+    /// @param fluidState This fluids current state
+    /// @param stack      Fluid stack this fluid was placed from
     @ForOverride
     default void onPlace(LevelAccessor level, BlockPos pos, FluidState fluidState, FluidStack stack) {}
 
+    /// Returns a [FluidStack] containing the current state of this fluid
+    ///
+    /// @param level      Level containing this fluid
+    /// @param pos        Position of this fluid
+    /// @param fluidState This fluids current state
+    /// @return [FluidStack] containing the current state of this fluid
     @ForOverride
     default FluidStack getFluidStackFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
         if (fluidState.isEmpty()) {
@@ -393,6 +406,11 @@ public interface IFluidExtension {
         return new FluidStack(fluidState.getType(), FluidInstance.BUCKET_VOLUME);
     }
 
+    /// Converts the given [ItemStack] to a [FluidStack]
+    ///
+    /// @param stack Item stack to be converted to fluid stack
+    /// @return [FluidStack] variant of the given [ItemStack]
+    /// @see #getBucket(FluidStack) for the inverse
     default FluidStack getFluidStackFromItemStack(ItemStack stack) {
         return new FluidStack(self(), FluidInstance.BUCKET_VOLUME);
     }

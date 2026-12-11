@@ -83,10 +83,20 @@ public interface IFluidStateExtension {
         return self().getType().canExtinguish(self(), getter, pos);
     }
 
+    /// Called after fluid as been placed in world to allow any post placement state changes to occur
+    ///
+    /// @param level Level containing this fluid
+    /// @param pos   Position of this fluid
+    /// @param stack Fluid stack this fluid was placed from
     default void onPlace(LevelAccessor level, BlockPos pos, FluidStack stack) {
         self().getType().onPlace(level, pos, self(), stack);
     }
 
+    /// Returns a [FluidStack] containing the current state of this fluid
+    ///
+    /// @param level Level containing this fluid
+    /// @param pos   Position of this fluid
+    /// @return [FluidStack] containing the current state of this fluid
     default FluidStack getFluidStackFromLevel(BlockGetter level, BlockPos pos) {
         return self().getType().getFluidStackFromLevel(level, pos, self());
     }
