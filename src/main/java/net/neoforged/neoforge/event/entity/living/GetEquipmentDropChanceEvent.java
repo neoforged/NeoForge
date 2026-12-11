@@ -32,7 +32,6 @@ public class GetEquipmentDropChanceEvent extends LivingEvent {
     private boolean canDrop;
     private boolean preserved;
 
-    @ApiStatus.Internal
     public GetEquipmentDropChanceEvent(ServerLevel level, LivingEntity entity, DamageSource killingBlow, float chance, float originalChance, EquipmentSlot slot, boolean killedByPlayer, boolean preserved) {
         super(entity);
         this.level = level;
