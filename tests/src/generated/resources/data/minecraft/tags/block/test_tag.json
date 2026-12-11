@@ -6,9 +6,9 @@
     "minecraft:anvil",
     "minecraft:basalt",
     "minecraft:polished_andesite",
+    "#minecraft:beds",
     "#minecraft:beehives",
-    "#minecraft:banners",
-    "#minecraft:beds"
+    "#minecraft:banners"
   ],
   "values": []
 }
