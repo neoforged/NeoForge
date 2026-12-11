@@ -232,7 +232,8 @@ public final class FluidUtil {
 
     private static FluidStack tryPickupFluid(ResourceHandler<FluidResource> destination, @Nullable Player player, Level level, BlockPos pos, BucketPickup bucketPickup, @Nullable TransactionContext transaction) {
         // Get stored fluid
-        FluidStack fluidStack = level.getFluidState(pos).getFluidStackFromLevel(level, pos);
+        FluidState fluidState = level.getFluidState(pos);
+        FluidStack fluidStack = fluidState.getFluidStackFromLevel(level, pos);
         if (fluidStack.isEmpty()) {
             return FluidStack.EMPTY;
         }
@@ -244,7 +245,7 @@ public final class FluidUtil {
                 return FluidStack.EMPTY;
             }
             // Fluid could fit, so pickup from the level
-            if (!level.getFluidState(pos).is(fluidStack.getFluid())) {
+            if (!fluidState.is(fluidStack.getFluid())) {
                 // Inserting into destination caused type in the level to change, aborting
                 return FluidStack.EMPTY;
             }
@@ -255,7 +256,7 @@ public final class FluidUtil {
                 // Nothing was picked up fallback to vanilla bucket pickup logic
                 ItemStack pickedUpStack = bucketPickup.pickupBlock(player, level, pos, level.getBlockState(pos));
                 if (pickedUpStack.getItem() instanceof BucketItem bucket) {
-                    pickedUpFluid = bucket.getContent().getFluidStackFromLevel(level, pos, level.getFluidState(pos));
+                    pickedUpFluid = bucket.getContent().getFluidStackFromLevel(level, pos, fluidState);
                 } else {
                     // Not a bucket, abort
                     if (!pickedUpStack.isEmpty()) {
