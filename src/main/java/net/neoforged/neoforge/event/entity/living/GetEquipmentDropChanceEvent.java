@@ -12,7 +12,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.neoforged.neoforge.event.enchanting.GetEnchantmentLevelEvent;
-import org.jetbrains.annotations.ApiStatus;
 
 /// Fired on the server when an entity is dying to determine the chance of dropping worn equipment after enchantments process [EnchantmentEffectComponents#EQUIPMENT_DROPS].
 ///
