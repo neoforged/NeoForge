@@ -75,7 +75,8 @@ public final class NeoForgeBiomeTagsProvider extends BiomeTagsProvider {
                 .add(Biomes.COLD_OCEAN)
                 .add(Biomes.FROZEN_OCEAN)
                 .add(Biomes.DEEP_COLD_OCEAN)
-                .add(Biomes.DEEP_FROZEN_OCEAN);
+                .add(Biomes.DEEP_FROZEN_OCEAN)
+                .add(Biomes.ICE_CAVES);
         tag(Tags.Biomes.IS_COLD_NETHER);
         tag(Tags.Biomes.IS_COLD_END)
                 .add(Biomes.THE_END)
@@ -248,7 +249,7 @@ public final class NeoForgeBiomeTagsProvider extends BiomeTagsProvider {
         tag(Tags.Biomes.IS_SAVANNA).addTags(BiomeTags.IS_SAVANNA);
         tag(Tags.Biomes.IS_JUNGLE).addTags(BiomeTags.IS_JUNGLE);
         tag(Tags.Biomes.IS_SNOWY).add(Biomes.SNOWY_BEACH, Biomes.SNOWY_PLAINS, Biomes.ICE_SPIKES, Biomes.SNOWY_TAIGA, Biomes.GROVE, Biomes.SNOWY_SLOPES, Biomes.JAGGED_PEAKS, Biomes.FROZEN_PEAKS);
-        tag(Tags.Biomes.IS_ICY).add(Biomes.ICE_SPIKES, Biomes.FROZEN_PEAKS);
+        tag(Tags.Biomes.IS_ICY).add(Biomes.ICE_SPIKES, Biomes.FROZEN_PEAKS, Biomes.ICE_CAVES);
         tag(Tags.Biomes.IS_SWAMP).add(Biomes.SWAMP, Biomes.MANGROVE_SWAMP);
         tag(Tags.Biomes.IS_OLD_GROWTH).add(Biomes.OLD_GROWTH_BIRCH_FOREST, Biomes.OLD_GROWTH_PINE_TAIGA, Biomes.OLD_GROWTH_SPRUCE_TAIGA);
         tag(Tags.Biomes.IS_LUSH).add(Biomes.LUSH_CAVES);
@@ -268,7 +269,7 @@ public final class NeoForgeBiomeTagsProvider extends BiomeTagsProvider {
         tag(Tags.Biomes.IS_AQUATIC_ICY).add(Biomes.FROZEN_RIVER, Biomes.DEEP_FROZEN_OCEAN, Biomes.FROZEN_OCEAN);
         tag(Tags.Biomes.IS_AQUATIC).addTag(Tags.Biomes.IS_OCEAN).addTag(Tags.Biomes.IS_RIVER);
 
-        tag(Tags.Biomes.IS_CAVE).add(Biomes.LUSH_CAVES, Biomes.DRIPSTONE_CAVES, Biomes.SULFUR_CAVES, Biomes.DEEP_DARK);
+        tag(Tags.Biomes.IS_CAVE).add(Biomes.LUSH_CAVES, Biomes.DRIPSTONE_CAVES, Biomes.SULFUR_CAVES, Biomes.DEEP_DARK, Biomes.ICE_CAVES);
         tag(Tags.Biomes.IS_UNDERGROUND).addTag(Tags.Biomes.IS_CAVE);
 
         tag(Tags.Biomes.IS_NETHER_FOREST).add(Biomes.CRIMSON_FOREST, Biomes.WARPED_FOREST);
