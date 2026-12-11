@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import com.google.errorprone.annotations.ForOverride;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FlowingFluid;
@@ -44,6 +46,7 @@ import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.DripstoneDripInfo;
 import net.neoforged.neoforge.fluids.ExtendedFluidProperties;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
@@ -376,6 +379,22 @@ public interface IFluidExtension {
     /// @return the identifier representing the name of the fluid type
     default String getDescriptionId() {
         return getExtendedProperties().getDescriptionId();
+    }
+
+    @ForOverride
+    default void onPlace(LevelAccessor level, BlockPos pos, FluidState fluidState, FluidStack stack) {}
+
+    @ForOverride
+    default FluidStack getFluidStackFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
+        if (fluidState.isEmpty()) {
+            return FluidStack.EMPTY;
+        }
+
+        return new FluidStack(fluidState.getType(), FluidInstance.BUCKET_VOLUME);
+    }
+
+    default FluidStack getFluidStackFromItemStack(ItemStack stack) {
+        return new FluidStack(self(), FluidInstance.BUCKET_VOLUME);
     }
 
     @ApiStatus.Internal
