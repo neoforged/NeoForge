@@ -9,7 +9,6 @@ import com.google.common.base.Preconditions;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,7 +23,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -234,42 +232,50 @@ public final class FluidUtil {
 
     private static FluidStack tryPickupFluid(ResourceHandler<FluidResource> destination, @Nullable Player player, Level level, BlockPos pos, BucketPickup bucketPickup, @Nullable TransactionContext transaction) {
         // Get stored fluid
-        Fluid fluid = level.getFluidState(pos).getType();
-        if (fluid == Fluids.EMPTY) {
+        FluidStack fluidStack = level.getFluidState(pos).getFluidStackFromLevel(level, pos);
+        if (fluidStack.isEmpty()) {
             return FluidStack.EMPTY;
         }
         // Try to insert it into the destination
         try (var tx = Transaction.open(transaction)) {
-            var resource = FluidResource.of(fluid);
+            var resource = FluidResource.of(fluidStack);
             int inserted = destination.insert(resource, FluidInstance.BUCKET_VOLUME, tx);
             if (inserted != FluidInstance.BUCKET_VOLUME) {
                 return FluidStack.EMPTY;
             }
             // Fluid could fit, so pickup from the level
-            if (level.getFluidState(pos).getType() != fluid) {
+            if (!level.getFluidState(pos).is(fluidStack.getFluid())) {
                 // Inserting into destination caused type in the level to change, aborting
                 return FluidStack.EMPTY;
             }
-            ItemStack pickedUpStack = bucketPickup.pickupBlock(player, level, pos, level.getBlockState(pos));
-            if (!(pickedUpStack.getItem() instanceof BucketItem bucket)) {
-                // Not a bucket, abort
-                if (!pickedUpStack.isEmpty()) {
-                    // Be loud since we are going to void the stack
-                    LOGGER.warn("Picked up stack is not a bucket. Fluid {} at {} in {} picked up as {}.",
-                            BuiltInRegistries.FLUID.getKey(fluid), pos, level.dimension().identifier(), pickedUpStack);
+            // Try pickup fluid directly first
+            var pickedUpFluid = bucketPickup.pickupFluid(player, level, pos, level.getBlockState(pos));
+
+            if (pickedUpFluid.isEmpty()) {
+                // Nothing was picked up fallback to vanilla bucket pickup logic
+                ItemStack pickedUpStack = bucketPickup.pickupBlock(player, level, pos, level.getBlockState(pos));
+                if (pickedUpStack.getItem() instanceof BucketItem bucket) {
+                    pickedUpFluid = bucket.getContent().getFluidStackFromLevel(level, pos, level.getFluidState(pos));
+                } else {
+                    // Not a bucket, abort
+                    if (!pickedUpStack.isEmpty()) {
+                        // Be loud since we are going to void the stack
+                        LOGGER.warn("Picked up stack is not a bucket. Fluid {} at {} in {} picked up as {}.",
+                                fluidStack.typeHolder().key(), pos, level.dimension().identifier(), pickedUpStack);
+                    }
+                    return FluidStack.EMPTY;
                 }
-                return FluidStack.EMPTY;
             }
-            FluidStack extracted = new FluidStack(bucket.content, FluidInstance.BUCKET_VOLUME);
-            if (!resource.matches(extracted)) {
+
+            if (!resource.matches(pickedUpFluid)) {
                 // Be loud if something went wrong
                 LOGGER.warn("Fluid removed without successfully being picked up. Fluid {} at {} in {} matched requested type, but after performing pickup was {}.",
-                        BuiltInRegistries.FLUID.getKey(fluid), pos, level.dimension().identifier(), BuiltInRegistries.FLUID.getKey(bucket.content));
+                        fluidStack.typeHolder().key(), pos, level.dimension().identifier(), pickedUpFluid.typeHolder().key());
                 return FluidStack.EMPTY;
             }
             playSoundAndGameEvent(resource, level, pos, player, tx, true);
             tx.commit();
-            return extracted;
+            return pickedUpFluid;
         }
     }
 
@@ -369,6 +375,7 @@ public final class FluidUtil {
                     level.destroyBlock(pos, true);
                 }
                 level.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE);
+                fluidState.onPlace(level, pos, stack);
             }
             playSoundAndGameEvent(resource, level, pos, player, transaction, false);
             return true;

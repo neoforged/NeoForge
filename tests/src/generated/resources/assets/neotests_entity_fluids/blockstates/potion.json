@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "neotests_entity_fluids:block/potion"
+    }
+  }
+}
