@@ -35,6 +35,16 @@ public interface IBucketPickupExtension {
         return self().getPickupSound();
     }
 
+    /// Picks up the fluid at the given position and returns the resultant [FluidStack]
+    ///
+    /// Default implementation runs through [BucketPickup#pickupBlock(LivingEntity, LevelAccessor, BlockPos, BlockState)] but overriders
+    /// should ideally try to pick up the fluid directly rather than relying on bucket->fluid conversions
+    ///
+    /// @param user       Entity picking up the fluid, or null
+    /// @param level      Level containing the fluid to be picked up
+    /// @param pos        Position the fluid exists at
+    /// @param blockState The fluids block state
+    /// @return The picked up [FluidStack] or [FluidStack#EMPTY] if pickup was unsuccessful
     default FluidStack pickupFluid(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState blockState) {
         var bucket = self().pickupBlock(user, level, pos, blockState);
 
