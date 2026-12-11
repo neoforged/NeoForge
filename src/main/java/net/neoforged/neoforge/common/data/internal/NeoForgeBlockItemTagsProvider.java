@@ -93,7 +93,7 @@ public class NeoForgeBlockItemTagsProvider extends BlockItemTagsProvider {
         tag(Tags.BlockItems.GLASS_PANES_COLORLESS).add(BlockItemIds.GLASS_PANE);
         tag(Tags.BlockItems.GLAZED_TERRACOTTAS).addAll(BlockItemIds.GLAZED_TERRACOTTA.asList());
         tag(Tags.BlockItems.GRAVELS).add(BlockItemIds.GRAVEL);
-        tag(Tags.BlockItems.ICE).add(BlockItemIds.ICE, BlockItemIds.PACKED_ICE, BlockItemIds.BLUE_ICE);
+        tag(Tags.BlockItems.ICE).add(BlockItemIds.ICE, BlockItemIds.PACKED_ICE, BlockItemIds.BLUE_ICE, BlockItemIds.BRITTLE_ICE, BlockItemIds.PACKED_ICE, BlockItemIds.CHISELED_PACKED_ICE);
         tag(Tags.BlockItems.NETHERRACKS).add(BlockItemIds.NETHERRACK);
         tag(Tags.BlockItems.OBSIDIANS_NORMAL).add(BlockItemIds.OBSIDIAN);
         tag(Tags.BlockItems.OBSIDIANS_CRYING).add(BlockItemIds.CRYING_OBSIDIAN);
