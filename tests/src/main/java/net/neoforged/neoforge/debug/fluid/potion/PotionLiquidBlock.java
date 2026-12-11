@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +37,7 @@ final class PotionLiquidBlock extends LiquidBlock implements EntityBlock {
     }
 
     @Override
-    public FluidStack pickupFluid(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState blockState) {
+    public FluidStack pickupFluid(@Nullable LivingEntity user, Level level, BlockPos pos, BlockState blockState) {
         if (blockState.getValue(LEVEL) != 0 || !(level.getBlockEntity(pos) instanceof PotionLiquidBlockEntity blockEntity)) {
             return FluidStack.EMPTY;
         }

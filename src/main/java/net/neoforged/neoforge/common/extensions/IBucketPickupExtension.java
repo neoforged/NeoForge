@@ -5,20 +5,27 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import com.mojang.logging.LogUtils;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 public interface IBucketPickupExtension {
+    @ApiStatus.Internal
+    Logger LOGGER = LogUtils.getLogger();
+
     private BucketPickup self() {
         return (BucketPickup) this;
     }
@@ -46,7 +53,7 @@ public interface IBucketPickupExtension {
     /// @param pos        Position the fluid exists at
     /// @param blockState The fluids block state
     /// @return The picked up [FluidStack] or [FluidStack#EMPTY] if pickup was unsuccessful
-    default FluidStack pickupFluid(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState blockState) {
+    default FluidStack pickupFluid(@Nullable LivingEntity user, Level level, BlockPos pos, BlockState blockState) {
         ItemStack bucket = self().pickupBlock(user, level, pos, blockState);
 
         if (bucket.isEmpty()) {
@@ -58,8 +65,15 @@ public interface IBucketPickupExtension {
 
         // no fluid returned, but we got a bucket
         // let the fluid handle the conversion
-        if (fluid.isEmpty() && bucket.getItem() instanceof BucketItem item) {
-            fluid = item.getContent().getFluidStackFromItemStack(bucket);
+        if (fluid.isEmpty()) {
+            if (bucket.getItem() instanceof BucketItem item) {
+                fluid = item.getContent().getFluidStackFromItemStack(bucket);
+            } else {
+                // Not a bucket, abort
+                // Be loud since we are going to void the stack
+                LOGGER.warn("Picked up stack is not a bucket. Fluid {} at {} in {} picked up as {}.", fluid.typeHolder().key(), pos, level.dimension().identifier(), blockState.typeHolder().key());
+                return FluidStack.EMPTY;
+            }
         }
 
         return fluid;
