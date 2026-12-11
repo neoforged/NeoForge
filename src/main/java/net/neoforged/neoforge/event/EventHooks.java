@@ -58,7 +58,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -141,7 +140,6 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
 import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.living.GetEquipmentDropChanceEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -198,7 +196,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.resource.ListenerKey;
 import net.neoforged.neoforge.resource.ReloadListenerSort;
-import org.apache.commons.lang3.mutable.MutableFloat;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -1212,17 +1209,5 @@ public class EventHooks {
             return event.getEnchantmentLevel();
         }
         return enchLevel;
-    }
-
-    /// Called from [#processEquipmentDropChance(ServerLevel,LivingEntity,DamageSource,float,EquipmentSlot)] to allow changing the slot chance.
-    ///
-    /// @param level          Level instance
-    /// @param entity         Entity dropping equipment
-    /// @param killingBlow    Damage source used to kill the entity
-    /// @param chance         Mutable chance to modify in the event
-    /// @param originalChance Chance before enchantments ran
-    /// @param slot           Slot containing the item to drop
-    public static void onEquipmentDropChance(ServerLevel level, LivingEntity entity, DamageSource killingBlow, MutableFloat chance, float originalChance, @Nullable EquipmentSlot slot) {
-        NeoForge.EVENT_BUS.post(new GetEquipmentDropChanceEvent(level, entity, killingBlow, chance, originalChance, slot));
     }
 }
