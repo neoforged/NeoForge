@@ -123,29 +123,29 @@ interface PotionFluidSetup {
                                 .forEach(output::accept))
                         .build());
 
-        REGISTRATION.addClientProvider(event -> event.createProvider((output, lookupProvider) -> new TagsProvider<>(output, Registries.BLOCK, lookupProvider, ID) {
+        REGISTRATION.addClientProvider((output, lookupProvider) -> new TagsProvider<>(output, Registries.BLOCK, lookupProvider, ID) {
             @Override
             protected void addTags(HolderLookup.Provider registries) {
                 tag(BlockTags.WASHED_AWAY_BY_FLUIDS).add(BLOCK.key());
             }
-        }));
+        });
 
-        REGISTRATION.addClientProvider(event -> event.createProvider((output, lookupProvider) -> new TagsProvider<>(output, Registries.FLUID, lookupProvider, ID) {
+        REGISTRATION.addClientProvider((output, lookupProvider) -> new TagsProvider<>(output, Registries.FLUID, lookupProvider, ID) {
             @Override
             protected void addTags(HolderLookup.Provider registries) {
                 // tag(FluidTags.ENTITY_FLOATABLE).add(FLUID.key()); // duplicate file moved to resources rather than datagen
                 tag(Tags.Fluids.POTION).add(FLUID.key());
             }
-        }));
+        });
 
-        REGISTRATION.addClientProvider(event -> event.createProvider((output, lookupProvider) -> new TagsProvider<>(output, Registries.ITEM, lookupProvider, ID) {
+        REGISTRATION.addClientProvider((output, lookupProvider) -> new TagsProvider<>(output, Registries.ITEM, lookupProvider, ID) {
             @Override
             protected void addTags(HolderLookup.Provider registries) {
                 tag(Tags.Items.BUCKETS).add(BUCKET.key());
             }
-        }));
+        });
 
-        REGISTRATION.addClientProvider(event -> event.createProvider(output -> new ModelProvider(output, ID) {
+        REGISTRATION.addClientProvider(output -> new ModelProvider(output, ID) {
             @Override
             protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
                 blockModels.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(
@@ -180,6 +180,6 @@ interface PotionFluidSetup {
             protected Stream<? extends Holder<Item>> getKnownItems() {
                 return Stream.of(BUCKET);
             }
-        }));
+        });
     }
 }
