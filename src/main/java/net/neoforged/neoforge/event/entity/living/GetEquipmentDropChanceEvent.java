@@ -52,13 +52,6 @@ public class GetEquipmentDropChanceEvent extends LivingEvent {
         return killingBlow;
     }
 
-    /// {@return the chance before any enchantments or event consumers ran}
-    ///
-    /// @see #getChance()
-    public float getOriginalChance() {
-        return originalChance;
-    }
-
     /// {@return true if the equipment can drop} Will by default be true if the equipment was picked up or the mob was killed by a player.
     public boolean getCanDrop() {
         return canDrop;
@@ -83,6 +76,13 @@ public class GetEquipmentDropChanceEvent extends LivingEvent {
     /// @param preserved If true, the item durability will not be changed when dropped.
     public void setPreserved(boolean preserved) {
         this.preserved = preserved;
+    }
+
+    /// {@return the chance before any enchantments or event consumers ran}
+    ///
+    /// @see #getChance()
+    public float getOriginalChance() {
+        return originalChance;
     }
 
     /// {@return the current chance modified by enchantments and event consumers}
