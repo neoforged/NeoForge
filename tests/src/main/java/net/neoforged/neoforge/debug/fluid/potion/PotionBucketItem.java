@@ -23,7 +23,7 @@ final class PotionBucketItem extends BucketItem {
 
     @Override
     public boolean emptyContents(@Nullable LivingEntity user, Level level, BlockPos pos, @Nullable BlockHitResult hitResult, @Nullable ItemStack containerItem) {
-        var success = super.emptyContents(user, level, pos, hitResult, containerItem);
+        boolean success = super.emptyContents(user, level, pos, hitResult, containerItem);
 
         if (success && containerItem != null && level.getBlockEntity(pos) instanceof PotionLiquidBlockEntity blockEntity) {
             blockEntity.setPotionContents(containerItem.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY));
@@ -34,7 +34,7 @@ final class PotionBucketItem extends BucketItem {
 
     @Override
     public Component getName(ItemStack stack) {
-        var potion = stack.get(DataComponents.POTION_CONTENTS);
+        PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
 
         if (potion == null) {
             return super.getName(stack);

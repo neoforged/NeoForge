@@ -37,14 +37,14 @@ final class PotionFluid extends BaseFlowingFluid {
             return FluidStack.EMPTY;
         }
 
-        var stack = new FluidStack(PotionFluidSetup.FLUID, FluidInstance.BUCKET_VOLUME);
+        FluidStack stack = new FluidStack(PotionFluidSetup.FLUID, FluidInstance.BUCKET_VOLUME);
         stack.set(DataComponents.POTION_CONTENTS, blockEntity.getPotionContents());
         return stack;
     }
 
     @Override
     public FluidStack getFluidStackFromItemStack(ItemStack stack) {
-        var fluid = super.getFluidStackFromItemStack(stack);
+        FluidStack fluid = super.getFluidStackFromItemStack(stack);
         fluid.copyFrom(DataComponents.POTION_CONTENTS, stack);
         return fluid;
     }
@@ -54,7 +54,7 @@ final class PotionFluid extends BaseFlowingFluid {
         super.spreadTo(level, pos, blockState, direction, fluidState);
 
         if (level.getBlockEntity(pos) instanceof PotionLiquidBlockEntity blockEntity) {
-            var sourcePos = pos.relative(direction.getOpposite());
+            BlockPos sourcePos = pos.relative(direction.getOpposite());
 
             if (level.getBlockEntity(sourcePos) instanceof PotionLiquidBlockEntity sourceBlockEntity) {
                 blockEntity.setPotionContents(sourceBlockEntity.getPotionContents());
@@ -64,7 +64,7 @@ final class PotionFluid extends BaseFlowingFluid {
 
     @Override
     public ItemStack getBucket(FluidStack stack) {
-        var bucket = super.getBucket(stack);
+        ItemStack bucket = super.getBucket(stack);
         bucket.copyFrom(DataComponents.POTION_CONTENTS, stack);
         return bucket;
     }
@@ -75,14 +75,14 @@ final class PotionFluid extends BaseFlowingFluid {
             return ItemStack.EMPTY;
         }
 
-        var stack = new ItemStack(PotionFluidSetup.BUCKET.value());
+        ItemStack stack = new ItemStack(PotionFluidSetup.BUCKET.value());
         stack.set(DataComponents.POTION_CONTENTS, blockEntity.getPotionContents());
         return stack;
     }
 
     @Override
     public Component getDescription(FluidStack stack) {
-        var potion = stack.get(DataComponents.POTION_CONTENTS);
+        PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
 
         if (potion == null) {
             return super.getDescription(stack);

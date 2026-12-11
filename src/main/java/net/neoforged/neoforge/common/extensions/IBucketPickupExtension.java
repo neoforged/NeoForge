@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,14 +47,14 @@ public interface IBucketPickupExtension {
     /// @param blockState The fluids block state
     /// @return The picked up [FluidStack] or [FluidStack#EMPTY] if pickup was unsuccessful
     default FluidStack pickupFluid(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState blockState) {
-        var bucket = self().pickupBlock(user, level, pos, blockState);
+        ItemStack bucket = self().pickupBlock(user, level, pos, blockState);
 
         if (bucket.isEmpty()) {
             return FluidStack.EMPTY;
         }
 
         // let mods handle conversion directly via capabilities
-        var fluid = FluidUtil.getFirstStackContained(bucket);
+        FluidStack fluid = FluidUtil.getFirstStackContained(bucket);
 
         // no fluid returned, but we got a bucket
         // let the fluid handle the conversion
