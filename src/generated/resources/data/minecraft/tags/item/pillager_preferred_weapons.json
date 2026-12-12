@@ -1,5 +1,8 @@
 {
   "values": [
-    "#neoforge:pillager_usable_crossbows"
+    {
+      "id": "#neoforge:pillager_usable_crossbows",
+      "required": false
+    }
   ]
 }

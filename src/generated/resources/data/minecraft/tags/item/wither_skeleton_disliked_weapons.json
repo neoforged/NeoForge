@@ -1,5 +1,8 @@
 {
   "values": [
-    "#neoforge:skeleton_usable_bows"
+    {
+      "id": "#neoforge:skeleton_usable_bows",
+      "required": false
+    }
   ]
 }

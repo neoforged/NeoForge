@@ -264,12 +264,12 @@ public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
 
     private void addToVanillaTags(HolderLookup.Provider lookupProvider) {
         //Add our usable item tags to the preferred weapons
-        tag(ItemTags.PIGLIN_PREFERRED_WEAPONS).addTag(Tags.Items.PIGLIN_USABLE_CROSSBOWS);
-        tag(ItemTags.PILLAGER_PREFERRED_WEAPONS).addTag(Tags.Items.PILLAGER_USABLE_CROSSBOWS);
-        tag(ItemTags.SKELETON_PREFERRED_WEAPONS).addTag(Tags.Items.SKELETON_USABLE_BOWS);
+        tag(ItemTags.PIGLIN_PREFERRED_WEAPONS).addOptionalTag(Tags.Items.PIGLIN_USABLE_CROSSBOWS);
+        tag(ItemTags.PILLAGER_PREFERRED_WEAPONS).addOptionalTag(Tags.Items.PILLAGER_USABLE_CROSSBOWS);
+        tag(ItemTags.SKELETON_PREFERRED_WEAPONS).addOptionalTag(Tags.Items.SKELETON_USABLE_BOWS);
         //Mirror vanilla by adding the bows usable by the skeleton to the disliked weapons of the wither skeleton
         //Note: this doesn't add either of the crossbow tags as there isn't a clear definition of what ones would make sense
-        tag(ItemTags.WITHER_SKELETON_DISLIKED_WEAPONS).addTag(Tags.Items.SKELETON_USABLE_BOWS);
+        tag(ItemTags.WITHER_SKELETON_DISLIKED_WEAPONS).addOptionalTag(Tags.Items.SKELETON_USABLE_BOWS);
     }
 
     protected record Appender(TagAppender<Item> app) implements TagAppender<Item> {
