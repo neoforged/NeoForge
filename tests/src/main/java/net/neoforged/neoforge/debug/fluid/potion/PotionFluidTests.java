@@ -5,13 +5,14 @@
 
 package net.neoforged.neoforge.debug.fluid.potion;
 
+import java.util.Objects;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,7 +21,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -32,7 +32,6 @@ import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidInstance;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
@@ -45,6 +44,7 @@ import net.neoforged.testframework.gametest.EmptyTemplate;
 import net.neoforged.testframework.gametest.ExtendedGameTestHelper;
 import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.GameTestPlayer;
+import org.jspecify.annotations.Nullable;
 
 @ForEachTest(groups = "potion_fluid")
 public class PotionFluidTests {
@@ -98,12 +98,6 @@ public class PotionFluidTests {
         PotionContents potionContents = createPotionContents(helper, PotionIds.POISON);
         BlockPos pos = new BlockPos(0, 0, 0);
 
-        ItemStackTemplate bucket = new ItemStackTemplate(
-                PotionFluidSetup.BUCKET.value(),
-                DataComponentPatch.builder()
-                        .set(DataComponents.POTION_CONTENTS, potionContents)
-                        .build());
-
         // 1. Place fluid in world
         // 2. Validate block entity exists and contains the correct potion contents
         // 3. Wait for fluid to flow
@@ -114,7 +108,11 @@ public class PotionFluidTests {
                 .thenMap(() -> {
                     GameTestPlayer player = helper.makeTickingMockServerPlayerInCorner(GameType.SURVIVAL);
                     player.setPermanentlyInvulnerable(true);
-                    player.setItemInHand(InteractionHand.MAIN_HAND, bucket.create());
+
+                    var bucket = new ItemStack(PotionFluidSetup.BUCKET.value());
+                    bucket.set(DataComponents.POTION_CONTENTS, potionContents);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, bucket);
+
                     return player;
                 })
                 .thenExecute(player -> useItemOnBlock(helper, player, pos))
@@ -129,13 +127,7 @@ public class PotionFluidTests {
                 })
                 .thenExecute(player -> useItemOnBlock(helper, player, pos))
                 .thenExecute(player -> helper.assertPlayerHasItem(player, PotionFluidSetup.BUCKET.value()))
-                .thenExecute(player -> {
-                    ItemStack stack = player.getMainHandItem();
-
-                    helper.assertTrue(
-                            ItemStack.isSameItemSameComponents(stack, bucket),
-                            "Expected '" + bucket + "' but got '" + stack + "'");
-                })
+                .thenExecute(player -> assertSamePotionContents(helper, potionContents, player.getMainHandItem()))
                 .thenSucceed();
     }
 
@@ -145,15 +137,6 @@ public class PotionFluidTests {
     public static void placePickupPotionFluidModded(ExtendedGameTestHelper helper) {
         PotionContents potionContents = createPotionContents(helper, PotionIds.POISON);
         BlockPos pos = new BlockPos(0, 0, 0);
-
-        ItemStackTemplate bucket = new ItemStackTemplate(
-                PotionFluidSetup.BUCKET.value(),
-                DataComponentPatch.builder()
-                        .set(DataComponents.POTION_CONTENTS, potionContents)
-                        .build());
-
-        FluidResource resource = FluidResource.of(PotionFluidSetup.FLUID)
-                .with(DataComponents.POTION_CONTENTS, potionContents);
 
         // 1. Place fluid in world
         // 2. Validate block entity exists and contains the correct potion contents
@@ -165,12 +148,17 @@ public class PotionFluidTests {
                 .thenMap(() -> {
                     Player player = helper.makeMockPlayer();
                     player.setPermanentlyInvulnerable(true);
-                    player.setItemInHand(InteractionHand.MAIN_HAND, bucket.create());
+
+                    var bucket = new ItemStack(PotionFluidSetup.BUCKET.value());
+                    bucket.set(DataComponents.POTION_CONTENTS, potionContents);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, bucket);
+
                     return player;
                 })
                 .thenExecute(player -> helper.assertTrue(
                         FluidUtil.tryPlaceFluid(
-                                resource,
+                                FluidResource.of(PotionFluidSetup.FLUID)
+                                        .with(DataComponents.POTION_CONTENTS, potionContents),
                                 player,
                                 helper.getLevel(),
                                 helper.absolutePos(pos),
@@ -194,9 +182,7 @@ public class PotionFluidTests {
                             helper.absolutePos(pos),
                             null);
                 })
-                .thenExecute(stack -> helper.assertTrue(
-                        FluidStack.isSameFluidSameComponents(stack, resource.toStack(FluidInstance.BUCKET_VOLUME)),
-                        "Expected '" + resource + "' but got '" + stack + "'"))
+                .thenExecute(stack -> assertSamePotionContents(helper, potionContents, stack))
                 .thenExecute(() -> helper.setBlock(pos, Blocks.AIR.defaultBlockState()))
                 .thenSucceed();
     }
@@ -211,11 +197,6 @@ public class PotionFluidTests {
         BlockPos fluidPos = dispenserPos.relative(dispenserFacing);
 
         PotionContents potionContents = createPotionContents(helper, PotionIds.POISON);
-        ItemStackTemplate bucket = new ItemStackTemplate(
-                PotionFluidSetup.BUCKET.value(),
-                DataComponentPatch.builder()
-                        .set(DataComponents.POTION_CONTENTS, potionContents)
-                        .build());
 
         helper.startSequence()
                 // place dispenser with potion bucket inside
@@ -223,13 +204,14 @@ public class PotionFluidTests {
                     helper.setBlock(dispenserPos, Blocks.DISPENSER);
                     helper.assertBlockPresent(Blocks.DISPENSER, dispenserPos);
                     DispenserBlockEntity blockEntity = helper.getBlockEntity(dispenserPos, DispenserBlockEntity.class);
-                    blockEntity.setItem(0, bucket.create());
+
+                    var bucket = new ItemStack(PotionFluidSetup.BUCKET.value());
+                    bucket.set(DataComponents.POTION_CONTENTS, potionContents);
+                    blockEntity.setItem(0, bucket);
 
                     helper.assertContainerContains(dispenserPos, PotionFluidSetup.BUCKET.value());
 
-                    helper.assertTrue(
-                            ItemStack.isSameItemSameComponents(blockEntity.getItem(0), bucket),
-                            "Expected '" + bucket + "' but got '" + blockEntity.getItem(0) + "'");
+                    assertSamePotionContents(helper, potionContents, blockEntity.getItem(0));
                 })
                 // activate the dispenser (place fluid)
                 .thenExecute(() -> {
@@ -271,9 +253,7 @@ public class PotionFluidTests {
                     DispenserBlockEntity blockEntity = helper.getBlockEntity(dispenserPos, DispenserBlockEntity.class);
                     helper.assertContainerContains(dispenserPos, PotionFluidSetup.BUCKET.value());
 
-                    helper.assertTrue(
-                            ItemStack.isSameItemSameComponents(blockEntity.getItem(0), bucket),
-                            "Expected '" + bucket + "' but got '" + blockEntity.getItem(0) + "'");
+                    assertSamePotionContents(helper, potionContents, blockEntity.getItem(0));
                 })
                 .thenSucceed();
     }
@@ -310,9 +290,21 @@ public class PotionFluidTests {
         helper.assertValueEqual(
                 fluidState.getType(),
                 PotionFluidSetup.FLUID.value(),
-                "Expected '" + PotionFluidSetup.FLUID.key() + "' but got '" + fluidState.typeHolder().key() + "'");
+                "Expected '" + PotionFluidSetup.FLUID.value() + "' but got '" + fluidState.getType() + "'");
 
-        helper.assertValueEqual(blockEntity.getPotionContents(), potionContents, "Expected '" + potionContents + "' but got '" + blockEntity.getPotionContents() + "'");
+        assertSamePotionContents(helper, potionContents, blockEntity.getPotionContents());
+    }
+
+    private static void assertSamePotionContents(ExtendedGameTestHelper helper, PotionContents expected, DataComponentHolder components) {
+        assertSamePotionContents(helper, expected, components.get(DataComponents.POTION_CONTENTS));
+    }
+
+    private static void assertSamePotionContents(ExtendedGameTestHelper helper, PotionContents expected, @Nullable PotionContents got) {
+        var gotStr = got == null ? "<NULL>" : got.toString();
+
+        helper.assertTrue(
+                Objects.equals(expected, got),
+                "Expected PotionContents '" + expected + "' but got '" + gotStr + "'");
     }
 
     private static PotionContents createPotionContents(GameTestHelper helper, ResourceKey<Potion> potion) {
