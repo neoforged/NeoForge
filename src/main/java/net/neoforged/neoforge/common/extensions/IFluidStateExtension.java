@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import org.jspecify.annotations.Nullable;
 
 public interface IFluidStateExtension {
@@ -92,12 +93,12 @@ public interface IFluidStateExtension {
         self().getType().onPlace(level, pos, self(), stack);
     }
 
-    /// Returns a [FluidStack] containing the current state of this fluid
+    /// Returns a [FluidResource] containing the current state of this fluid in world
     ///
     /// @param level Level containing this fluid
     /// @param pos   Position of this fluid
-    /// @return [FluidStack] containing the current state of this fluid
-    default FluidStack getFluidStackFromLevel(BlockGetter level, BlockPos pos) {
-        return self().getType().getFluidStackFromLevel(level, pos, self());
+    /// @return [FluidResource] containing the current state of this fluid in world
+    default FluidResource getFluidTypeFromLevel(BlockGetter level, BlockPos pos) {
+        return self().getType().getFluidTypeFromLevel(level, pos, self());
     }
 }

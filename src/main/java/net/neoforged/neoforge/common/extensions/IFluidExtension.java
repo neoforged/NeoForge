@@ -47,6 +47,7 @@ import net.neoforged.neoforge.fluids.DripstoneDripInfo;
 import net.neoforged.neoforge.fluids.ExtendedFluidProperties;
 import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -390,19 +391,19 @@ public interface IFluidExtension {
     @ApiStatus.OverrideOnly
     default void onPlace(LevelAccessor level, BlockPos pos, FluidState fluidState, FluidStack stack) {}
 
-    /// Returns a [FluidStack] containing the current state of this fluid
+    /// Returns a [FluidResource] containing the current state of this fluid in world
     ///
     /// @param level      Level containing this fluid
     /// @param pos        Position of this fluid
     /// @param fluidState This fluids current state
-    /// @return [FluidStack] containing the current state of this fluid
+    /// @return [FluidResource] containing the current state of this fluid in world
     @ApiStatus.OverrideOnly
-    default FluidStack getFluidStackFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
+    default FluidResource getFluidTypeFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
         if (fluidState.isEmpty()) {
-            return FluidStack.EMPTY;
+            return FluidResource.EMPTY;
         }
 
-        return new FluidStack(fluidState.getType(), FluidInstance.BUCKET_VOLUME);
+        return FluidResource.of(fluidState.getType());
     }
 
     /// Converts the given [ItemStack] to a [FluidStack]

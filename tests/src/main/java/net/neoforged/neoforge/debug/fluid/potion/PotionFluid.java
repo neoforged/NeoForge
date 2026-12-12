@@ -7,6 +7,7 @@ package net.neoforged.neoforge.debug.fluid.potion;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -16,8 +17,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 final class PotionFluid extends BaseFlowingFluid {
     PotionFluid(Properties properties) {
@@ -32,14 +33,14 @@ final class PotionFluid extends BaseFlowingFluid {
     }
 
     @Override
-    public FluidStack getFluidStackFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
+    public FluidResource getFluidTypeFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
         if (!(level.getBlockEntity(pos) instanceof PotionLiquidBlockEntity blockEntity)) {
-            return FluidStack.EMPTY;
+            return FluidResource.EMPTY;
         }
 
-        FluidStack stack = new FluidStack(PotionFluidSetup.FLUID, FluidInstance.BUCKET_VOLUME);
-        stack.set(DataComponents.POTION_CONTENTS, blockEntity.getPotionContents());
-        return stack;
+        return FluidResource.of(PotionFluidSetup.FLUID, DataComponentPatch.builder()
+                .set(DataComponents.POTION_CONTENTS, blockEntity.getPotionContents())
+                .build());
     }
 
     @Override

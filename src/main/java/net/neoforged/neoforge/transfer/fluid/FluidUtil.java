@@ -232,19 +232,18 @@ public final class FluidUtil {
 
     private static FluidStack tryPickupFluid(ResourceHandler<FluidResource> destination, @Nullable Player player, Level level, BlockPos pos, BucketPickup bucketPickup, @Nullable TransactionContext transaction) {
         // Get stored fluid
-        FluidStack fluidStack = level.getFluidState(pos).getFluidStackFromLevel(level, pos);
-        if (fluidStack.isEmpty()) {
+        FluidResource initialFluid = level.getFluidState(pos).getFluidTypeFromLevel(level, pos);
+        if (initialFluid.isEmpty()) {
             return FluidStack.EMPTY;
         }
         // Try to insert it into the destination
         try (var tx = Transaction.open(transaction)) {
-            var resource = FluidResource.of(fluidStack);
-            int inserted = destination.insert(resource, FluidInstance.BUCKET_VOLUME, tx);
+            int inserted = destination.insert(initialFluid, FluidInstance.BUCKET_VOLUME, tx);
             if (inserted != FluidInstance.BUCKET_VOLUME) {
                 return FluidStack.EMPTY;
             }
             // Fluid could fit, so pickup from the level
-            if (!level.getFluidState(pos).is(fluidStack.getFluid())) {
+            if (!level.getFluidState(pos).is(initialFluid.getFluid())) {
                 // Inserting into destination caused type in the level to change, aborting
                 return FluidStack.EMPTY;
             }
@@ -256,13 +255,13 @@ public final class FluidUtil {
                 return FluidStack.EMPTY;
             }
 
-            if (!resource.matches(pickedUpFluid)) {
+            if (!initialFluid.matches(pickedUpFluid)) {
                 // Be loud if something went wrong
                 LOGGER.warn("Fluid removed without successfully being picked up. Fluid {} at {} in {} matched requested type, but after performing pickup was {}.",
-                        fluidStack.typeHolder().key(), pos, level.dimension().identifier(), pickedUpFluid.typeHolder().key());
+                        initialFluid.typeHolder().key(), pos, level.dimension().identifier(), pickedUpFluid.typeHolder().key());
                 return FluidStack.EMPTY;
             }
-            playSoundAndGameEvent(resource, level, pos, player, tx, true);
+            playSoundAndGameEvent(initialFluid, level, pos, player, tx, true);
             tx.commit();
             return pickedUpFluid;
         }
