@@ -57,9 +57,7 @@ public final class PermissionAPI {
     /// ```java
     /// @SubscribeEvent
     /// public static void registerCommand(RegisterCommandsEvent evt) {
-    ///     evt.getDispatcher().register(
-    ///         Commands.literal("foo").requires(PermissionAPI.commandRequire(node))
-    ///     );
+    ///     evt.getDispatcher().register(Commands.literal("foo").requires(PermissionAPI.commandRequire(node)));
     /// }
     /// ```
     /// **No exception** is thrown since registration might not have happened during command validation!

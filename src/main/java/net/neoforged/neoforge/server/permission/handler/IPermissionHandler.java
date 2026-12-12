@@ -44,7 +44,7 @@ public interface IPermissionHandler {
     /// @param target  target for which you want to check permissions
     /// @param node    the PermissionNode for which you want to query
     /// @param context optional array of PermissionDynamicContext, single entries will be ignored if they weren't
-    ///               registered to the node
+    ///                registered to the node
     /// @param <T>     type of the queried PermissionNode
     /// @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to.
     <T> T getPermission(PermissionSetSupplier target, PermissionNode<T> node, PermissionDynamicContext<?>... context);
