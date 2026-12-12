@@ -5,7 +5,6 @@
 
 package net.neoforged.neoforge.common.extensions;
 
-import com.google.errorprone.annotations.ForOverride;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -388,7 +387,7 @@ public interface IFluidExtension {
     /// @param pos        Position of this fluid
     /// @param fluidState This fluids current state
     /// @param stack      Fluid stack this fluid was placed from
-    @ForOverride
+    @ApiStatus.OverrideOnly
     default void onPlace(LevelAccessor level, BlockPos pos, FluidState fluidState, FluidStack stack) {}
 
     /// Returns a [FluidStack] containing the current state of this fluid
@@ -397,7 +396,7 @@ public interface IFluidExtension {
     /// @param pos        Position of this fluid
     /// @param fluidState This fluids current state
     /// @return [FluidStack] containing the current state of this fluid
-    @ForOverride
+    @ApiStatus.OverrideOnly
     default FluidStack getFluidStackFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
         if (fluidState.isEmpty()) {
             return FluidStack.EMPTY;
