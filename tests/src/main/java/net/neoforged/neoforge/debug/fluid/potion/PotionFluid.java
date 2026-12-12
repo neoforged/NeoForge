@@ -83,12 +83,12 @@ final class PotionFluid extends BaseFlowingFluid {
 
     @Override
     public Component getDescription(FluidStack stack) {
-        PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
+        var potion = stack.get(DataComponents.POTION_CONTENTS);
 
         if (potion == null) {
             return super.getDescription(stack);
         }
 
-        return potion.getName(".effect.");
+        return potion.getName(stack.getDescriptionId() + ".effect.");
     }
 }
