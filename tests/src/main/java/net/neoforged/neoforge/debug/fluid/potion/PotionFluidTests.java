@@ -19,7 +19,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -118,7 +117,7 @@ public class PotionFluidTests {
                     player.setItemInHand(InteractionHand.MAIN_HAND, bucket.create());
                     return player;
                 })
-                .thenExecute(player -> useItemOnBlock(helper, player, PotionFluidSetup.BUCKET.value(), pos))
+                .thenExecute(player -> useItemOnBlock(helper, player, pos))
                 .thenExecute(player -> helper.assertPlayerHasItem(player, Items.BUCKET))
                 .thenExecute(() -> assertIsPotionFluid(helper, pos, potionContents, false))
                 .thenIdle(SharedConstants.TICKS_PER_SECOND)
@@ -128,7 +127,7 @@ public class PotionFluidTests {
                         assertIsPotionFluid(helper, otherPos, potionContents, true);
                     }
                 })
-                .thenExecute(player -> useItemOnBlock(helper, player, Items.BUCKET, pos))
+                .thenExecute(player -> useItemOnBlock(helper, player, pos))
                 .thenExecute(player -> helper.assertPlayerHasItem(player, PotionFluidSetup.BUCKET.value()))
                 .thenExecute(player -> {
                     ItemStack stack = player.getMainHandItem();
@@ -279,7 +278,7 @@ public class PotionFluidTests {
                 .thenSucceed();
     }
 
-    private static void useItemOnBlock(ExtendedGameTestHelper helper, Player player, Item item, BlockPos relativePos) {
+    private static void useItemOnBlock(ExtendedGameTestHelper helper, Player player, BlockPos relativePos) {
         // does not update the players inventory or return to interaction result
         // helper.useItemOnBlock(player, item, relativePos);
 
@@ -288,7 +287,7 @@ public class PotionFluidTests {
         Vec3 playerLookPos = helper.absoluteVec(Vec3.atCenterOf(relativePos));
         player.setPos(playerStandPos.x, playerStandPos.y, playerStandPos.z);
         player.lookAt(EntityAnchorArgument.Anchor.EYES, playerLookPos);
-        InteractionResult result = item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        InteractionResult result = player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
 
         // assert success and pass item along to the player
         helper.assertTrue(result instanceof InteractionResult.Success, "Expected `use` to succeed");
