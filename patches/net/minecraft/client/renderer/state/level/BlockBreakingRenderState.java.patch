@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/renderer/state/level/BlockBreakingRenderState.java
++++ b/net/minecraft/client/renderer/state/level/BlockBreakingRenderState.java
+@@ -6,5 +_,16 @@
+ import net.neoforged.api.distmarker.OnlyIn;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public record BlockBreakingRenderState(BlockPos blockPos, BlockState blockState, int progress) {
++public record BlockBreakingRenderState(
++    BlockPos blockPos,
++    BlockState blockState,
++    int progress,
++    java.util.List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> modelParts,
++    boolean isBlockTranslucent
++) {
++    /// @deprecated Neo: use [#BlockBreakingRenderState(BlockPos, BlockState, int, java.util.List, boolean)] instead
++    @Deprecated
++    public BlockBreakingRenderState(BlockPos blockPos, BlockState blockState, int progress) {
++        this(blockPos, blockState, progress, java.util.List.of(), false);
++    }
+ }

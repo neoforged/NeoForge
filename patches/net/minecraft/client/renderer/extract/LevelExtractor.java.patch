@@ -65,6 +65,38 @@
                  if (state != null) {
                      levelRenderState.blockEntityRenderStates.add(state);
                  }
+@@ -364,6 +_,12 @@
+         double camY = cameraPos.y();
+         double camZ = cameraPos.z();
+         levelRenderState.blockBreakingRenderStates.clear();
++        if (this.level.destructionProgress().isEmpty()) {
++            return;
++        }
++        // Neo: collect level-aware model parts and translucency flag during extraction
++        var parts = new java.util.ArrayList<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart>();
++        var random = net.minecraft.util.RandomSource.createThreadLocalInstance(0L);
+ 
+         for (Entry<SortedSet<BlockDestructionProgress>> entry : this.level.destructionProgress().long2ObjectEntrySet()) {
+             BlockPos pos = BlockPos.of(entry.getLongKey());
+@@ -371,7 +_,17 @@
+                 SortedSet<BlockDestructionProgress> progresses = entry.getValue();
+                 if (progresses != null && !progresses.isEmpty()) {
+                     int progress = progresses.last().getProgress();
+-                    levelRenderState.blockBreakingRenderStates.add(new BlockBreakingRenderState(pos, this.level.getBlockState(pos), progress));
++                    BlockState blockState = this.level.getBlockState(pos);
++                    if (blockState.getRenderShape() == RenderShape.MODEL) {
++                        BlockStateModel model = this.minecraft.getModelManager().getBlockStateModelSet().get(blockState);
++                        random.setSeed(blockState.getSeed(pos));
++                        model.collectParts(this.level, pos, blockState, random, parts);
++                        boolean isTranslucent = !parts.isEmpty() && model.hasMaterialFlag(this.level, pos, blockState, 1);
++                        levelRenderState.blockBreakingRenderStates.add(new BlockBreakingRenderState(pos, blockState, progress, List.copyOf(parts), isTranslucent));
++                        parts.clear();
++                    } else {
++                        levelRenderState.blockBreakingRenderStates.add(new BlockBreakingRenderState(pos, blockState, progress, List.of(), false));
++                    }
+                 }
+             }
+         }
 @@ -385,9 +_,14 @@
                  BlockState state = this.level.getBlockState(pos);
                  if (!state.isAir() && this.level.getWorldBorder().isWithinBounds(pos)) {
