@@ -32,7 +32,6 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.debug.fluid.FluidTests;
 import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -48,17 +47,17 @@ import net.neoforged.testframework.gametest.ExtendedGameTestHelper;
 import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.GameTestPlayer;
 
-@ForEachTest(groups = FluidTests.GROUP + ".entity")
-public interface PotionFluidTests {
+@ForEachTest(groups = "potion_fluid")
+public class PotionFluidTests {
     @OnInit
-    static void register(TestFramework framework) {
+    public static void register(TestFramework framework) {
         PotionFluidSetup.register(framework);
     }
 
     @GameTest
     @EmptyTemplate
     @TestHolder(description = "Tests to see if potion fluid runs through resource handlers correctly", enabledByDefault = true)
-    static void potionFluidHandlerIO(ExtendedGameTestHelper helper) {
+    public static void potionFluidHandlerIO(ExtendedGameTestHelper helper) {
         FluidStacksResourceHandler fluidHandler = new FluidStacksResourceHandler(1, FluidInstance.BUCKET_VOLUME);
         FluidResource potionResource = FluidResource.of(PotionFluidSetup.FLUID)
                 .with(DataComponents.POTION_CONTENTS, createPotionContents(helper, PotionIds.FIRE_RESISTANCE));
@@ -96,7 +95,7 @@ public interface PotionFluidTests {
     @GameTest
     @EmptyTemplate
     @TestHolder(description = "Tests to see if potion fluid can be placed correctly via vanilla means", enabledByDefault = true)
-    static void placePickupPotionFluidVanilla(ExtendedGameTestHelper helper) {
+    public static void placePickupPotionFluidVanilla(ExtendedGameTestHelper helper) {
         PotionContents potionContents = createPotionContents(helper, PotionIds.POISON);
         BlockPos pos = new BlockPos(0, 0, 0);
 
@@ -144,7 +143,7 @@ public interface PotionFluidTests {
     @GameTest
     @EmptyTemplate
     @TestHolder(description = "Tests to see if potion fluid can be placed correctly via modded means", enabledByDefault = true)
-    static void placePickupPotionFluidModded(ExtendedGameTestHelper helper) {
+    public static void placePickupPotionFluidModded(ExtendedGameTestHelper helper) {
         PotionContents potionContents = createPotionContents(helper, PotionIds.POISON);
         BlockPos pos = new BlockPos(0, 0, 0);
 
@@ -206,7 +205,7 @@ public interface PotionFluidTests {
     @GameTest
     @EmptyTemplate
     @TestHolder(description = "Tests to see if potion fluid can be placed correctly from dispensers", enabledByDefault = true)
-    static void placePickupPotionFluidDispenser(ExtendedGameTestHelper helper) {
+    public static void placePickupPotionFluidDispenser(ExtendedGameTestHelper helper) {
         BlockPos dispenserPos = new BlockPos(1, 1, 1);
         Direction dispenserFacing = Direction.NORTH;
         BlockPos redstonePos = dispenserPos.relative(dispenserFacing.getClockWise());
