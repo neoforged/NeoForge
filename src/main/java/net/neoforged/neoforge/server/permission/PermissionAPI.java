@@ -48,23 +48,25 @@ public final class PermissionAPI {
         return activeHandler == null ? null : activeHandler.getIdentifier();
     }
 
-    /**
-     * <p>Returns a predicate usable in command permission checks</p>
-     * <p><strong>Warning:</strong> PermissionNodes <strong>must</strong> be registered using the
-     * {@link PermissionGatherEvent.Nodes}.</p>
-     * <p>Example:
-     *
-     * <pre>{@code
-     * @SubscribeEvent
-     * public static void registerCommand(RegisterCommandsEvent evt) {
-     *     evt.getDispatcher().register(Commands.literal("foo").requires(PermissionAPI.commandRequire(node)));
-     * }
-     * }</pre>
-     *
-     * @param node the PermissionNode for which you want to query
-     * @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to, defaults to the
-     *         PermissionNodes default handler.
-     */
+    /// Returns a predicate usable in command permission checks
+    ///
+    /// **Warning:** PermissionNodes **must** be registered using the
+    /// {@link PermissionGatherEvent.Nodes}.
+    ///
+    /// Example:
+    /// ```java
+    /// @SubscribeEvent
+    /// public static void registerCommand(RegisterCommandsEvent evt) {
+    ///     evt.getDispatcher().register(
+    ///         Commands.literal("foo").requires(PermissionAPI.commandRequire(node))
+    ///     );
+    /// }
+    /// ```
+    /// **No exception** is thrown since registration might not have happened during command validation!
+    ///
+    /// @param node the PermissionNode for which you want to query
+    /// @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to, defaults to the
+    ///         PermissionNodes default handler.
     public static <T extends PermissionSetSupplier> Predicate<T> requires(PermissionNode<Boolean> node) {
         return new NeoPermissionProviderCheck<>(sup -> sup.getPermission(node));
     }
@@ -88,20 +90,19 @@ public final class PermissionAPI {
         return activeHandler.getPermission(ParseContext.of(player), node, context);
     }
 
-    /**
-     * <p>Queries a targets permission for a given node and contexts</p>
-     * <p><strong>Warning:</strong> PermissionNodes <strong>must</strong> be registered using the
-     * {@link PermissionGatherEvent.Nodes} event before querying.</p>
-     *
-     * @param target  target for which you want to check permissions
-     * @param node    the PermissionNode for which you want to query
-     * @param context optional array of PermissionDynamicContext, single entries will be ignored if they weren't
-     *                registered to the node
-     * @param <T>     type of the queried PermissionNode
-     * @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to, defaults to the
-     *         PermissionNodes default handler.
-     * @throws UnregisteredPermissionException when the PermissionNode wasn't registered properly
-     */
+    /// Queries a targets permission for a given node and contexts
+    ///
+    /// **Warning:** PermissionNodes **must** be registered using the
+    /// {@link PermissionGatherEvent.Nodes} event before querying.
+    ///
+    /// @param target  target for which you want to check permissions
+    /// @param node    the PermissionNode for which you want to query
+    /// @param context optional array of PermissionDynamicContext, single entries will be ignored if they weren't
+    ///                registered to the node
+    /// @param <T>     type of the queried PermissionNode
+    /// @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to, defaults to the
+    ///         PermissionNodes default handler.
+    /// @throws UnregisteredPermissionException when the PermissionNode wasn't registered properly
     public static <T> T getPermission(PermissionSetSupplier target, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
         if (!activeHandler.getRegisteredNodes().contains(node)) throw new UnregisteredPermissionException(node);
         return activeHandler.getPermission(target, node, context);
