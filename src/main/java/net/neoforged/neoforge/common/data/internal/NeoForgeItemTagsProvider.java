@@ -38,6 +38,7 @@ public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
     @Override
     public void addTags(HolderLookup.Provider lookupProvider) {
         new NeoForgeBlockItemTagsProvider(tagId -> BlockItemTagsProvider.wrapForItems(this.tag(tagId.item()))).run();
+        addToVanillaTags(lookupProvider);
 
         tag(Tags.Items.BONES).add(Items.BONE);
         tag(Tags.Items.BRICKS).addTags(Tags.Items.BRICKS_NORMAL, Tags.Items.BRICKS_NETHER, Tags.Items.BRICKS_RESIN);
@@ -259,6 +260,16 @@ public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
                 ItemTags.FISHING_ENCHANTABLE, ItemTags.TRIDENT_ENCHANTABLE, ItemTags.BOW_ENCHANTABLE,
                 ItemTags.CROSSBOW_ENCHANTABLE, ItemTags.MACE_ENCHANTABLE, ItemTags.FIRE_ASPECT_ENCHANTABLE,
                 ItemTags.DURABILITY_ENCHANTABLE, ItemTags.VANISHING_ENCHANTABLE);
+    }
+
+    private void addToVanillaTags(HolderLookup.Provider lookupProvider) {
+        //Add our usable item tags to the preferred weapons
+        tag(ItemTags.PIGLIN_PREFERRED_WEAPONS).addOptionalTag(Tags.Items.PIGLIN_USABLE_CROSSBOWS);
+        tag(ItemTags.PILLAGER_PREFERRED_WEAPONS).addOptionalTag(Tags.Items.PILLAGER_USABLE_CROSSBOWS);
+        tag(ItemTags.SKELETON_PREFERRED_WEAPONS).addOptionalTag(Tags.Items.SKELETON_USABLE_BOWS);
+        //Mirror vanilla by adding the bows usable by the skeleton to the disliked weapons of the wither skeleton
+        //Note: this doesn't add either of the crossbow tags as there isn't a clear definition of what ones would make sense
+        tag(ItemTags.WITHER_SKELETON_DISLIKED_WEAPONS).addOptionalTag(Tags.Items.SKELETON_USABLE_BOWS);
     }
 
     protected record Appender(TagAppender<Item> app) implements TagAppender<Item> {
