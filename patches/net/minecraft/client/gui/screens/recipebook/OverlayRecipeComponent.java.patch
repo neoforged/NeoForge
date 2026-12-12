@@ -16,7 +16,7 @@
          super(0, 0, 0, 0, CommonComponents.EMPTY);
          this.slotSelectTime = slotSelectTime;
          this.isFurnaceMenu = isFurnaceMenu;
-@@ -119,6 +_,11 @@
+@@ -119,10 +_,17 @@
              int overlayButtonX = this.getX() + 4 + 25 * (i % maxRow);
              int overlayButtonY = this.getY() + 4 + 1 + 25 * (i / maxRow);
              ItemStack result = recipe.display().result().resolveForFirstStack(context);
@@ -28,3 +28,59 @@
              if (this.isFurnaceMenu) {
                  this.recipeButtons
                      .add(
+                         new OverlayRecipeComponent.OverlayRecipeButton(
++                            // Neo: Move the parent from an implicit reference to an explicit one
++                            this,
+                             overlayButtonX,
+                             overlayButtonY,
+                             recipe.id(),
+@@ -137,6 +_,8 @@
+                 this.recipeButtons
+                     .add(
+                         new OverlayRecipeComponent.OverlayRecipeButton(
++                            // Neo: Move the parent from an implicit reference to an explicit one
++                            this,
+                             overlayButtonX,
+                             overlayButtonY,
+                             recipe.id(),
+@@ -274,15 +_,20 @@
+         return new OverlayRecipeComponent.Pos(3 + gridXPos * 7, 3 + gridYPos * 7, itemStacks);
+     }
+ 
+-    public class OverlayRecipeButton extends AbstractButton {
++    /// Neo: Make this inner class static to allow cleaner overriding for custom implementations
++    public static class OverlayRecipeButton extends AbstractButton {
+         private final RecipeDisplayId recipe;
+         private final ItemStack result;
+         private final boolean isCraftable;
+         private final WidgetSprites sprites;
+         private final List<OverlayRecipeComponent.Pos> slots;
+         private final SlotSelectTime slotSelectTime;
++        /// Neo: Move the parent from an implicit reference to an explicit one
++        private final OverlayRecipeComponent parent;
+ 
+         public OverlayRecipeButton(
++            // Neo: Move the parent from an implicit reference to an explicit one
++            OverlayRecipeComponent parent,
+             int x,
+             int y,
+             RecipeDisplayId recipe,
+@@ -293,6 +_,8 @@
+             SlotSelectTime slotSelectTime
+         ) {
+             super(x, y, 24, 24, CommonComponents.EMPTY);
++            // Neo: Move the parent from an implicit reference to an explicit one
++            this.parent = parent;
+             this.slots = slots;
+             this.recipe = recipe;
+             this.result = result;
+@@ -303,7 +_,8 @@
+ 
+         @Override
+         public void onPress(InputWithModifiers input) {
+-            OverlayRecipeComponent.this.recipePlacer.placeRecipe(OverlayRecipeComponent.this.collection, this.recipe, input.hasShiftDown());
++            // Neo: Move the parent from an implicit reference to an explicit one
++            this.parent.recipePlacer.placeRecipe(this.parent.collection, this.recipe, input.hasShiftDown());
+         }
+ 
+         @Override
