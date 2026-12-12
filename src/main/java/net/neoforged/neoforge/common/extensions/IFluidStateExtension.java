@@ -83,7 +83,7 @@ public interface IFluidStateExtension {
         return self().getType().canExtinguish(self(), getter, pos);
     }
 
-    /// Called after fluid as been placed in world to allow any post placement state changes to occur
+    /// Called to allow fluids to react to item based placements
     ///
     /// @param level Level containing this fluid
     /// @param pos   Position of this fluid
