@@ -1131,7 +1131,7 @@ public class CommonHooks {
      * @param originalBlocked whether this entity is blocking according to preceding/vanilla logic
      * @return the event object after event listeners have been invoked.
      */
-    public static LivingShieldBlockEvent onDamageBlock(LivingEntity blocker, DamageContainer container, float blockedDamage, boolean originalBlocked) {
+    public static LivingShieldBlockEvent onDamageBlock(LivingEntity blocker, DamageContainer container, Optional<Float> blockedDamage, boolean originalBlocked) {
         LivingShieldBlockEvent e = new LivingShieldBlockEvent(blocker, container, blockedDamage, originalBlocked);
         NeoForge.EVENT_BUS.post(e);
         return e;

@@ -5,10 +5,12 @@
 
 package net.neoforged.neoforge.event.entity.living;
 
+import java.util.Optional;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.BlocksAttacks;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import org.jspecify.annotations.Nullable;
 
 /**
  * LivingShieldBlockEvent is fired when an entity is hurt and vanilla checks if the entity is attempting
@@ -24,17 +26,18 @@ import net.neoforged.neoforge.common.damagesource.DamageContainer;
  */
 public class LivingShieldBlockEvent extends LivingEvent {
     private final DamageContainer container;
-    private float dmgBlocked;
-    private final float originalDmgBlocked;
-    private int shieldDamage = -1;
+    private final Optional<Float> originalDmgBlocked;
     private final boolean originalBlocked;
-    private boolean newBlocked;
 
-    public LivingShieldBlockEvent(LivingEntity blocker, DamageContainer container, float blockedDamage, boolean originalBlockedState) {
+    private int shieldDamage = -1;
+    private boolean newBlocked;
+    @Nullable
+    private Float dmgBlocked;
+
+    public LivingShieldBlockEvent(LivingEntity blocker, DamageContainer container, Optional<Float> blockedDamage, boolean originalBlockedState) {
         super(blocker);
         this.container = container;
-        this.dmgBlocked = blockedDamage;
-        this.originalDmgBlocked = dmgBlocked;
+        this.originalDmgBlocked = blockedDamage;
         this.originalBlocked = originalBlockedState;
         this.newBlocked = originalBlockedState;
     }
@@ -54,14 +57,24 @@ public class LivingShieldBlockEvent extends LivingEvent {
      * @return The original amount of damage blocked.
      */
     public float getOriginalBlockedDamage() {
-        return originalDmgBlocked;
+        return originalDmgBlocked.orElse(0F);
     }
 
     /**
      * @return The current amount of damage blocked, as a result of this event.
      */
     public float getBlockedDamage() {
-        return Math.min(this.dmgBlocked, container.getNewDamage());
+        float damageBlocked = this.dmgBlocked == null ? this.getOriginalBlockedDamage() : this.dmgBlocked;
+        return Math.min(damageBlocked, container.getNewDamage());
+    }
+
+    /// @return The current amount of damage blocked, as a result of this event, converted to an empty optional if no damage is being blocked.
+    public Optional<Float> getOptionalBlockedDamage() {
+        float damageBlocked = getBlockedDamage();
+        if (damageBlocked == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(damageBlocked);
     }
 
     /**
