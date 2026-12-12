@@ -73,7 +73,7 @@
          if (packet.isTerminal()) {
              this.close();
          }
-@@ -229,7 +_,38 @@
+@@ -229,7 +_,33 @@
          return this.debugInfo;
      }
  
@@ -105,10 +105,5 @@
 +    @Override
 +    public net.neoforged.neoforge.network.connection.ConnectionType getConnectionType() {
 +        return this.connectionType;
-+    }
-+
-+    @Override
-+    public MinecraftServer getMinecraftServer() {
-+        return this.server;
      }
  }

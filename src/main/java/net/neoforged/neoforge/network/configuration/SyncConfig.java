@@ -33,9 +33,4 @@ public record SyncConfig(ServerConfigurationPacketListener listener) implements 
     public Type type() {
         return TYPE;
     }
-
-    @Override
-    public ConfigurationTaskContext context() {
-        return ConfigurationTaskContext.NETWORK;
-    }
 }

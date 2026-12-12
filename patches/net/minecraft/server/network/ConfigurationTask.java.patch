@@ -1,30 +1,8 @@
 --- a/net/minecraft/server/network/ConfigurationTask.java
 +++ b/net/minecraft/server/network/ConfigurationTask.java
-@@ -6,13 +_,33 @@
- public interface ConfigurationTask {
-     void start(Consumer<Packet<?>> connection);
- 
-+    /**
-+     * Invoked every tick while the configuration task is running.
-+     *
-+     * @return {@code true} if the task should finish now, {@code false} otherwise
-+     * @implNote It is possible for the task to tick before it ever begins. Implementers should be aware of this behavior.
-+     * @see net.neoforged.neoforge.common.extensions.IServerConfigurationPacketListenerExtension#finishCurrentTask(Type)
-+     */
-     default boolean tick() {
-         return false;
-     }
- 
+@@ -13,6 +_,11 @@
      ConfigurationTask.Type type();
  
-+    /**
-+     * Neo: specify the thread on which the task should start
-+     * @return the thread on which the task should start
-+     */
-+    default net.neoforged.neoforge.network.configuration.ConfigurationTaskContext context() {
-+        return net.neoforged.neoforge.network.configuration.ConfigurationTaskContext.SERVER;
-+    }
-+
      record Type(String id) {
 +        /// Neo: overload for namespaced type IDs
 +        public Type(net.minecraft.resources.Identifier location) {

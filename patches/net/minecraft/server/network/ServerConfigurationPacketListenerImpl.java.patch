@@ -1,22 +1,5 @@
 --- a/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
-@@ -8,6 +_,7 @@
- import java.util.Objects;
- import java.util.Queue;
- import java.util.concurrent.ConcurrentLinkedQueue;
-+
- import net.minecraft.core.LayeredRegistryAccess;
- import net.minecraft.network.Connection;
- import net.minecraft.network.DisconnectionDetails;
-@@ -48,7 +_,7 @@
-     private static final Component DISCONNECT_REASON_CONFIGURATION_ERROR = Component.translatable("multiplayer.disconnect.configuration_error");
-     private final GameProfile gameProfile;
-     private final Queue<ConfigurationTask> configurationTasks = new ConcurrentLinkedQueue<>();
--    private @Nullable ConfigurationTask currentTask;
-+    private volatile @Nullable ConfigurationTask currentTask;
-     private ClientInformation clientInformation;
-     private @Nullable SynchronizeRegistriesTask synchronizeRegistriesTask;
-     private @Nullable PrepareSpawnTask prepareSpawnTask;
 @@ -81,6 +_,15 @@
      }
  
@@ -101,25 +84,3 @@
          } catch (Exception e) {
              LOGGER.error("Couldn't place player in world", e);
              this.disconnect(DISCONNECT_REASON_INVALID_DATA);
-@@ -213,11 +_,18 @@
-             if (task != null) {
-                 this.currentTask = task;
- 
-+                // Neo: task start should be aware of the thread it specifies
-+                net.neoforged.neoforge.network.configuration.ConfigurationTaskContext context = task.context();
-                 try {
--                    task.start(this::send);
-+                    context.apply(this).execute(() -> task.start(this::send));
-                 } catch (Exception e) {
--                    LOGGER.error("Failed to start configuration task {}", task.type(), e);
--                    this.disconnect(DISCONNECT_REASON_CONFIGURATION_ERROR);
-+                    if (e == net.neoforged.neoforge.network.configuration.ConfigurationTaskContext.SHUTTING_DOWN) {
-+                        // Neo: we don't disconnect them here; the server will do it later / has done it before.
-+                        LOGGER.warn("Rejected connection configuration for {} ({}) because server is already shutting down", this.gameProfile.name(), this.gameProfile.id());
-+                    } else {
-+                        LOGGER.error("Failed to start configuration task {}", task.type(), e);
-+                        this.disconnect(DISCONNECT_REASON_CONFIGURATION_ERROR);
-+                    }
-                 }
-             }
-         }
