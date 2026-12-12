@@ -11,6 +11,7 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
 import net.minecraft.core.Holder;
 import net.minecraft.data.PackOutput;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -20,7 +21,7 @@ import net.neoforged.neoforge.client.model.item.TrimmedArmorModel.PaletteTransfo
 
 public class VanillaModelProvider extends ModelProvider {
     public VanillaModelProvider(PackOutput packOutput) {
-        super(packOutput.withModId("minecraft"));
+        super(packOutput.withModId(Identifier.DEFAULT_NAMESPACE));
     }
 
     @Override

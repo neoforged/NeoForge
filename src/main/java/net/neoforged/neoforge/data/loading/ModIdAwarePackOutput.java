@@ -22,12 +22,4 @@ public final class ModIdAwarePackOutput extends PackOutput {
     public String getModId() {
         return modId;
     }
-
-    @Override
-    public PackOutput withModId(String modId) {
-        if (modId.equals(this.modId)) {
-            return this;
-        }
-        return super.withModId(modId);
-    }
 }

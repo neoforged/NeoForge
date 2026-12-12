@@ -29,6 +29,9 @@ public interface PackOutputExtension {
 
     /// {@return a derived pack output with the given mod ID as its owner}
     default PackOutput withModId(String modId) {
+        if (modId.equals(getModId())) {
+            return self();
+        }
         return new ModIdAwarePackOutput(self().getOutputFolder(), modId);
     }
 

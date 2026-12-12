@@ -1,6 +1,6 @@
 --- a/net/minecraft/data/DataGenerator.java
 +++ b/net/minecraft/data/DataGenerator.java
-@@ -20,9 +_,21 @@
+@@ -20,8 +_,22 @@
      protected final PackOutput vanillaPackOutput;
      protected final Set<String> allProviderIds = new HashSet<>();
      protected final Map<String, DataProvider> providersToRun = new LinkedHashMap<>();
@@ -11,17 +11,18 @@
 +    /// @deprecated Neo: use [#DataGenerator(Path, String)] instead
 +    @Deprecated
      public DataGenerator(Path output) {
-         this.vanillaPackOutput = new PackOutput(output);
-+        this.modId = null;
++        this(output, null);
 +    }
 +
 +    /// Neo: constructor overload with mod ID context
-+    public DataGenerator(Path output, String modId) {
-+        this.vanillaPackOutput = new PackOutput(output).withModId(modId);
++    public DataGenerator(Path output, @org.jspecify.annotations.Nullable String modId) {
 +        this.modId = modId;
++        if (modId != null) {
++            this.vanillaPackOutput = new PackOutput(output).withModId(modId);
++        } else
+         this.vanillaPackOutput = new PackOutput(output);
      }
  
-     public abstract void run() throws IOException;
 @@ -36,6 +_,51 @@
          return new DataGenerator.PackGenerator(toRun, packId, new PackOutput(packOutputDir));
      }
@@ -74,23 +75,23 @@
      static {
          Bootstrap.bootStrap();
      }
-@@ -45,6 +_,16 @@
+@@ -45,8 +_,15 @@
          private final WorldVersion version;
          private final boolean alwaysGenerate;
  
-+        /// Neo: constructor overload with mod ID context
-+        public Cached(Path output, WorldVersion version, boolean alwaysGenerate, String modId) {
-+            super(output, modId);
-+            this.rootOutputFolder = output;
-+            this.alwaysGenerate = alwaysGenerate;
-+            this.version = version;
-+        }
-+
 +        /// @deprecated Neo: use [#Cached(Path, WorldVersion, boolean, String)] instead
 +        @Deprecated
          public Cached(Path output, WorldVersion version, boolean alwaysGenerate) {
-             super(output);
+-            super(output);
++            this(output, version, alwaysGenerate, null);
++        }
++
++        /// Neo: constructor overload with mod ID context
++        public Cached(Path output, WorldVersion version, boolean alwaysGenerate, @org.jspecify.annotations.Nullable  String modId) {
++            super(output, modId);
              this.rootOutputFolder = output;
+             this.alwaysGenerate = alwaysGenerate;
+             this.version = version;
 @@ -80,6 +_,10 @@
          private final PackOutput output;
  
