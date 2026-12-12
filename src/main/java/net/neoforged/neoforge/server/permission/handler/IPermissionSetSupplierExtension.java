@@ -13,7 +13,7 @@ import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import org.jspecify.annotations.Nullable;
 
 public interface IPermissionSetSupplierExtension {
-    default PermissionSetSupplier self() {
+    private PermissionSetSupplier self() {
         return (PermissionSetSupplier) this;
     }
 

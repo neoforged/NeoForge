@@ -9,29 +9,25 @@
      }
  
      HolderGetter.Provider holderGetters();
-@@ -29,7 +_,8 @@
-             sender.permissions(),
+@@ -30,6 +_,7 @@
              sender.getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
              enabledFeatures,
--            ValidationWrapper.Provider.IMMEDIATE
-+            ValidationWrapper.Provider.IMMEDIATE,
-+            sender.player()
+             ValidationWrapper.Provider.IMMEDIATE
++            , sender.player()
          );
      }
  
-@@ -39,13 +_,19 @@
-             sender.permissions(),
+@@ -40,12 +_,19 @@
              sender.level().getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
              enabledFeatures,
--            ValidationWrapper.Provider.IMMEDIATE
-+            ValidationWrapper.Provider.IMMEDIATE,
-+            sender
+             ValidationWrapper.Provider.IMMEDIATE
++            , sender
          );
      }
  
      record Simple(
--        PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider
-+        PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider, @org.jspecify.annotations.Nullable ServerPlayer player
+         PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider
++            , @org.jspecify.annotations.Nullable ServerPlayer player
      ) implements ParseContext {
 +
 +        public Simple(PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider) {

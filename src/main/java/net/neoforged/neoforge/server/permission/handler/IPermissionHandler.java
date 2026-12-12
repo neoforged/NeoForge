@@ -39,7 +39,7 @@ public interface IPermissionHandler {
     /// Queries a targets's permission for a given node and contexts
     ///
     /// **Warning:** PermissionNodes **must** be registered using the
-    /// {@link PermissionGatherEvent.Nodes} event before querying.
+    /// [PermissionGatherEvent.Nodes] event before querying.
     ///
     /// @param target  target for which you want to check permissions
     /// @param node    the PermissionNode for which you want to query

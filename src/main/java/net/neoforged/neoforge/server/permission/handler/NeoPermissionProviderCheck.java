@@ -14,6 +14,11 @@ public record NeoPermissionProviderCheck<T extends PermissionSetSupplier>(Predic
         return this.check.test(t);
     }
 
+    @Override
+    public Predicate<T> negate() {
+        return new NeoPermissionProviderCheck<>(this.check.negate());
+    }
+
     @SuppressWarnings("unchecked")
     public <S extends PermissionSetSupplier> NeoPermissionProviderCheck<S> cast() {
         return (NeoPermissionProviderCheck<S>) this;
