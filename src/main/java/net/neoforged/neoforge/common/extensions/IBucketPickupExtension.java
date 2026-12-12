@@ -63,19 +63,19 @@ public interface IBucketPickupExtension {
         // let mods handle conversion directly via capabilities
         FluidStack fluid = FluidUtil.getFirstStackContained(bucket);
 
-        // no fluid returned, but we got a bucket
-        // let the fluid handle the conversion
-        if (fluid.isEmpty()) {
-            if (bucket.getItem() instanceof BucketItem item) {
-                fluid = item.getContent().getFluidStackFromItemStack(bucket);
-            } else {
-                // Not a bucket, abort
-                // Be loud since we are going to void the stack
-                LOGGER.warn("Picked up stack is not a bucket. Fluid {} at {} in {} picked up as {}.", fluid.typeHolder().key(), pos, level.dimension().identifier(), blockState.typeHolder().key());
-                return FluidStack.EMPTY;
-            }
+        if (!fluid.isEmpty()) {
+            return fluid;
         }
 
-        return fluid;
+        // no fluid returned, but we got a bucket
+        // let the fluid handle the conversion
+        if (bucket.getItem() instanceof BucketItem item) {
+            return item.getContent().getFluidStackFromItemStack(bucket);
+        }
+
+        // Not a bucket, abort
+        // Be loud since we are going to void the stack
+        LOGGER.warn("Picked up stack is not a bucket. Fluid {} at {} in {} picked up as {}.", fluid.typeHolder().key(), pos, level.dimension().identifier(), bucket.typeHolder().key());
+        return FluidStack.EMPTY;
     }
 }
