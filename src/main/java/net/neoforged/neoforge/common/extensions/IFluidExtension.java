@@ -31,6 +31,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FlowingFluid;
@@ -44,7 +45,9 @@ import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.DripstoneDripInfo;
 import net.neoforged.neoforge.fluids.ExtendedFluidProperties;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -292,6 +295,7 @@ public interface IFluidExtension {
     /// {@return the bucket containing this fluid}
     ///
     /// @param fluidStack The stack holding this fluid
+    /// @see #getFluidStackFromItemStack(ItemStack) For the inverse
     default ItemStack getBucket(FluidStack fluidStack) {
         return new ItemStack(BuiltInRegistries.ITEM.getOrThrow(self().getBucket()).value());
     }
@@ -376,6 +380,44 @@ public interface IFluidExtension {
     /// @return the identifier representing the name of the fluid type
     default String getDescriptionId() {
         return getExtendedProperties().getDescriptionId();
+    }
+
+    /// Called to allow fluids to react to item based placements
+    ///
+    /// @param level      Level containing this fluid
+    /// @param pos        Position of this fluid
+    /// @param fluidState This fluids current state
+    /// @param stack      Fluid stack this fluid was placed from
+    @ApiStatus.OverrideOnly
+    default void onPlace(LevelAccessor level, BlockPos pos, FluidState fluidState, FluidStack stack) {}
+
+    /// Returns a [FluidResource] containing the current state of this fluid in world
+    ///
+    /// @param level      Level containing this fluid
+    /// @param pos        Position of this fluid
+    /// @param fluidState This fluids current state
+    /// @return [FluidResource] containing the current state of this fluid in world
+    @ApiStatus.OverrideOnly
+    default FluidResource getFluidTypeFromLevel(BlockGetter level, BlockPos pos, FluidState fluidState) {
+        if (fluidState.isEmpty()) {
+            return FluidResource.EMPTY;
+        }
+
+        return FluidResource.of(fluidState.getType());
+    }
+
+    /// Converts the given [ItemStack] to a [FluidStack]
+    ///
+    /// This is commonly used with Bucket <-> Fluid conversions but may also by other means
+    ///
+    /// The amount returned by default is [FluidInstance#BUCKET_VOLUME] this should not be assumed to always be true.
+    /// If you need a specific amount it is recommended to call [FluidStack#copyWithAmount(int)] on the returned result
+    ///
+    /// @param stack Item stack to be converted to fluid stack
+    /// @return [FluidStack] variant of the given [ItemStack]
+    /// @see #getBucket(FluidStack) for the inverse
+    default FluidStack getFluidStackFromItemStack(ItemStack stack) {
+        return new FluidStack(self(), FluidInstance.BUCKET_VOLUME);
     }
 
     @ApiStatus.Internal

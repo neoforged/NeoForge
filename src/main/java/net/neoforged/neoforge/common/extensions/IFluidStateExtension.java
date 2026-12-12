@@ -8,9 +8,12 @@ package net.neoforged.neoforge.common.extensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import org.jspecify.annotations.Nullable;
 
 public interface IFluidStateExtension {
@@ -79,5 +82,23 @@ public interface IFluidStateExtension {
      */
     default boolean canExtinguish(BlockGetter getter, BlockPos pos) {
         return self().getType().canExtinguish(self(), getter, pos);
+    }
+
+    /// Called to allow fluids to react to item based placements
+    ///
+    /// @param level Level containing this fluid
+    /// @param pos   Position of this fluid
+    /// @param stack Fluid stack this fluid was placed from
+    default void onPlace(LevelAccessor level, BlockPos pos, FluidStack stack) {
+        self().getType().onPlace(level, pos, self(), stack);
+    }
+
+    /// Returns a [FluidResource] containing the current state of this fluid in world
+    ///
+    /// @param level Level containing this fluid
+    /// @param pos   Position of this fluid
+    /// @return [FluidResource] containing the current state of this fluid in world
+    default FluidResource getFluidTypeFromLevel(BlockGetter level, BlockPos pos) {
+        return self().getType().getFluidTypeFromLevel(level, pos, self());
     }
 }
