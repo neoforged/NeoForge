@@ -75,7 +75,7 @@ public interface IBucketPickupExtension {
 
         // Not a bucket, abort
         // Be loud since we are going to void the stack
-        LOGGER.warn("Picked up stack is not a bucket. Empty Fluid at {} in {} picked up as {}.", pos, level.dimension().identifier(), bucket.getItem());
+        LOGGER.warn("Picked up stack is not a bucket. Fluid {} at {} in {} picked up as {}.", level.getFluidState(pos).getType(), pos, level.dimension().identifier(), bucket.getItem());
         return FluidStack.EMPTY;
     }
 }
