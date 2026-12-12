@@ -21,7 +21,7 @@ public interface FluidTintSource extends BlockTintSource {
         return this.color(fluidState);
     }
 
-        default <TFluid extends TypedInstance<Fluid> & DataComponentGetter> int colorAsStack(TFluid stack) {
+    default <TFluid extends TypedInstance<Fluid> & DataComponentGetter> int colorAsStack(TFluid stack) {
         return this.color(stack.typeHolder().value().defaultFluidState());
     }
 
