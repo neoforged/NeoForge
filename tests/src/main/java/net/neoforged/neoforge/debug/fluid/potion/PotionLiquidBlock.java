@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -29,6 +30,9 @@ final class PotionLiquidBlock extends LiquidBlock implements EntityBlock {
         return new PotionLiquidBlockEntity(pos, blockState);
     }
 
+    /// Identical logic to [#pickupBlock(LivingEntity, LevelAccessor, BlockPos, BlockState)]
+    ///
+    /// Updated to remove unnecessary bucket -> FluidStack conversion. Picks up the fluid directly.
     @Override
     public FluidStack pickupFluid(@Nullable LivingEntity user, Level level, BlockPos pos, BlockState blockState) {
         if (blockState.getValue(LEVEL) != 0 || !(level.getBlockEntity(pos) instanceof PotionLiquidBlockEntity blockEntity)) {
