@@ -8,7 +8,7 @@ package net.neoforged.neoforge.server.permission.handler;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext;
@@ -34,24 +34,23 @@ public interface IPermissionHandler {
      */
     Set<PermissionNode<?>> getRegisteredNodes();
 
-    /**
-     * <strong>Mods must use {@link PermissionAPI#getPermission(ServerPlayer, PermissionNode, PermissionDynamicContext[])}</strong>
-     *
-     * <p>Queries a player's permission for a given node and contexts</p>
-     * <p><strong>Warning:</strong> PermissionNodes <strong>must</strong> be registered using the
-     * {@link PermissionGatherEvent.Nodes} event before querying.</p>
-     *
-     * @param player  player for which you want to check permissions
-     * @param node    the PermissionNode for which you want to query
-     * @param context optional array of PermissionDynamicContext, single entries will be ignored if they weren't
-     *                registered to the node
-     * @param <T>     type of the queried PermissionNode
-     * @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to.
-     */
-    <T> T getPermission(ServerPlayer player, PermissionNode<T> node, PermissionDynamicContext<?>... context);
+    /// **Mods must use {@link PermissionAPI#getPermission(PermissionSetSupplier, PermissionNode, PermissionDynamicContext[])}**
+    ///
+    /// Queries a targets's permission for a given node and contexts
+    ///
+    /// **Warning:** PermissionNodes **must** be registered using the
+    /// {@link PermissionGatherEvent.Nodes} event before querying.
+    ///
+    /// @param target  target for which you want to check permissions
+    /// @param node    the PermissionNode for which you want to query
+    /// @param context optional array of PermissionDynamicContext, single entries will be ignored if they weren't
+    ///                registered to the node
+    /// @param <T>     type of the queried PermissionNode
+    /// @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to.
+    <T> T getPermission(PermissionSetSupplier target, PermissionNode<T> node, PermissionDynamicContext<?>... context);
 
     /**
-     * See {@link IPermissionHandler#getPermission(ServerPlayer, PermissionNode, PermissionDynamicContext[])}
+     * See {@link IPermissionHandler#getPermission(PermissionSetSupplier, PermissionNode, PermissionDynamicContext[])}
      *
      * @param player  offline player for which you want to check permissions
      * @param node    the PermissionNode for which you want to query

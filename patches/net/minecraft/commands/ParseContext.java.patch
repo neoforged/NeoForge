@@ -9,3 +9,35 @@
      }
  
      HolderGetter.Provider holderGetters();
+@@ -29,7 +_,8 @@
+             sender.permissions(),
+             sender.getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+-            ValidationWrapper.Provider.IMMEDIATE
++            ValidationWrapper.Provider.IMMEDIATE,
++            sender.player()
+         );
+     }
+ 
+@@ -39,13 +_,19 @@
+             sender.permissions(),
+             sender.level().getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+-            ValidationWrapper.Provider.IMMEDIATE
++            ValidationWrapper.Provider.IMMEDIATE,
++            sender
+         );
+     }
+ 
+     record Simple(
+-        PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider
++        PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider, @org.jspecify.annotations.Nullable ServerPlayer player
+     ) implements ParseContext {
++
++        public Simple(PermissionSet permissions, HolderGetter.Provider holderGetters, FeatureFlagSet enabledFeatures, ValidationWrapper.Provider validationWrapperProvider) {
++            this(permissions, holderGetters, enabledFeatures, validationWrapperProvider, null);
++        }
++
+         @Override
+         public <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(Holder<T> element, ContextKeySet contextKeySet) throws CommandSyntaxException {
+             return this.validationWrapperProvider.getOrCreate(element, contextKeySet);
