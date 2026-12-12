@@ -16,7 +16,7 @@ import net.neoforged.neoforge.client.textures.DirectoryPalettedPermutations;
 
 public class NeoForgeSpriteSourceProvider extends SpriteSourceProvider {
     public NeoForgeSpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, "neoforge");
+        super(output, lookupProvider);
     }
 
     @Override

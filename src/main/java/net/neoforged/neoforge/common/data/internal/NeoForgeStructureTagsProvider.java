@@ -13,7 +13,7 @@ import net.neoforged.neoforge.common.Tags;
 
 public final class NeoForgeStructureTagsProvider extends StructureTagsProvider {
     public NeoForgeStructureTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, "neoforge");
+        super(output, lookupProvider);
     }
 
     @Override

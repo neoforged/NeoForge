@@ -36,10 +36,10 @@ public abstract class GlobalLootModifierProvider implements DataProvider {
     private final String modid;
     private final Map<String, WithConditions<IGlobalLootModifier>> toSerialize = new LinkedHashMap<>();
 
-    public GlobalLootModifierProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, String modid) {
+    public GlobalLootModifierProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         this.output = output;
         this.registriesLookup = registries;
-        this.modid = modid;
+        this.modid = output.getModIdOrThrow();
     }
 
     /**

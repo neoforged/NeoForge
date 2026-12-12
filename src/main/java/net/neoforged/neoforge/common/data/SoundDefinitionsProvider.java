@@ -36,11 +36,10 @@ public abstract class SoundDefinitionsProvider implements DataProvider {
      * Creates a new instance of this data provider.
      *
      * @param output The {@linkplain PackOutput} instance provided by the data generator.
-     * @param modId  The mod ID of the current mod.
      */
-    protected SoundDefinitionsProvider(final PackOutput output, final String modId) {
+    protected SoundDefinitionsProvider(final PackOutput output) {
         this.output = output;
-        this.modId = modId;
+        this.modId = output.getModIdOrThrow();
     }
 
     /**
