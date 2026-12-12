@@ -8,9 +8,11 @@ package net.neoforged.neoforge.client.fluid;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.TypedInstance;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 public interface FluidTintSource extends BlockTintSource {
     int color(FluidState state);
@@ -19,8 +21,8 @@ public interface FluidTintSource extends BlockTintSource {
         return this.color(fluidState);
     }
 
-    default int colorAsStack(FluidStack stack) {
-        return this.color(stack.getFluid().defaultFluidState());
+        default <TFluid extends TypedInstance<Fluid> & DataComponentGetter> int colorAsStack(TFluid stack) {
+        return this.color(stack.typeHolder().value().defaultFluidState());
     }
 
     @Override
