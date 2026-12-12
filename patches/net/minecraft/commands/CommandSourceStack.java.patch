@@ -1,0 +1,14 @@
+--- a/net/minecraft/commands/CommandSourceStack.java
++++ b/net/minecraft/commands/CommandSourceStack.java
+@@ -531,6 +_,11 @@
+         return this.silent;
+     }
+ 
++    @Override
++    public @Nullable ServerPlayer player() {
++        return this.getPlayer();
++    }
++
+     public interface NamesProvider {
+         CommandSourceStack.NamesProvider FOR_ENTITY = new CommandSourceStack.NamesProvider() {
+             @Override

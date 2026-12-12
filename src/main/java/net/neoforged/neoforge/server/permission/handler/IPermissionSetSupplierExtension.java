@@ -18,7 +18,7 @@ public interface IPermissionSetSupplierExtension {
     }
 
     @Nullable
-    default ServerPlayer getPlayer() {
+    default ServerPlayer player() {
         return null;
     }
 

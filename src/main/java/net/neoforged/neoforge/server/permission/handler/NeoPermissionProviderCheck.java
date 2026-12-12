@@ -8,7 +8,7 @@ package net.neoforged.neoforge.server.permission.handler;
 import java.util.function.Predicate;
 import net.minecraft.server.permissions.PermissionSetSupplier;
 
-public record NeoPermissionProviderCheck<T extends PermissionSetSupplier>(Predicate<T> check) implements Predicate<T> {
+public record NeoPermissionProviderCheck<T extends PermissionSetSupplier>(Predicate<PermissionSetSupplier> check) implements Predicate<T> {
     @Override
     public boolean test(T t) {
         return this.check.test(t);

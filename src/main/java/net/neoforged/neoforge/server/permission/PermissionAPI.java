@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.IdentifierException;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.config.NeoForgeSyncedConfig;
@@ -65,7 +65,7 @@ public final class PermissionAPI {
      * @return a value of type {@code <T>}, that the combination of Player and PermissionNode map to, defaults to the
      *         PermissionNodes default handler.
      */
-    public static <T extends PermissionSetSupplier> Predicate<T> commandRequire(PermissionNode<Boolean> node) {
+    public static <T extends PermissionSetSupplier> Predicate<T> requires(PermissionNode<Boolean> node) {
         return new NeoPermissionProviderCheck<>(sup -> sup.getPermission(node));
     }
 
@@ -85,17 +85,7 @@ public final class PermissionAPI {
      */
     public static <T> T getPermission(ServerPlayer player, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
         if (!activeHandler.getRegisteredNodes().contains(node)) throw new UnregisteredPermissionException(node);
-        return activeHandler.getPermission(new PermissionSetSupplier() {
-            @Override
-            public PermissionSet permissions() {
-                return player.permissions();
-            }
-
-            @Override
-            public ServerPlayer getPlayer() {
-                return player;
-            }
-        }, node, context);
+        return activeHandler.getPermission(ParseContext.of(player), node, context);
     }
 
     /**

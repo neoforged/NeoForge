@@ -128,7 +128,7 @@ public class CommandSourceSuggestionContext implements SuggestionContext {
     }
 
     @Override
-    public @Nullable ServerPlayer getPlayer() {
+    public @Nullable ServerPlayer player() {
         return this.entity() instanceof ServerPlayer player ? player : null;
     }
 }

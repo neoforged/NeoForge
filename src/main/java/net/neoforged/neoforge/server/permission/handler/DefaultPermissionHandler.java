@@ -37,7 +37,7 @@ public final class DefaultPermissionHandler implements IPermissionHandler {
 
     @Override
     public <T> T getPermission(PermissionSetSupplier target, PermissionNode<T> node, PermissionDynamicContext<?>... context) {
-        ServerPlayer player = target.getPlayer();
+        ServerPlayer player = target.player();
         return node.getDefaultResolver().resolve(target, player != null ? player.getUUID() : null, context);
     }
 

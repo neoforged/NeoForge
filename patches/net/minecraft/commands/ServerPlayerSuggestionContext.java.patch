@@ -6,7 +6,7 @@
      }
 +
 +    @Override
-+    public ServerPlayer getPlayer() {
++    public ServerPlayer player() {
 +        return this.serverPlayer;
 +    }
  }
