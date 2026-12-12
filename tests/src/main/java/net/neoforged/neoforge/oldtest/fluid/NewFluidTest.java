@@ -20,6 +20,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -39,6 +40,8 @@ import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.fluid.FluidTintSources;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidInstance;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -135,6 +138,16 @@ public class NewFluidTest {
             } else {
                 return ItemStack.EMPTY;
             }
+        }
+
+        @Override
+        public FluidStack pickupFluid(@Nullable LivingEntity user, Level level, BlockPos pos, BlockState blockState) {
+            if (blockState.getValue(FLUIDLOGGED)) {
+                level.setBlockAndUpdate(pos, blockState.setValue(FLUIDLOGGED, false));
+                return new FluidStack(TEST_FLUID, FluidInstance.BUCKET_VOLUME);
+            }
+
+            return FluidStack.EMPTY;
         }
 
         @Override
