@@ -407,6 +407,11 @@ public interface IFluidExtension {
 
     /// Converts the given [ItemStack] to a [FluidStack]
     ///
+    /// This is commonly used with Bucket <-> Fluid conversions but may also by other means
+    ///
+    /// The amount returned by default is [FluidInstance#BUCKET_VOLUME] this should not be assumed to always be true.
+    /// If you need a specific amount it is recommended to call [FluidStack#copyWithAmount(int)] on the returned result
+    ///
     /// @param stack Item stack to be converted to fluid stack
     /// @return [FluidStack] variant of the given [ItemStack]
     /// @see #getBucket(FluidStack) for the inverse
