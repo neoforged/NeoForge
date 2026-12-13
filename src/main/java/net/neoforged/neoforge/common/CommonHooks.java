@@ -1119,22 +1119,18 @@ public class CommonHooks {
         NeoForge.EVENT_BUS.post(new EntityEvent.EnteringSection(entity, packedOldPos, packedNewPos));
     }
 
-    /**
-     * Creates, posts, and returns a {@link LivingShieldBlockEvent}. This method is invoked in
-     * {@link LivingEntity#hurt(DamageSource, float)} and requires internal access to the top entry
-     * in the protected field {@link LivingEntity#damageContainers} as a parameter.
-     *
-     * @param blocker         the entity performing the block
-     * @param container       the entity's internal damage container for accessing current values
-     *                        in the damage pipeline at the time of this invocation.
-     * @param blockedDamage   the amount of damage that would be blocked
-     * @param originalBlocked whether this entity is blocking according to preceding/vanilla logic
-     * @return the event object after event listeners have been invoked.
-     */
-    public static LivingShieldBlockEvent onDamageBlock(LivingEntity blocker, DamageContainer container, float blockedDamage, boolean originalBlocked) {
-        LivingShieldBlockEvent e = new LivingShieldBlockEvent(blocker, container, blockedDamage, originalBlocked);
-        NeoForge.EVENT_BUS.post(e);
-        return e;
+    /// Creates, posts, and returns a [LivingShieldBlockEvent]. This method is invoked in [LivingEntity#hurt(DamageSource, float)]
+    /// and requires internal access to the top entry in the protected field [LivingEntity#damageContainers] as a parameter.
+    ///
+    /// @param blocker         the entity performing the block
+    /// @param container       the entity's internal damage container for accessing current values in the damage pipeline at the time of this invocation.
+    /// @param blockedDamage   the amount of damage that would be blocked
+    /// @param originalBlocked whether this entity is blocking according to preceding/vanilla logic
+    /// @return the event object after event listeners have been invoked.
+    public static LivingShieldBlockEvent onDamageBlock(LivingEntity blocker, DamageContainer container, Optional<Float> blockedDamage, boolean originalBlocked) {
+        LivingShieldBlockEvent event = new LivingShieldBlockEvent(blocker, container, blockedDamage, originalBlocked);
+        NeoForge.EVENT_BUS.post(event);
+        return event;
     }
 
     public static LivingSwapItemsEvent.Hands onLivingSwapHandItems(LivingEntity livingEntity) {
