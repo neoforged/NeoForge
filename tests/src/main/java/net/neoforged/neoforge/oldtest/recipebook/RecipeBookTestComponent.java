@@ -5,7 +5,6 @@
 
 package net.neoforged.neoforge.oldtest.recipebook;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.gui.components.WidgetSprites;
@@ -14,6 +13,7 @@ import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent;
 import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent.OverlayRecipeButton;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
+import net.minecraft.client.gui.screens.recipebook.SlotSelectTime;
 import net.minecraft.network.chat.Component;
 import net.minecraft.recipebook.PlaceRecipeHelper;
 import net.minecraft.resources.Identifier;
@@ -23,21 +23,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.RecipeDisplayId;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
-import net.neoforged.neoforge.client.recipebook.RecipeOverlayButtonCreator;
 
 public class RecipeBookTestComponent extends RecipeBookComponent<RecipeBookTestMenu> {
-    private static final Identifier OVERLAY_ENABLED_SPRITE = Identifier.withDefaultNamespace("recipe_book/crafting_overlay");
-    private static final Identifier OVERLAY_HIGHLIGHTED_ENABLED_SPRITE = Identifier.withDefaultNamespace("recipe_book/crafting_overlay_highlighted");
-    private static final Identifier OVERLAY_DISABLED_SPRITE = Identifier.withDefaultNamespace("recipe_book/crafting_overlay_disabled");
-    private static final Identifier OVERLAY_HIGHLIGHTED_DISABLED_SPRITE = Identifier.withDefaultNamespace("recipe_book/crafting_overlay_disabled_highlighted");
-    private static final WidgetSprites OVERLAY_SPRITES = new WidgetSprites(
-            OVERLAY_ENABLED_SPRITE,
-            OVERLAY_DISABLED_SPRITE,
-            OVERLAY_HIGHLIGHTED_ENABLED_SPRITE,
-            OVERLAY_HIGHLIGHTED_DISABLED_SPRITE);
     private static final WidgetSprites FILTER_BUTTON_SPRITES = new WidgetSprites(
             Identifier.withDefaultNamespace("recipe_book/filter_enabled"),
             Identifier.withDefaultNamespace("recipe_book/filter_disabled"),
@@ -46,35 +35,9 @@ public class RecipeBookTestComponent extends RecipeBookComponent<RecipeBookTestM
     private static final List<RecipeBookComponent.TabInfo> TABS = List.of(
             new RecipeBookComponent.TabInfo(new ItemStack(Items.COMPASS), Optional.empty(), RecipeBookExtensionTest.SEARCH_CATEGORY, Component.literal("Test")),
             new RecipeBookComponent.TabInfo(Items.DIAMOND, RecipeBookExtensionTest.RECIPE_BOOK_TEST_CAT1.get()));
-    //OverlayRecipeButton create(OverlayRecipeComponent parent, int x, int y, RecipeDisplayId id, RecipeDisplay recipe, ContextMap context, boolean isCraftable);
-    private static final RecipeOverlayButtonCreator OVERLAY_BUTTON_CREATOR = (parent, x, y, id, recipe, context, isCraftable, selectTime) -> {
-        //Create a custom overlay button that is like vanilla's crafting table one
-        List<OverlayRecipeComponent.Pos> result = new ArrayList<>();
-        switch (recipe) {
-            case ShapedCraftingRecipeDisplay shaped -> {
-                PlaceRecipeHelper.placeRecipe(3, 3, shaped.width(), shaped.height(), shaped.ingredients(), (ingredient, _, gridXPos, gridYPos) -> {
-                    List<ItemStack> itemsx = ingredient.resolveForStacks(context);
-                    if (!itemsx.isEmpty()) {
-                        result.add(OverlayRecipeComponent.createGridPos(gridXPos, gridYPos, itemsx));
-                    }
-                });
-            }
-            case ShapelessCraftingRecipeDisplay shapeless -> {
-                List<SlotDisplay> ingredients = shapeless.ingredients();
-                for (int i = 0; i < ingredients.size(); i++) {
-                    List<ItemStack> items = ingredients.get(i).resolveForStacks(context);
-                    if (!items.isEmpty()) {
-                        result.add(OverlayRecipeComponent.createGridPos(i % 3, i / 3, items));
-                    }
-                }
-            }
-            default -> {}
-        }
-        return parent.new OverlayRecipeButton(x, y, id, recipe.result().resolveForFirstStack(context), isCraftable, OVERLAY_SPRITES, result, selectTime);
-    };
 
     public RecipeBookTestComponent(RecipeBookTestMenu menu) {
-        super(menu, TABS, OVERLAY_BUTTON_CREATOR);
+        super(menu, TABS, CustomOverlayRecipeButton::new);
     }
 
     @Override
@@ -113,6 +76,13 @@ public class RecipeBookTestComponent extends RecipeBookComponent<RecipeBookTestM
                         Slot slot = list1.get(gridIndex);
                         ghostSlots.setInput(slot, context, ingredient);
                     });
+        }
+    }
+
+    private static class CustomOverlayRecipeButton extends OverlayRecipeButton {
+        public CustomOverlayRecipeButton(OverlayRecipeComponent parent, int x, int y, RecipeDisplayId id, RecipeDisplay recipe, ContextMap context, boolean isCraftable,
+                SlotSelectTime slotSelectTime) {
+            super(parent, x, y, id, recipe.result().resolveForFirstStack(context), isCraftable, OverlayRecipeComponent.CRAFTING_SPRITES, OverlayRecipeComponent.calculateCraftingIngredientPositions(recipe, context), slotSelectTime);
         }
     }
 }
