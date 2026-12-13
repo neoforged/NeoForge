@@ -159,7 +159,7 @@ public class CustomItemDisplayContextTest {
 
     private static final class ModelGen extends ModelProvider {
         public ModelGen(PackOutput output) {
-            super(output, MODID);
+            super(output);
         }
 
         @Override

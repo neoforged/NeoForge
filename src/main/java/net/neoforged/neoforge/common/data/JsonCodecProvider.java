@@ -54,10 +54,10 @@ public abstract class JsonCodecProvider<T> implements DataProvider {
      * @param directory String representing the directory to generate jsons in, e.g. "dimension" or "cheesemod/cheese".
      * @param codec     Codec to encode values to jsons with using the provided DynamicOps.
      */
-    public JsonCodecProvider(PackOutput output, PackOutput.Target target, String directory, Codec<T> codec, CompletableFuture<HolderLookup.Provider> lookupProvider, String modId) {
+    public JsonCodecProvider(PackOutput output, PackOutput.Target target, String directory, Codec<T> codec, CompletableFuture<HolderLookup.Provider> lookupProvider) {
         // Track generated data so other dataproviders can validate if needed.
         this.pathProvider = output.createPathProvider(target, directory);
-        this.modid = modId;
+        this.modid = output.getModIdOrThrow();
         this.directory = directory;
         this.codec = codec;
         this.lookupProvider = lookupProvider;

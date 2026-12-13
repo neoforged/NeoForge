@@ -161,6 +161,9 @@
   "net/minecraft/data/DataGenerator$PackGenerator": [
     "net/neoforged/neoforge/data/event/PackGatherer"
   ],
+  "net/minecraft/data/PackOutput": [
+    "net/neoforged/neoforge/common/extensions/PackOutputExtension"
+  ],
   "net/minecraft/data/loot/LootTableSubProvider$Context": [
     "net/neoforged/neoforge/common/extensions/LootTableSubProviderContextExtension"
   ],

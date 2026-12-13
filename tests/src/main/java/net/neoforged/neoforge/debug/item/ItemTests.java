@@ -185,7 +185,7 @@ public class ItemTests {
         })
                 .tab(CreativeModeTabs.SPAWN_EGGS);
 
-        reg.addClientProvider(output -> new ModelProvider(output, reg.modId()) {
+        reg.addClientProvider(output -> new ModelProvider(output) {
             @Override
             protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
                 itemModels.generateFlatItem(egg.value(), ModelTemplates.FLAT_ITEM);

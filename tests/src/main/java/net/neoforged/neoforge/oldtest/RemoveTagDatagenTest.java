@@ -45,7 +45,7 @@ public class RemoveTagDatagenTest {
             }
         }
 
-        var blocks = event.addProvider((output, registries) -> new BlockTagsProvider(output, registries, MODID) {
+        var blocks = event.addProvider((output, registries) -> new BlockTagsProvider(output, registries) {
             @SuppressWarnings("unchecked")
             @Override
             protected void addTags(HolderLookup.Provider provider) {
@@ -56,7 +56,7 @@ public class RemoveTagDatagenTest {
             }
         });
 
-        event.addProvider((output, registries) -> new ItemTagsProvider(output, registries, MODID) {
+        event.addProvider((output, registries) -> new ItemTagsProvider(output, registries) {
             @Override
             protected void addTags(HolderLookup.Provider provider) {
                 new BlockItems(tagId -> BlockItemTagsProvider.wrapForItems(this.tag(tagId.item()))).run();

@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.tags.TagsProvider;
+import net.minecraft.data.tags.DamageTypeTagsProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -91,7 +91,7 @@ public class DamageTypeTests {
         reg.registriesForTest(registries -> registries.add(Registries.DAMAGE_TYPE, bootstrap -> {
             bootstrap.register(TEST_DMG_TYPE, new DamageType("test_mod", scaling, 0.0f, effects, msgType));
         }));
-        reg.addClientProvider((output, registries) -> new TagsProvider<>(output, Registries.DAMAGE_TYPE, registries, reg.modId()) {
+        reg.addClientProvider((output, registries) -> new DamageTypeTagsProvider(output, registries) {
             @Override
             protected void addTags(Provider registries) {
                 tag(DamageTypeTags.BYPASSES_COOLDOWN).add(TEST_DMG_TYPE);

@@ -1,41 +1,18 @@
 --- a/net/minecraft/data/tags/TagsProvider.java
 +++ b/net/minecraft/data/tags/TagsProvider.java
-@@ -31,21 +_,41 @@
+@@ -31,6 +_,7 @@
      private final CompletableFuture<TagsProvider.TagLookup<T>> parentProvider;
      protected final ResourceKey<? extends Registry<T>> registryKey;
      protected final Map<Identifier, TagBuilder> builders = new LinkedHashMap<>();
 +    protected final String modId;
  
-+    /// @deprecated Neo: Use the [mod id variant][#TagsProvider(PackOutput, ResourceKey, CompletableFuture, String)]
-+    @Deprecated
      protected TagsProvider(PackOutput output, ResourceKey<? extends Registry<T>> registryKey, CompletableFuture<HolderLookup.Provider> lookupProvider) {
--        this(output, registryKey, lookupProvider, CompletableFuture.completedFuture(TagsProvider.TagLookup.empty()));
--    }
--
-+        this(output, registryKey, lookupProvider, "vanilla");
-+    }
-+
-+    protected TagsProvider(PackOutput output, ResourceKey<? extends Registry<T>> registryKey, CompletableFuture<HolderLookup.Provider> lookupProvider, String modId) {
-+        this(output, registryKey, lookupProvider, CompletableFuture.completedFuture(TagsProvider.TagLookup.empty()), modId);
-+    }
-+
-+    /// @deprecated Neo: Use the [mod id variant][#TagsProvider(PackOutput, ResourceKey, CompletableFuture, CompletableFuture, String)]
-+    @Deprecated
-     protected TagsProvider(
-         PackOutput output,
-         ResourceKey<? extends Registry<T>> registryKey,
-         CompletableFuture<HolderLookup.Provider> lookupProvider,
-         CompletableFuture<TagsProvider.TagLookup<T>> parentProvider
-     ) {
-+        this(output, registryKey, lookupProvider, parentProvider, "vanilla");
-+    }
-+
-+    protected TagsProvider(PackOutput output, ResourceKey<? extends Registry<T>> registryKey, CompletableFuture<HolderLookup.Provider> lookupProvider, CompletableFuture<TagsProvider.TagLookup<T>> parentProvider, String modId) {
-         this.pathProvider = output.createRegistryTagsPathProvider(registryKey);
+         this(output, registryKey, lookupProvider, CompletableFuture.completedFuture(TagsProvider.TagLookup.empty()));
+@@ -46,6 +_,13 @@
          this.registryKey = registryKey;
          this.parentProvider = parentProvider;
          this.lookupProvider = lookupProvider;
-+        this.modId = modId;
++        this.modId = Objects.requireNonNullElse(output.getModId(), "vanilla");
 +    }
 +
 +    /// Neo: allow customizing the path for a given tag or returning null

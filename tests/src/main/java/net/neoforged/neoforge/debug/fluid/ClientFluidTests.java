@@ -62,7 +62,7 @@ public class ClientFluidTests {
                 .withLang("Water Glass")
                 .withBlockItem();
 
-        reg.addClientProvider(output -> new ModelProvider(output, reg.modId()) {
+        reg.addClientProvider(output -> new ModelProvider(output) {
             @Override
             protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
                 blockModels.createTrivialBlock(glass.value(), TexturedModel.CUBE

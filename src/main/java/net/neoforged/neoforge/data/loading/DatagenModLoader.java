@@ -43,7 +43,6 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.NonExtendable
 public abstract class DatagenModLoader extends CommonModLoader {
     private static final Logger LOGGER = LogManager.getLogger();
-    private static DataGeneratorConfig dataGeneratorConfig;
     private static boolean runningDataGen;
 
     public static boolean isRunningDataGen() {
@@ -87,7 +86,7 @@ public abstract class DatagenModLoader extends CommonModLoader {
         Bootstrap.bootStrap();
         bootstrapper.run();
         CompletableFuture<HolderLookup.Provider> worldLookupProvider = CompletableFuture.supplyAsync(VanillaRegistries::createWorldLookup, Util.backgroundExecutor());
-        dataGeneratorConfig = new DataGeneratorConfig(mods, path, inputs, worldLookupProvider, devToolGenerators, reportsGenerator, structureValidator, flat, vanillaGenerator, existingPacks, vanillaClientAssets);
+        DataGeneratorConfig dataGeneratorConfig = new DataGeneratorConfig(mods, path, inputs, worldLookupProvider, devToolGenerators, reportsGenerator, structureValidator, flat, vanillaGenerator, existingPacks, vanillaClientAssets);
 
         // Gather datapack registries first
         var mainGatherer = new DatapackRegistryGathererImpl(dataGeneratorConfig.getMods());
@@ -120,7 +119,7 @@ public abstract class DatagenModLoader extends CommonModLoader {
         // Only fire the event for mods that have their generators enabled
         for (ModContainer mod : ModList.get().getSortedMods()) {
             if (dataGeneratorConfig.getMods().contains(mod.getModId())) {
-                var generator = dataGeneratorConfig.makeGenerator(p -> dataGeneratorConfig.isFlat() ? p : p.resolve(mod.getModId()), uncached);
+                var generator = dataGeneratorConfig.makeGenerator(p -> dataGeneratorConfig.isFlat() ? p : p.resolve(mod.getModId()), uncached, mod.getModId());
                 var mainPack = generator.getPackGenerator(true, mod.getModId() + "-global");
 
                 // Add registry providers

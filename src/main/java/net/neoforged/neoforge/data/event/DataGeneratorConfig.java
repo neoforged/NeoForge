@@ -94,9 +94,9 @@ public final class DataGeneratorConfig {
         return this.flat || getMods().size() == 1;
     }
 
-    public DataGenerator makeGenerator(final Function<Path, Path> pathEnhancer, boolean uncached) {
+    public DataGenerator makeGenerator(final Function<Path, Path> pathEnhancer, boolean uncached, String modId) {
         Path path = pathEnhancer.apply(this.path);
-        final DataGenerator generator = uncached ? new DataGenerator.Uncached(path) : new DataGenerator.Cached(path, DetectedVersion.tryDetectVersion(), true);
+        final DataGenerator generator = uncached ? new DataGenerator.Uncached(path, modId) : new DataGenerator.Cached(path, DetectedVersion.tryDetectVersion(), true, modId);
         this.generators.add(generator);
         return generator;
     }

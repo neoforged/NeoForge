@@ -185,7 +185,7 @@ public class NewModelLoaderTest {
 
     private static class ModelGen extends ModelProvider {
         public ModelGen(PackOutput output) {
-            super(output, MODID);
+            super(output);
         }
 
         @Override

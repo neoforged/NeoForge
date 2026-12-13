@@ -30,10 +30,9 @@ import net.neoforged.neoforge.common.data.BlockTagsProvider;
 
 public final class NeoForgeBlockTagsProvider extends BlockTagsProvider {
     public NeoForgeBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, "neoforge");
+        super(output, lookupProvider);
     }
 
-    @SuppressWarnings("unchecked")
     @Override
     public void addTags(HolderLookup.Provider registries) {
         new NeoForgeBlockItemTagsProvider(tagId -> BlockItemTagsProvider.wrapForBlocks(this.tag(tagId.block()))).run();

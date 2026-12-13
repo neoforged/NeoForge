@@ -43,7 +43,7 @@ public interface VanillaDataGenTest {
         var block = reg.blocks().registerSimpleBlock("vanilla_model_gen_block", () -> BlockBehaviour.Properties.ofFullCopy(Blocks.STONE));
         var blockItem = reg.items().registerSimpleBlockItem(block);
 
-        reg.addClientProvider(output -> new ModelProvider(output, reg.modId()) {
+        reg.addClientProvider(output -> new ModelProvider(output) {
             @Override
             protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
                 // generate simple cube model for our block

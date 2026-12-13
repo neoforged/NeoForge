@@ -150,6 +150,18 @@ public interface IBlockExtension {
         return state.getLightEmission();
     }
 
+    /// {@return whether this block should render as emissive}
+    ///
+    /// A block marked as emissive will be rendered as fullbright with AO
+    /// and emit a small amount of fake light.
+    ///
+    /// @param state The state of this block
+    /// @param level The level this block is in
+    /// @param pos   The position of this block
+    default boolean isEmissiveRendering(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.emissiveRendering();
+    }
+
     /**
      * Called when lava is updating, checks if a block face can catch fire from lava.
      *

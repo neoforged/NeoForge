@@ -43,9 +43,9 @@ public abstract class LanguageProvider implements DataProvider {
     private final String modid;
     private final String locale;
 
-    public LanguageProvider(PackOutput output, String modid, String locale) {
+    public LanguageProvider(PackOutput output, String locale) {
         this.output = output;
-        this.modid = modid;
+        this.modid = output.getModIdOrThrow();
         this.locale = locale;
     }
 

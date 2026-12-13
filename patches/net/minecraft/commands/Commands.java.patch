@@ -13,7 +13,7 @@
      }
  
      public static void performCommand(CommandSourceStack executionContext, ParseBox.Result command, String commandString) {
-+        var event = new net.neoforged.neoforge.event.CommandEvent(command);
++        var event = new net.neoforged.neoforge.event.CommandEvent(executionContext, command);
 +        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
 +            if (event.getException() != null) {
 +                executionContext.sendFailure(Component.literal(Util.describeError(event.getException())));

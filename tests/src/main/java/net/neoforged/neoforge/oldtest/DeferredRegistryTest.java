@@ -109,7 +109,7 @@ public class DeferredRegistryTest {
     }
 
     public void gatherData(GatherDataEvent.Client event) {
-        event.addProvider(output -> new ModelProvider(output, MODID) {
+        event.addProvider(output -> new ModelProvider(output) {
             @Override
             protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
                 blockModels.createTrivialBlock(BLOCK.value(), TexturedModel.CUBE.updateTexture(textures -> textures.put(TextureSlot.ALL, TextureMapping.getBlockTexture(Blocks.FURNACE, "_top"))));

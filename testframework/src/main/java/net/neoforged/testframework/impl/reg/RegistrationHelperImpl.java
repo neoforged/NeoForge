@@ -81,13 +81,13 @@ public class RegistrationHelperImpl implements RegistrationHelper {
         }
         final var reg = new ProviderRegistrar();
 
-        reg.register(LanguageProvider.class, (output, registries, generator, modId, consumers) -> new LanguageProvider(output, modId, "en_us") {
+        reg.register(LanguageProvider.class, (output, registries, generator, modId, consumers) -> new LanguageProvider(output, "en_us") {
             @Override
             protected void addTranslations() {
                 consumers.forEach(c -> c.accept(this));
             }
         });
-        reg.register(GlobalLootModifierProvider.class, (output, registries, generator, modId, consumers) -> new GlobalLootModifierProvider(output, registries, modId) {
+        reg.register(GlobalLootModifierProvider.class, (output, registries, generator, modId, consumers) -> new GlobalLootModifierProvider(output, registries) {
             @Override
             protected void start() {
                 consumers.forEach(c -> c.accept(this));
@@ -285,16 +285,32 @@ public class RegistrationHelperImpl implements RegistrationHelper {
 
     private <T extends GatherDataEvent> void gather(final T event, ListMultimap<Class<?>, Consumer<? extends DataProvider>> providers, ListMultimap<@Nullable String, Consumer<PackGatherer.WithRegistries>> directProviders) {
         providers.asMap().forEach((cls, cons) -> event.addProvider((output, registries) -> PROVIDERS.get(cls).create(
-                output, registries, event.getGenerator(), modId, (List) cons)));
+                output.withModId(modId), registries, event.getGenerator(), modId, (List) cons)));
 
         directProviders.asMap().forEach((path, packConsumers) -> {
-            PackGatherer.WithRegistries pack = path == null
-                    // If `null`, create a wrapper around the default pack generator to prevent name collisions
-                    ? RegistryPackGatherer.create(event.getGenerator().getPackGenerator(true, this.modId), event.registries())
-                    // Otherwise create the subpack
-                    : event.subpack(path);
-            packConsumers.forEach(packConsumer -> packConsumer.accept(pack));
+            PackGatherer.WithRegistries pack;
+            if (path == null) {
+                // If `null`, create a wrapper around the default pack generator to prevent name collisions
+                pack = RegistryPackGatherer.create(event.getGenerator().getPackGenerator(true, this.modId), event.registries());
+            } else {
+                // Otherwise create the subpack
+                pack = event.subpack(path);
+            }
+            PackGatherer.WithRegistries modIdAwarePack = new WrappedPackGatherer(pack, this.modId);
+            packConsumers.forEach(packConsumer -> packConsumer.accept(modIdAwarePack));
         });
+    }
+
+    private record WrappedPackGatherer(WithRegistries delegate, String modId) implements PackGatherer.WithRegistries {
+        @Override
+        public CompletableFuture<HolderLookup.Provider> registries() {
+            return this.delegate.registries();
+        }
+
+        @Override
+        public <T extends DataProvider> T addProvider(DataProvider.Factory<T> factory) {
+            return this.delegate.addProvider(output -> factory.create(output.withModId(this.modId)));
+        }
     }
 
     private final class DeferredRegistrar<R, T extends DeferredRegister<R>> implements Supplier<T> {
