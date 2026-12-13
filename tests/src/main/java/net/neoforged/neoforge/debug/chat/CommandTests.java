@@ -34,9 +34,9 @@ public class CommandTests {
             CommandDispatcher<ParseContext> dispatcher = context.getDispatcher();
             List<ParsedCommandNode<ParseContext>> nodes = context.getNodes();
 
-            Commands commands = event.getSource().getServer().getCommands();
+            Commands commands = event.getExecutionContext().getServer().getCommands();
             // test: when the /attribute command is used with no arguments, automatically give effect
-            if (nodes.size() == 1 && nodes.getFirst().getNode() == dispatcher.getRoot().getChild("attribute") && event.getSource().isPlayer()) {
+            if (nodes.size() == 1 && nodes.getFirst().getNode() == dispatcher.getRoot().getChild("attribute") && event.getExecutionContext().isPlayer()) {
                 event.setParseResults(commands.parseBox().parse("effect give @s minecraft:blindness 10 2", context.getSource()));
                 test.pass();
             }

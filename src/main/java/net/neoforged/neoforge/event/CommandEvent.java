@@ -23,19 +23,19 @@ import org.jspecify.annotations.Nullable;
 /// This event is fired on the [main game event bus][NeoForge#EVENT_BUS],
 /// only on the [logical server][LogicalSide#SERVER].
 public class CommandEvent extends Event implements ICancellableEvent {
-    private final CommandSourceStack source;
+    private final CommandSourceStack executionContext;
     private ParseBox.Result parse;
     @Nullable
     private Throwable exception;
 
-    public CommandEvent(CommandSourceStack source, ParseBox.Result parse) {
-        this.source = source;
+    public CommandEvent(CommandSourceStack executionContext, ParseBox.Result parse) {
+        this.executionContext = executionContext;
         this.parse = parse;
     }
 
-    /// {@return the command source stack executing the command}
-    public CommandSourceStack getSource() {
-        return this.source;
+    /// {@return the execution context for the command}
+    public CommandSourceStack getExecutionContext() {
+        return this.executionContext;
     }
 
     /// {@return the parsed command results}
