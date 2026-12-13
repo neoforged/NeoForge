@@ -55,7 +55,6 @@ public final class PermissionAPI {
     ///
     /// Example:
     /// ```java
-    /// @SubscribeEvent
     /// public static void registerCommand(RegisterCommandsEvent evt) {
     ///     evt.getDispatcher().register(Commands.literal("foo").requires(PermissionAPI.commandRequire(node)));
     /// }

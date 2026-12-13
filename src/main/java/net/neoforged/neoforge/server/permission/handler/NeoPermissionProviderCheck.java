@@ -14,9 +14,31 @@ public record NeoPermissionProviderCheck<T extends PermissionSetSupplier>(Predic
         return this.check.test(t);
     }
 
+    /// Default chaining not supported. Use [#wrappedAnd] instead
+    @Deprecated
+    @Override
+    public Predicate<T> and(Predicate<? super T> other) {
+        throw new UnsupportedOperationException("Unsupported predicate chaining. Use #wrappedAnd");
+    }
+
+    public Predicate<T> wrappedAnd(Predicate<PermissionSetSupplier> other) {
+        return new NeoPermissionProviderCheck<>(this.check().and(other));
+    }
+
     @Override
     public Predicate<T> negate() {
         return new NeoPermissionProviderCheck<>(this.check.negate());
+    }
+
+    /// Default chaining not supported. Use [#wrappedOr] instead
+    @Deprecated
+    @Override
+    public Predicate<T> or(Predicate<? super T> other) {
+        throw new UnsupportedOperationException("Unsupported predicate chaining. Use #wrappedOr");
+    }
+
+    public Predicate<T> wrappedOr(Predicate<PermissionSetSupplier> other) {
+        return new NeoPermissionProviderCheck<>(this.check().or(other));
     }
 
     @SuppressWarnings("unchecked")

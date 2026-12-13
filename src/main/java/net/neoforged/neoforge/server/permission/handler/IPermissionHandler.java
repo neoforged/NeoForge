@@ -34,7 +34,7 @@ public interface IPermissionHandler {
      */
     Set<PermissionNode<?>> getRegisteredNodes();
 
-    /// **Mods must use {@link PermissionAPI#getPermission(PermissionSetSupplier, PermissionNode, PermissionDynamicContext[])}**
+    /// **Mods must use [PermissionAPI#getPermission(PermissionSetSupplier, PermissionNode, PermissionDynamicContext...)]**
     ///
     /// Queries a targets's permission for a given node and contexts
     ///
