@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.Stack;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.core.BlockPos;
@@ -451,6 +452,32 @@ public class LivingEntityEventTests {
             zombie.die(damageSource);
             zombie.remove(RemovalReason.KILLED);
             helper.assertTrue(drops.isEmpty(), "Received unexpected drop, event should have prevented it: " + drops);
+
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate(floor = true)
+    @TestHolder(description = "Tests that cancelling LivingIncomingDamageEvent pops the damage container")
+    static void cancelledIncomingDamagePopsContainer(final DynamicTest test) {
+        final Component name = Component.literal("cancelled_incoming_damage_target");
+
+        test.eventListeners().forge().addListener((final LivingIncomingDamageEvent event) -> {
+            if (Objects.equals(event.getEntity().getCustomName(), name)) {
+                event.setCanceled(true);
+            }
+        });
+
+        test.onGameTest(helper -> {
+            var target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 1, 2, 1);
+            target.setCustomName(name);
+
+            boolean hurtResult = target.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+            helper.assertFalse(hurtResult, "Expected cancelled LivingIncomingDamageEvent to return false");
+
+            Stack<DamageContainer> containers = ObfuscationReflectionHelper.getPrivateValue(LivingEntity.class, target, "damageContainers");
+            helper.assertTrue(containers.isEmpty(), "Expected damageContainers to be empty after cancelled hit, got size " + containers.size());
 
             helper.succeed();
         });
