@@ -66,6 +66,7 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
 
     @Override
     public void addAlias(Identifier from, Identifier to) {
+        this.validateWrite();
         if (from.equals(to))
             return;
         if (this.aliases.containsKey(from)) {
@@ -106,6 +107,8 @@ public abstract class BaseMappedRegistry<T> implements Registry<T> {
     public int getId(Identifier name) {
         return this.getId(this.getValue(name));
     }
+
+    protected abstract void validateWrite();
 
     protected void clear() {
         this.clearCallbacks.forEach(clearCallback -> clearCallback.onClear(this));
