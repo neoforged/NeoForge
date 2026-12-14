@@ -47,11 +47,8 @@ class NeoForgeRegistryCallbacks {
         }
 
         @Override
-        public void onClear(Registry<Block> registry, boolean full) {
+        public void onClear(Registry<Block> registry) {
             BLOCKSTATE_TO_ID_MAP.clear();
-            if (full) {
-                EMPTY_POT_AND_FLOWER_TO_FULL_POT_TABLE.clear();
-            }
         }
 
         @Override
@@ -80,7 +77,7 @@ class NeoForgeRegistryCallbacks {
         }
     }
 
-    static class ItemCallbacks implements AddCallback<Item>, ClearCallback<Item> {
+    static class ItemCallbacks implements AddCallback<Item> {
         static final ItemCallbacks INSTANCE = new ItemCallbacks();
         static final Map<Block, Item> BLOCK_TO_ITEM_MAP = new HashMap<>();
 
@@ -88,12 +85,6 @@ class NeoForgeRegistryCallbacks {
         public void onAdd(Registry<Item> registry, int id, ResourceKey<Item> key, Item item) {
             if (item instanceof BlockItem blockItem)
                 blockItem.registerBlocks(BLOCK_TO_ITEM_MAP, item);
-        }
-
-        @Override
-        public void onClear(Registry<Item> registry, boolean full) {
-            if (full)
-                BLOCK_TO_ITEM_MAP.clear();
         }
     }
 
@@ -106,7 +97,7 @@ class NeoForgeRegistryCallbacks {
         }
     }
 
-    static class PoiTypeCallbacks implements AddCallback<PoiType>, ClearCallback<PoiType> {
+    static class PoiTypeCallbacks implements AddCallback<PoiType> {
         static final PoiTypeCallbacks INSTANCE = new PoiTypeCallbacks();
         static final Map<BlockState, Holder<PoiType>> BLOCKSTATE_TO_POI_TYPE_MAP = new HashMap<>();
 
@@ -121,12 +112,6 @@ class NeoForgeRegistryCallbacks {
                 }
             });
         }
-
-        @Override
-        public void onClear(Registry<PoiType> registry, boolean full) {
-            if (full)
-                BLOCKSTATE_TO_POI_TYPE_MAP.clear();
-        }
     }
 
     static class FluidCallbacks implements BakeCallback<Fluid>, ClearCallback<Fluid> {
@@ -134,7 +119,7 @@ class NeoForgeRegistryCallbacks {
         static final ClearableObjectIntIdentityMap<FluidState> FLUIDSTATE_TO_ID_MAP = new ClearableObjectIntIdentityMap<>();
 
         @Override
-        public void onClear(Registry<Fluid> registry, boolean full) {
+        public void onClear(Registry<Fluid> registry) {
             FLUIDSTATE_TO_ID_MAP.clear();
         }
 
