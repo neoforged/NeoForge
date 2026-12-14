@@ -84,3 +84,20 @@
          } catch (Exception e) {
              LOGGER.error("Couldn't place player in world", e);
              this.disconnect(DISCONNECT_REASON_INVALID_DATA);
+@@ -224,6 +_,16 @@
+     }
+ 
+     public void finishCurrentTask(ConfigurationTask.Type taskTypeToFinish) {
++        // Neo: enqueue off-thread task completions
++        if (this.server.isSameThread()) {
++            finishCurrentTaskUnsafe(taskTypeToFinish);
++        } else {
++            this.getPacketProcessor().scheduleIfPossible(() -> this.finishCurrentTaskUnsafe(taskTypeToFinish));
++        }
++    }
++
++    /// Neo: split off of [#finishCurrentTask(ConfigurationTask.Type)] for enqueuing off-thread task completions
++    private void finishCurrentTaskUnsafe(ConfigurationTask.Type taskTypeToFinish) {
+         ConfigurationTask.Type currentTaskType = this.currentTask != null ? this.currentTask.type() : null;
+         if (!taskTypeToFinish.equals(currentTaskType)) {
+             throw new IllegalStateException("Unexpected request for task finish, current task: " + currentTaskType + ", requested: " + taskTypeToFinish);
