@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.Stack;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.core.BlockPos;
@@ -312,7 +313,7 @@ public class LivingEntityEventTests {
         AttachmentType<Float> VALUE_ABSORPTION = reg.attachments().registerSimpleAttachment("absorption_reduction", () -> 0f);
         AttachmentType<Float> VALUE_MOB_EFFECTS = reg.attachments().registerSimpleAttachment("effect_reduction", () -> 0f);
         AttachmentType<Float> VALUE_PRE_POST_DAMAGE = reg.attachments().registerSimpleAttachment("pre_post_damage", () -> 0f);
-        AttachmentType<Float> VALUE_NEW_DAMAGE = reg.attachments().registerSimpleAttachment("new_damage", () -> 0f);
+        AttachmentType<Float> VALUE_HEALTH_DAMAGE = reg.attachments().registerSimpleAttachment("health_damage", () -> 0f);
 
         /* This event listener watches for the first event in the damage sequence.  At this stage we expect to  add our
          * reduction functions and replace the incoming damage amount with a new value. */
@@ -347,7 +348,7 @@ public class LivingEntityEventTests {
         test.eventListeners().forge().addListener((final LivingDamageEvent.Post event) -> {
             if (event.getEntity() instanceof GameTestPlayer player && Objects.equals(player.getCustomName(), NAME)) {
                 player.setData(VALUE_ABSORPTION, event.getReduction(DamageContainer.Reduction.ABSORPTION));
-                player.setData(VALUE_NEW_DAMAGE, event.getNewDamage());
+                player.setData(VALUE_HEALTH_DAMAGE, event.getHealthDamage());
             }
         });
 
@@ -374,8 +375,8 @@ public class LivingEntityEventTests {
                     String playerHealth = formatter.format(player.getHealth());
                     helper.assertTrue(playerHealth.equals("11"), "player health expected 11, actually " + playerHealth);
 
-                    String valueNewDamage = formatter.format(player.getData(VALUE_NEW_DAMAGE));
-                    helper.assertTrue(valueNewDamage.equals("9"), "new damage expected 9, actually " + valueNewDamage);
+                    String valueNewDamage = formatter.format(player.getData(VALUE_HEALTH_DAMAGE));
+                    helper.assertTrue(valueNewDamage.equals("9"), "health damage expected 9, actually " + valueNewDamage);
 
                     String valuePrePostDamage = formatter.format(player.getData(VALUE_PRE_POST_DAMAGE));
                     helper.assertTrue(valuePrePostDamage.equals("9.451"), "damage from sequence before change expected 9.451, actually " + valuePrePostDamage);
@@ -451,6 +452,33 @@ public class LivingEntityEventTests {
             zombie.die(damageSource);
             zombie.remove(RemovalReason.KILLED);
             helper.assertTrue(drops.isEmpty(), "Received unexpected drop, event should have prevented it: " + drops);
+
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate(floor = true)
+    @TestHolder(description = "Tests that cancelling LivingIncomingDamageEvent pops the damage container")
+    static void cancelledIncomingDamagePopsContainer(final DynamicTest test) {
+        final Component name = Component.literal("cancelled_incoming_damage_target");
+
+        test.eventListeners().forge().addListener((final LivingIncomingDamageEvent event) -> {
+            if (Objects.equals(event.getEntity().getCustomName(), name)) {
+                event.getContainer().setPostAttackInvulnerabilityTicks(0);
+                event.setCanceled(true);
+            }
+        });
+
+        test.onGameTest(helper -> {
+            var target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 1, 2, 1);
+            target.setCustomName(name);
+
+            boolean hurtResult = target.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+            helper.assertFalse(hurtResult, "Expected cancelled LivingIncomingDamageEvent to return false");
+
+            Stack<DamageContainer> containers = ObfuscationReflectionHelper.getPrivateValue(LivingEntity.class, target, "damageContainers");
+            helper.assertTrue(containers.isEmpty(), "Expected damageContainers to be empty after cancelled hit, got size " + containers.size());
 
             helper.succeed();
         });
