@@ -45,6 +45,7 @@ public class RegistryPackGatherer implements PackGatherer.WithRegistries {
         // Gather the subpack datapack registries
         List<DatapackRegistryGathererImpl> registryProviders = new ArrayList<>();
         var subpackGatherer = new DatapackRegistryGathererImpl(providerPrefix, Set.of(mod.getModId()));
+        registryProviders.add(subpackGatherer);
         gatherer.accept(new GlobalDatapackRegistryGatherer() {
             @Override
             public DatapackRegistryGatherer gatherFor(String modId, String... modIds) {
