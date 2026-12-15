@@ -141,7 +141,7 @@ public final class PermissionNode<T> {
     @FunctionalInterface
     public interface PermissionResolver<T> {
         /// @param target the target who's permission should be checked
-        /// @param playerUUID if the target is null, this UUID belongs to an offline player, otherwise it matches the UUID of the passed in player if exists.
+        /// @param playerUUID the target's UUID if it's a player, otherwise null.
         /// @param context    may contain DynamicContext if it was provided
         /// @return according Permission Value
         T resolve(@Nullable PermissionSetSupplier target, @Nullable UUID playerUUID, PermissionDynamicContext<?>... context);
