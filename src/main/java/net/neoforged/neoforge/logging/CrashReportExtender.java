@@ -7,6 +7,7 @@ package net.neoforged.neoforge.logging;
 
 import cpw.mods.modlauncher.log.TransformingThrowablePatternConverter;
 import java.io.File;
+import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -26,8 +27,12 @@ import net.neoforged.neoforge.forge.snapshots.ForgeSnapshotsMod;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 import net.neoforged.neoforgespi.language.IModInfo;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.Nullable;
 
 public class CrashReportExtender {
+    @Nullable
+    private static volatile ModLoadingFailure modLoadingFailure;
+
     public static void extendSystemReport(final SystemReport systemReport) {
         for (final ISystemReportExtender call : CrashReportCallables.allCrashCallables()) {
             if (call.isActive()) {
@@ -38,6 +43,34 @@ public class CrashReportExtender {
 
     public static void addCrashReportHeader(StringBuilder stringbuilder, CrashReport crashReport) {
         ForgeSnapshotsMod.addCrashReportHeader(stringbuilder, crashReport);
+        addModLoadingFailureHeader(stringbuilder);
+    }
+
+    private static void addModLoadingFailureHeader(StringBuilder stringbuilder) {
+        var failure = modLoadingFailure;
+        if (failure == null) {
+            return;
+        }
+        stringbuilder.append("// Mod loading had already failed before this crash happened, so this crash is most likely a side effect of that failure.\n");
+        stringbuilder.append("// These are the errors that actually stopped mod loading");
+        if (failure.crashReport() != null) {
+            stringbuilder.append(" (full report: ").append(failure.crashReport().toAbsolutePath().normalize()).append(")");
+        }
+        stringbuilder.append(":\n");
+        for (var issue : failure.issues()) {
+            if (issue.severity() == ModLoadingIssue.Severity.ERROR) {
+                stringbuilder.append("//   - ").append(describeIssue(issue).replace("\n", "\n//     ")).append("\n");
+            }
+        }
+        stringbuilder.append("\n");
+    }
+
+    private static String describeIssue(ModLoadingIssue issue) {
+        try {
+            return FMLTranslations.stripControlCodes(FMLTranslations.translateIssueEnglish(issue));
+        } catch (Exception e) {
+            return issue.translationKey();
+        }
     }
 
     public static String generateEnhancedStackTrace(final Throwable throwable) {
@@ -100,8 +133,11 @@ public class CrashReportExtender {
             logger.fatal("Failed to save crash report");
         }
         Bootstrap.realStdoutPrintln(crashReport.getFriendlyReport(ReportType.CRASH));
+        modLoadingFailure = new ModLoadingFailure(crashReport.getSaveFile(), List.copyOf(issues));
         return file2;
     }
+
+    private record ModLoadingFailure(@Nullable Path crashReport, List<ModLoadingIssue> issues) {}
 
     /**
      * Dummy exception used as the 'root' exception in {@linkplain #dumpModLoadingCrashReport(Logger, List, File) mod

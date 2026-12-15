@@ -25,7 +25,7 @@
          this.systemReport.appendToCrashReportString(p_127520_);
      }
  
-@@ -92,18 +_,7 @@
+@@ -92,23 +_,13 @@
              throwable.setStackTrace(this.exception.getStackTrace());
          }
  
@@ -45,3 +45,9 @@
      }
  
      public String getFriendlyReport(ReportType p_350860_, List<String> p_350563_) {
+         StringBuilder stringbuilder = new StringBuilder();
+         p_350860_.appendHeader(stringbuilder, p_350563_);
++        net.neoforged.neoforge.logging.CrashReportExtender.addCrashReportHeader(stringbuilder, this);
+         stringbuilder.append("Time: ");
+         stringbuilder.append(DATE_TIME_FORMATTER.format(ZonedDateTime.now()));
+         stringbuilder.append("\n");
