@@ -40,30 +40,6 @@
              if (itemEnchantments != null && !itemEnchantments.isEmpty()) {
                  EnchantedItemInUse itemInUse = new EnchantedItemInUse(piece, slot, owner);
  
-@@ -323,7 +_,13 @@
-         return Math.max(0, modifiedDurability.intValue());
-     }
- 
-+    /// @deprecated Neo: Use [#processEquipmentDropChance(ServerLevel,LivingEntity,DamageSource,float,EquipmentSlot)] for slot context.
-+    @Deprecated
-     public static float processEquipmentDropChance(ServerLevel serverLevel, LivingEntity entity, DamageSource killingBlow, float chance) {
-+        return processEquipmentDropChance(serverLevel, entity, killingBlow, chance, null);
-+    }
-+
-+    public static float processEquipmentDropChance(ServerLevel serverLevel, LivingEntity entity, DamageSource killingBlow, float chance, @Nullable EquipmentSlot slot) {
-         MutableFloat modifiedChance = new MutableFloat(chance);
-         RandomSource random = entity.getRandom();
-         runIterationOnEquipment(
-@@ -363,6 +_,9 @@
-             );
-         }
- 
-+        // Neo: allow mods to modify the drop chance for equipment with the relevant context
-+        net.neoforged.neoforge.event.EventHooks.onEquipmentDropChance(serverLevel, entity, killingBlow, modifiedChance, chance, slot);
-+
-         return modifiedChance.floatValue();
-     }
- 
 @@ -418,6 +_,12 @@
      public static boolean hasTag(ItemStack item, TagKey<Enchantment> tag) {
          ItemEnchantments enchantments = item.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);

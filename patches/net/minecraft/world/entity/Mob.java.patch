@@ -95,16 +95,23 @@
          if (this.level().getDifficulty() == Difficulty.PEACEFUL && !this.getType().isAllowedInPeaceful()) {
              this.discard();
          } else {
-@@ -916,7 +_,8 @@
-             if (dropChance != 0.0F) {
-                 boolean preserve = this.dropChances.isPreserved(slot);
-                 if (source.getEntity() instanceof LivingEntity livingSource && this.level() instanceof ServerLevel serverLevel) {
--                    dropChance = EnchantmentHelper.processEquipmentDropChance(serverLevel, livingSource, source, dropChance);
-+                    // Neo: pass in slot context for GetEquipmentDropChanceEvent
-+                    dropChance = EnchantmentHelper.processEquipmentDropChance(serverLevel, livingSource, source, dropChance, slot);
+@@ -919,9 +_,15 @@
+                     dropChance = EnchantmentHelper.processEquipmentDropChance(serverLevel, livingSource, source, dropChance);
                  }
  
++                // Neo: pass in slot context for GetEquipmentDropChanceEvent
++                if (itemStack.isEmpty()) continue;
++                var event = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.GetEquipmentDropChanceEvent(level, this, source, dropChance, this.dropChances.byEquipment(slot), slot, killedByPlayer, preserve));
++                preserve = event.isPreserved();
++                dropChance = event.getChance();
++
                  if (!itemStack.isEmpty()
+                     && !EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)
+-                    && (killedByPlayer || preserve)
++                    && event.getCanDrop()
+                     && this.random.nextFloat() < dropChance) {
+                     if (!preserve && itemStack.isDamageableItem()) {
+                         itemStack.setDamageValue(
 @@ -1098,6 +_,8 @@
          }
      }
