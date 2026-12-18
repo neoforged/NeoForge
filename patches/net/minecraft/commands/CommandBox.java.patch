@@ -1,0 +1,22 @@
+--- a/net/minecraft/commands/CommandBox.java
++++ b/net/minecraft/commands/CommandBox.java
+@@ -41,6 +_,9 @@
+             if (requirement instanceof PermissionProviderCheck<?> check) {
+                 return check.test(context);
+             } else {
++                if (requirement instanceof net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck<?> check) {
++                    return check.cast().test(context);
++                }
+                 throw new UnsupportedOperationException("Unsupported predicate: " + requirement + ", use PermissionProviderCheck instead");
+             }
+         }
+@@ -52,6 +_,9 @@
+         } else if (original == DEFAULT_ARGUMENT_PREDICATE) {
+             return PermissionProviderCheck.ALWAYS_PASS.cast();
+         } else {
++            if (original instanceof net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck<?> check) {
++                return check.cast();
++            }
+             throw new UnsupportedOperationException("Unsupported predicate: " + original + ", use PermissionProviderCheck instead");
+         }
+     }
