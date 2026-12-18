@@ -193,8 +193,8 @@
 -                    model.collectParts(random, parts);
 -                    submitNodeCollector.submitBreakingBlockModel(poseStack, List.copyOf(parts), state.progress(), model.hasMaterialFlag(1));
 +                    // Neo: query level-aware part collection and material flag methods
-+                    model.collectParts(net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY, BlockPos.ZERO, state.blockState(), random, parts);
-+                    submitNodeCollector.submitBreakingBlockModel(poseStack, List.copyOf(parts), state.progress(), model.hasMaterialFlag(net.minecraft.client.renderer.block.BlockAndTintGetter.EMPTY, BlockPos.ZERO, state.blockState(), 1));
++                    model.collectParts(state, state.blockPos(), state.blockState(), random, parts);
++                    submitNodeCollector.submitBreakingBlockModel(poseStack, List.copyOf(parts), state.progress(), model.hasMaterialFlag(state, state.blockPos(), state.blockState(), 1));
                      parts.clear();
                      poseStack.popPose();
                  }

@@ -65,6 +65,16 @@
                  if (state != null) {
                      levelRenderState.blockEntityRenderStates.add(state);
                  }
+@@ -371,7 +_,8 @@
+                 SortedSet<BlockDestructionProgress> progresses = entry.getValue();
+                 if (progresses != null && !progresses.isEmpty()) {
+                     int progress = progresses.last().getProgress();
+-                    levelRenderState.blockBreakingRenderStates.add(new BlockBreakingRenderState(pos, this.level.getBlockState(pos), progress));
++                    // Neo: add model data context
++                    levelRenderState.blockBreakingRenderStates.add(new BlockBreakingRenderState(pos, this.level.getBlockState(pos), progress, this.level.getModelData(pos)));
+                 }
+             }
+         }
 @@ -385,9 +_,14 @@
                  BlockState state = this.level.getBlockState(pos);
                  if (!state.isAir() && this.level.getWorldBorder().isWithinBounds(pos)) {

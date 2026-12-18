@@ -77,6 +77,9 @@
   "net/minecraft/client/renderer/special/SpecialModelRenderer$BakingContext": [
     "net/neoforged/neoforge/client/extensions/SpecialModelRendererBakingContextExtension"
   ],
+  "net/minecraft/client/renderer/state/level/BlockBreakingRenderState": [
+    "net/neoforged/neoforge/client/model/ModelDataViewBlockAndTintGetter"
+  ],
   "net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader": [
     "net/neoforged/neoforge/client/extensions/SpriteResourceLoaderExtension"
   ],
