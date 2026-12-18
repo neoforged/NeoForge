@@ -14,11 +14,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.model.data.ModelData;
 import org.jspecify.annotations.Nullable;
 
-/// [BlockAndTintGetter] implementation providing access to the [BlockState] and [ModelData] of a single block position.
+/// [BlockAndTintGetter] specialisation providing access to the [BlockState] and [ModelData] of a single block position.
 public interface ModelDataViewBlockAndTintGetter extends BlockAndTintGetter {
     BlockPos blockPos();
 
@@ -36,10 +35,7 @@ public interface ModelDataViewBlockAndTintGetter extends BlockAndTintGetter {
 
     @Override
     default FluidState getFluidState(BlockPos pos) {
-        if (pos.equals(blockPos())) {
-            return blockState().getFluidState();
-        }
-        return Fluids.EMPTY.defaultFluidState();
+        return getBlockState(pos).getFluidState();
     }
 
     @Override
