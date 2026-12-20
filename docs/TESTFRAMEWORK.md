@@ -224,3 +224,39 @@ or, if you want to use an empty template, you may use the `@EmptyTemplate` annot
 - a `floor: boolean` - if `true`, the template will have an iron floor, as such increasing the height by one, defaulting to `false`.
 
 For a guide on GameTests, see [this guide](NEOGAMETESTS.md).
+
+### Client tests
+
+Game tests can also run on the client: when `neoforge.clientGametest` is set to `true`, the client game test runner bootstraps a singleplayer world with a joined player, runs every registered game test against the integrated server on the server thread, and exits the JVM with the number of failed required tests - the same exit code contract as the game test server.
+
+Client state (screens, rendering, input) lives on the render thread, while game test logic runs on the server thread. `ClientGameTestContext` bridges the two:
+
+- `runOnClient(Runnable)` and `computeOnClient(Callable<T>)` hop to the render thread and block until the action completed (30 second timeout);
+- `waitFor(BooleanSupplier, int timeoutTicks)` polls a condition on the render thread until it holds or the timeout elapses.
+
+Tests using the context should be marked `@GameTest(clientOnly = true)`: they are only registered when a client is present, and only run in a client game test run.
+
+```java
+@GameTest(clientOnly = true)
+@EmptyTemplate
+@TestHolder(description = "Asserts client state through the context")
+static void clientStateTest(final DynamicTest test) {
+    test.onGameTest(helper -> {
+        ClientGameTestContext.waitFor(() -> ClientGameTestContext.computeOnClient(() -> Minecraft.getInstance().player != null), 100);
+        helper.succeed();
+    });
+}
+```
+
+To run client game tests in your own mod, add a client run that passes `-Dneoforge.enableGameTest=true -Dneoforge.clientGametest=true` (or the equivalent `systemProperty` entries of your build script's run configuration), and run its task headless in CI - wrap it in `xvfb-run` if your stack's window layer needs a display - then upload the run's logs on failure:
+
+```yaml
+      - name: Run client game tests
+        run: xvfb-run ./gradlew runGameTestClient
+      - name: Upload client game test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-gametest-logs
+          path: runs/gameTestClient/logs/
+```

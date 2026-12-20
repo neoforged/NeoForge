@@ -141,6 +141,6 @@ static void gameTestOnly(final ExtendedGameTestHelper helper) {
 ```
 
 ## Extra: method-based event tests
-These tests cannot be automated via gametests, and will only provide manual event testing. They should primarily be used by client tests.  
+These tests cannot be automated via *server* gametests, and will only provide manual event testing. Client-side behaviour can, however, be automated with client gametests: mark the test `@GameTest(clientOnly = true)` and assert through `ClientGameTestContext` - see the [client tests](TESTFRAMEWORK.md#client-tests) section.  
 More information can be found [here](TESTFRAMEWORK.md).
 If you're unsure how to write a test for a feature, feel free to ask in our [Discord](https://discord.neoforged.net/) server, in the [`#neoforge-github` channel](https://discord.com/channels/313125603924639766/852298000042164244), or consult the existing tests.

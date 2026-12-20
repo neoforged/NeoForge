@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -138,6 +139,11 @@ public final class GameTestRegistration {
                 for (TestEntry testEntry : entry.getValue()) {
                     var test = testEntry.test;
                     var game = testEntry.gameTestData();
+                    // Client-only tests need a client to run against; on a dedicated server there is
+                    // none, so they are not registered at all.
+                    if (game.clientOnly() && Minecraft.getInstance() == null) {
+                        continue;
+                    }
                     event.registerTest(
                             framework.id().withSuffix("/" + test.id().toLowerCase(Locale.ROOT)),
                             new Instance(new TestData<>(

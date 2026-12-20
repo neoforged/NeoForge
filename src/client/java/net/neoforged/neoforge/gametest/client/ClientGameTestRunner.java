@@ -30,6 +30,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.gametest.GameTestRules;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -118,7 +119,10 @@ public final class ClientGameTestRunner {
             // happens during level load, and structures are anchored around the player.
             if (minecraft.level != null && minecraft.player != null && !minecraft.isPaused()) {
                 IntegratedServer server = minecraft.getSingleplayerServer();
-                if (server != null) {
+                // startTests is only queued once: the tracker becomes visible on the render thread
+                // only after the server thread finished starting, and re-queueing in between would
+                // run the whole test suite several times in parallel.
+                if (server != null && !started) {
                     started = true;
                     // Level#getBlockEntity only answers on the world's own thread, and the test
                     // framework creates its test instance blocks through it; run the start-up
@@ -163,6 +167,9 @@ public final class ClientGameTestRunner {
             System.exit(-1);
         }
         Collection<GameTestBatch> batches = GameTestBatchFactory.divideIntoBatches(tests, GameTestBatchFactory.DIRECT, server);
+        // The integrated world is a normal world: apply the same deterministic rules the game test
+        // server uses, so tests see identical world conditions on client and server runs.
+        GameTestRules.apply(server.getGameRules());
         BlockPos anchor = new BlockPos(minecraft.player.blockPosition().getX(), 4, minecraft.player.blockPosition().getZ());
         GameTestRunner runner = GameTestRunner.Builder.fromBatches(batches, server)
             .newStructureSpawner(new StructureGridSpawner(dimension -> anchor, 8, false))

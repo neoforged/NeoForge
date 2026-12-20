@@ -27,6 +27,8 @@ public @interface GameTest {
 
     boolean manualOnly() default false;
 
+    boolean clientOnly() default false;
+
     String template() default "";
 
     int setupTicks() default 0;
