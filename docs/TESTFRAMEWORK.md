@@ -232,7 +232,45 @@ Game tests can also run on the client: when `neoforge.clientGametest` is set to 
 Client state (screens, rendering, input) lives on the render thread, while game test logic runs on the server thread. `ClientGameTestContext` bridges the two:
 
 - `runOnClient(Runnable)` and `computeOnClient(Callable<T>)` hop to the render thread and block until the action completed (30 second timeout);
-- `waitFor(BooleanSupplier, int timeoutTicks)` polls a condition on the render thread until it holds or the timeout elapses.
+- `waitFor(BooleanSupplier, int timeoutTicks)` (and the default-timeout overload) polls a condition on the render thread until it holds or the timeout elapses;
+- `waitForScreen(@Nullable Class<? extends Screen>)` waits until a screen of that class is shown, or - with `null` - until no screen is shown;
+- `setScreen(@Nullable Screen)` shows (or closes) a screen on the client;
+- `waitTicks(int)` waits until the integrated world has advanced by the given number of game ticks;
+- `waitForChunksDownloaded(ChunkPos)` waits until the chunk at the position is fully downloaded from the integrated server;
+- `restoreDefaultGameOptions()` re-applies the deterministic client game test options (no clouds, no chunk fade-in, reduced render distance, no music, ...), which the runner applies before the tests start.
+
+The runner also makes captured frames deterministic: chat is silenced, toast notifications are cancelled and the test framework overlay is hidden while a client run is in progress, and an open screen never pauses the integrated server.
+
+Screenshots compare a captured frame against a template image in your mod's resources, so rendering changes become visible test failures instead of manual eyeballing:
+
+```java
+@GameTest(clientOnly = true)
+@EmptyTemplate
+@TestHolder(description = "Asserts the GUI renders as expected")
+static void guiScreenshotTest(final DynamicTest test) {
+    test.onGameTest(helper -> {
+        // Draw an opaque background: the world behind a translucent screen differs between
+        // runs (weather, wandering entities), which would make the comparison meaningless.
+        Screen screen = new Screen(Component.translatable("menu.game")) {
+            @Override
+            public void extractRenderState(GuiGraphicsExtractor graphics) {
+            }
+
+            @Override
+            public void extractBackground(GuiGraphicsExtractor graphics) {
+                graphics.fillGradient(0, 0, this.width, this.height, 0xFF000000 | 0x101420, 0xFF000000 | 0x1E2A47);
+            }
+        };
+        ClientGameTestContext.setScreen(screen);
+        ClientGameTestContext.waitForScreen(screen.getClass());
+        ClientGameTestContext.assertScreenshotEquals("templates/gui-screen.png");
+        ClientGameTestContext.setScreen(null);
+        helper.succeed();
+    });
+}
+```
+
+`assertScreenshotEquals` captures the current frame and compares it against `templates/<name>.png` resolved from your mod's resources (classpath); the match is fuzzy (mean-squared-difference with a tolerance), grayscale and region restricted via `ScreenshotComparisonOptions`. When the template does not exist yet, the current frame is saved as the baseline (into your mod's resources directory when it is a writable source directory), which is how you generate baselines; compare them under the same rendering backend as CI (mesa software rendering) before committing. `assertScreenshotContains` searches the frame for a smaller template and returns the match position.
 
 Tests using the context should be marked `@GameTest(clientOnly = true)`: they are only registered when a client is present, and only run in a client game test run.
 

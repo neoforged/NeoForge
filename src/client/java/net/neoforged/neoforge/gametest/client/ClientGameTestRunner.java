@@ -9,6 +9,7 @@ import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.util.Collection;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.server.IntegratedServer;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ToastAddEvent;
 import net.neoforged.neoforge.gametest.GameTestRules;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.ApiStatus;
@@ -84,8 +86,17 @@ public final class ClientGameTestRunner {
         // an automated run, so disable them once resources are ready.
         NeoForge.EVENT_BUS.addListener(ClientResourceLoadFinishedEvent.class, event -> {
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.options.onboardAccessibility = false;
             minecraft.options.pauseOnLostFocus = false;
+            ClientGameTestOptions.apply(minecraft);
+            // From here on the run is automated: keep vanilla UI heuristics from closing screens.
+            ClientGameTestHooks.setClientGameTestRunning(true);
+        });
+        // Toasts are per-run content (advancements, recipes unlocked): cancelling them keeps
+        // captured screenshots comparable across runs.
+        NeoForge.EVENT_BUS.addListener(ToastAddEvent.class, event -> {
+            if (ClientGameTestHooks.isClientGameTestRunning()) {
+                event.setCanceled(true);
+            }
         });
         NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPost);
@@ -95,8 +106,9 @@ public final class ClientGameTestRunner {
         Minecraft minecraft = Minecraft.getInstance();
         // The integrated server saves the world on the unpause->pause transition tick; clearing
         // a pause screen (e.g. a stray Escape press) before the server tick keeps an automated
-        // run from triggering a mid-test save.
-        if (worldRequested && minecraft.isPaused()) {
+        // run from triggering a mid-test save. Only ever clear the pause menu itself: a test
+        // that opened its own screen must survive a pause flag flicker.
+        if (worldRequested && minecraft.isPaused() && minecraft.gui.screen() instanceof PauseScreen) {
             minecraft.gui.setScreen(null);
         }
     }
@@ -110,7 +122,7 @@ public final class ClientGameTestRunner {
             return;
         }
         if (worldRequested) {
-            if (minecraft.isPaused()) {
+            if (minecraft.isPaused() && minecraft.gui.screen() instanceof PauseScreen) {
                 // Never sit on the pause screen during an automated run.
                 minecraft.gui.setScreen(null);
                 return;

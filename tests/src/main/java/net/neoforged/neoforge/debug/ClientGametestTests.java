@@ -6,7 +6,10 @@
 package net.neoforged.neoforge.debug;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -44,6 +47,56 @@ public final class ClientGametestTests {
             ClientGameTestContext.runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
             helper.succeed();
         });
+    }
+
+    @GameTest(clientOnly = true)
+    @EmptyTemplate
+    @TestHolder(description = "Verifies waiting for a screen to open on the client")
+    static void waitForScreenTest(final DynamicTest test) {
+        test.onGameTest(helper -> {
+            Screen screen = blankScreen();
+            ClientGameTestContext.setScreen(screen);
+            ClientGameTestContext.waitForScreen(screen.getClass());
+            ClientGameTestContext.setScreen(null);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(clientOnly = true)
+    @EmptyTemplate
+    @TestHolder(description = "Verifies screenshot capture and template comparison")
+    static void screenshotTest(final DynamicTest test) {
+        test.onGameTest(helper -> {
+            Screen screen = blankScreen();
+            ClientGameTestContext.setScreen(screen);
+            ClientGameTestContext.waitForScreen(screen.getClass());
+            // Let the screen actually render for a few frames first: capturing immediately can race
+            // with the frame queue and grab the world behind the not-yet-drawn screen.
+            ClientGameTestContext.waitTicks(2);
+            // On the first run the current frame is saved as the baseline; later runs compare against it.
+            ClientGameTestContext.assertScreenshotEquals("templates/gui_screen.png");
+            ClientGameTestContext.setScreen(null);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A screen that renders nothing but the vanilla screen background: identical on every driver
+     * within the comparison tolerance, so its screenshot is a stable baseline.
+     */
+    private static Screen blankScreen() {
+        return new Screen(Component.translatable("menu.game")) {
+            @Override
+            public void extractRenderState(GuiGraphicsExtractor graphics) {
+            }
+
+            @Override
+            public void extractBackground(GuiGraphicsExtractor graphics) {
+                // Opaque background: hide the world behind the screen so the captured frame
+                // depends only on the screen itself, not on wandering entities or weather.
+                graphics.fillGradient(0, 0, this.width, this.height, 0xFF000000 | 0x101420, 0xFF000000 | 0x1E2A47);
+            }
+        };
     }
 
     private static void verifyBlockRoundtrip(ExtendedGameTestHelper helper) {

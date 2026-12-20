@@ -24,6 +24,24 @@ import org.jetbrains.annotations.ApiStatus;
 public final class ClientGameTestHooks {
     private static final long TIMEOUT_SECONDS = 30;
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static volatile boolean clientGameTestRunning;
+
+    /**
+     * Whether a client game test run is in progress. While it is, vanilla must not close screens
+     * on its own: focus changes and other UI heuristics (e.g. grabbing the mouse) would close
+     * screens tests opened and break screen and screenshot assertions.
+     */
+    public static boolean isClientGameTestRunning() {
+        return clientGameTestRunning;
+    }
+
+    /**
+     * Marks the start or end of a client game test run; used to keep vanilla UI heuristics from
+     * interfering with tests.
+     */
+    public static void setClientGameTestRunning(boolean running) {
+        clientGameTestRunning = running;
+    }
 
     private ClientGameTestHooks() {
     }

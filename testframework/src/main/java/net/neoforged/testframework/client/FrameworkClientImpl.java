@@ -39,9 +39,9 @@ public class FrameworkClientImpl implements FrameworkClient {
                 event.register(overlayKey);
                 event.registerCategory(keyCategory);
             });
-            overlayEnabled = () -> !overlayKey.isDown();
+            overlayEnabled = () -> !overlayKey.isDown() && !net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isClientGameTestRunning();
         } else {
-            overlayEnabled = () -> true;
+            overlayEnabled = () -> !net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isClientGameTestRunning();
         }
 
         modBus.addListener((final RegisterHudLayersEvent event) -> event.registerAboveAll(impl.id(), new TestsOverlay(impl, overlayEnabled)));
