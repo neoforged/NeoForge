@@ -34,6 +34,16 @@ public final class ClientGameTestContext {
      */
     public static final int DEFAULT_TIMEOUT_TICKS = 10 * 20;
 
+    /**
+     * Simulated client input for tests: synthetic key and mouse events dispatched through the same
+     * handlers real input uses.
+     */
+    public static TestInput getInput() {
+        return INPUT;
+    }
+
+    private static final TestInput INPUT = new TestInputImpl();
+
     private ClientGameTestContext() {
     }
 

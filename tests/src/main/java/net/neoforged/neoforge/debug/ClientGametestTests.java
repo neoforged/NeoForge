@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.debug;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -58,6 +59,33 @@ public final class ClientGametestTests {
             ClientGameTestContext.setScreen(screen);
             ClientGameTestContext.waitForScreen(screen.getClass());
             ClientGameTestContext.setScreen(null);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(clientOnly = true)
+    @EmptyTemplate
+    @TestHolder(description = "Verifies simulated input moves the player and toggles modifier state")
+    static void inputSimulationTest(final DynamicTest test) {
+        test.onGameTest(helper -> {
+            ClientGameTestContext.waitFor(() -> Minecraft.getInstance().player != null, 100);
+            double startZ = ClientGameTestContext.computeOnClient(() -> Minecraft.getInstance().player.position().z());
+            // Holding W walks the player; the movement only reacts on client ticks, so wait for the
+            // world to advance before measuring. The spawn facing is not fixed, so measure the
+            // displacement along z rather than a direction.
+            ClientGameTestContext.getInput().holdKey(InputConstants.KEY_W);
+            ClientGameTestContext.waitTicks(20);
+            double endZ = ClientGameTestContext.computeOnClient(() -> Minecraft.getInstance().player.position().z());
+            ClientGameTestContext.getInput().releaseKey(InputConstants.KEY_W);
+            if (Math.abs(endZ - startZ) < 0.5) {
+                throw new AssertionError("Player did not walk while W was held: z stayed at %f".formatted(endZ));
+            }
+            // Modifier state: vanilla asks the keyboard state directly, so the synthetic hold has to
+            // show up there too.
+            ClientGameTestContext.getInput().holdShift();
+            ClientGameTestContext.waitFor(() -> Minecraft.getInstance().hasShiftDown(), 100);
+            ClientGameTestContext.getInput().releaseShift();
+            ClientGameTestContext.waitFor(() -> !Minecraft.getInstance().hasShiftDown(), 100);
             helper.succeed();
         });
     }

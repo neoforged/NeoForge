@@ -241,6 +241,23 @@ Client state (screens, rendering, input) lives on the render thread, while game 
 
 The runner also makes captured frames deterministic: chat is silenced, toast notifications are cancelled and the test framework overlay is hidden while a client run is in progress, and an open screen never pauses the integrated server.
 
+`ClientGameTestContext.getInput()` simulates input: synthetic key and mouse events go through the same handler entry points real input uses, so key mappings, movement and screen clicks react exactly as they would to a real press. Held keys are also visible to vanilla's direct keyboard-state queries (`Minecraft#hasShiftDown` &amp; co) while a run is active; most reactions only happen on the next tick, so wait a tick before asserting:
+
+```java
+@GameTest(clientOnly = true)
+@TestHolder(description = "Simulates holding the walk key")
+static void walkTest(final DynamicTest test) {
+    test.onGameTest(helper -> {
+        ClientGameTestContext.getInput().holdKey(InputConstants.KEY_W);
+        ClientGameTestContext.waitTicks(20);
+        ClientGameTestContext.getInput().releaseKey(InputConstants.KEY_W);
+        helper.succeed();
+    });
+}
+```
+
+Also available: `pressKey`/`pressMouse` (press plus a tick wait), `holdKeyFor`/`holdMouseFor` (hold for N ticks), `typeChar`/`typeChars` for typing into widgets, `scroll`, `setCursorPos`/`moveCursor` in GUI coordinates, `lookAt`, and `holdControl`/`holdShift`/`holdAlt`.
+
 Screenshots compare a captured frame against a template image in your mod's resources, so rendering changes become visible test failures instead of manual eyeballing:
 
 ```java

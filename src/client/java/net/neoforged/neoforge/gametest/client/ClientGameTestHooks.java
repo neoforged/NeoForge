@@ -5,7 +5,9 @@
 
 package net.neoforged.neoforge.gametest.client;
 
+import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -41,6 +43,41 @@ public final class ClientGameTestHooks {
      */
     public static void setClientGameTestRunning(boolean running) {
         clientGameTestRunning = running;
+    }
+
+    // SDL scancodes held down by client game tests. Vanilla queries the raw SDL keyboard state
+    // directly in a few places (e.g. Minecraft#hasShiftDown), so while a run is active
+    // InputConstants#isKeyDown consults this set instead: the tests' synthetic input has no real
+    // SDL events behind it.
+    private static final Set<Integer> TEST_KEYS_DOWN = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Marks the given SDL scancode as held down by a client game test; only consulted while a run is
+     * active. Called from the render thread, where vanilla reads the keyboard state.
+     */
+    public static void markKeyDown(int keyCode) {
+        TEST_KEYS_DOWN.add(keyCode);
+    }
+
+    /**
+     * Marks the given SDL scancode as released by a client game test.
+     */
+    public static void markKeyUp(int keyCode) {
+        TEST_KEYS_DOWN.remove(keyCode);
+    }
+
+    /**
+     * Whether a client game test currently holds the given SDL scancode down.
+     */
+    public static boolean isTestKeyDown(int keyCode) {
+        return TEST_KEYS_DOWN.contains(keyCode);
+    }
+
+    /**
+     * Forgets every key a client game test held down, so state cannot leak between runs.
+     */
+    public static void clearTestKeys() {
+        TEST_KEYS_DOWN.clear();
     }
 
     private ClientGameTestHooks() {

@@ -200,6 +200,8 @@ public final class ClientGameTestRunner {
 
     private static void finish() {
         finished = true;
+        // Forget held keys so a test that left one down cannot leak into a later run.
+        ClientGameTestHooks.clearTestKeys();
         var failedRequired = tracker.getFailedRequired();
         LOGGER.error("{} game tests finished on the client, {} required and {} optional test(s) failed.",
                 tracker.getTotalCount(), failedRequired.size(), tracker.getFailedOptionalCount());
