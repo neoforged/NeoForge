@@ -1,5 +1,13 @@
 --- a/net/minecraft/client/server/IntegratedServer.java
 +++ b/net/minecraft/client/server/IntegratedServer.java
+@@ -48,6 +_,7 @@
+ import net.minecraft.world.level.storage.ValueInput;
+ import net.neoforged.api.distmarker.Dist;
+ import net.neoforged.api.distmarker.OnlyIn;
++import net.neoforged.neoforge.gametest.client.ClientGameTestRunner;
+ import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ 
 @@ -102,11 +_,13 @@
      protected boolean initServer() {
          LOGGER.info("Starting integrated minecraft server version {}", SharedConstants.getCurrentVersion().name());
@@ -14,6 +22,17 @@
          return true;
      }
  
+@@ -131,7 +_,9 @@
+         boolean wasPaused = this.paused;
+         this.paused = Minecraft.getInstance().isPaused() || this.getPlayerList().getPlayers().isEmpty();
+         ProfilerFiller profiler = Profiler.get();
+-        if (!wasPaused && this.paused) {
++        // Neo: never autosave while client game tests run; a mid-test save persists invalid
++        // temporary state and can fail codecs that reject it, poisoning other tests.
++        if (!wasPaused && this.paused && !ClientGameTestRunner.isActive()) {
+             profiler.push("autoSave");
+             LOGGER.info("Saving and pausing game...");
+             this.saveEverything(false, false, false);
 @@ -403,6 +_,10 @@
  
      @Override

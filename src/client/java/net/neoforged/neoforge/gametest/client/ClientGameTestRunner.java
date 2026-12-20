@@ -1,0 +1,200 @@
+/*
+ * Copyright (c) NeoForged and contributors
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+
+package net.neoforged.neoforge.gametest.client;
+
+import com.mojang.logging.LogUtils;
+import java.io.IOException;
+import java.util.Collection;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestBatch;
+import net.minecraft.gametest.framework.GameTestBatchFactory;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.GameTestRunner;
+import net.minecraft.gametest.framework.MultipleTestTracker;
+import net.minecraft.gametest.framework.StructureGridSpawner;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.FileUtil;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+
+/**
+ * Runs game tests on the client, against the integrated server's world, when
+ * {@value #CLIENT_GAME_TEST_PROPERTY} is set to {@code true}.
+ * <p>
+ * Mirrors the lifecycle of {@link net.minecraft.gametest.framework.GameTestServer}, but instead of
+ * creating a dedicated headless world, it waits until a singleplayer world with a joined player is
+ * loaded, spawns the test structures in that world, and exits the JVM with the number of failed
+ * required tests once all tests are done - the same exit code contract as the game test server.
+ */
+@ApiStatus.Internal
+public final class ClientGameTestRunner {
+    /**
+     * System property that enables running game tests on the client. Set by the
+     * {@code gameTestClient} run configurations, or manually via {@code -Dneoforge.clientGametest=true}.
+     */
+    public static final String CLIENT_GAME_TEST_PROPERTY = "neoforge.clientGametest";
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private static boolean started;
+    private static boolean worldRequested;
+    // Written on the server thread when the tests start, polled on the render thread.
+    private static volatile @Nullable MultipleTestTracker tracker;
+    // Set once finish() starts tearing the run down.
+    private static boolean finished;
+
+    private ClientGameTestRunner() {
+    }
+
+    /**
+     * @return whether client game tests should run in this JVM
+     */
+    public static boolean isEnabled() {
+        return Boolean.getBoolean(CLIENT_GAME_TEST_PROPERTY);
+    }
+
+    /**
+     * Registers the tick listener that drives the runner. Called from the client mod constructor.
+     */
+    public static void initClient() {
+        if (!isEnabled()) {
+            return;
+        }
+        // Vanilla shows the accessibility onboarding (narrator selection) screen on the first start
+        // of a game directory, and pauses singleplayer when the window loses focus. Both would stall
+        // an automated run, so disable them once resources are ready.
+        NeoForge.EVENT_BUS.addListener(ClientResourceLoadFinishedEvent.class, event -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            minecraft.options.onboardAccessibility = false;
+            minecraft.options.pauseOnLostFocus = false;
+        });
+        NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPre);
+        NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPost);
+    }
+
+    private static void onClientTickPre(ClientTickEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        // The integrated server saves the world on the unpause->pause transition tick; clearing
+        // a pause screen (e.g. a stray Escape press) before the server tick keeps an automated
+        // run from triggering a mid-test save.
+        if (worldRequested && minecraft.isPaused()) {
+            minecraft.gui.setScreen(null);
+        }
+    }
+
+    private static void onClientTickPost(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (tracker != null) {
+            if (tracker.isDone()) {
+                finish();
+            }
+            return;
+        }
+        if (worldRequested) {
+            if (minecraft.isPaused()) {
+                // Never sit on the pause screen during an automated run.
+                minecraft.gui.setScreen(null);
+                return;
+            }
+            // Wait for the created world to load fully with a joined player: test registration
+            // happens during level load, and structures are anchored around the player.
+            if (minecraft.level != null && minecraft.player != null && !minecraft.isPaused()) {
+                IntegratedServer server = minecraft.getSingleplayerServer();
+                if (server != null) {
+                    started = true;
+                    // Level#getBlockEntity only answers on the world's own thread, and the test
+                    // framework creates its test instance blocks through it; run the start-up
+                    // where the vanilla game test server runs it.
+                    server.executeIfPossible(() -> startTests(minecraft, server));
+                }
+            } else if (minecraft.level == null && minecraft.gui.screen() == null) {
+                // createFreshLevel failed to load the world and dropped back to no screen.
+                LOGGER.error("Client game test world creation failed; no world to run tests against.");
+                System.exit(-1);
+            }
+            return;
+        }
+        // No world yet: create a singleplayer world through the same flow the select world screen uses.
+        if (minecraft.gui.screen() instanceof TitleScreen) {
+            worldRequested = true;
+            bootstrapWorld(minecraft);
+        }
+    }
+
+    private static void bootstrapWorld(Minecraft minecraft) {
+        // Mirror the vanilla game test server: superflat all dimensions, creative, debug world.
+        LevelSettings settings = new LevelSettings("Client GameTest", GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
+        String levelId;
+        try {
+            levelId = FileUtil.findAvailableName(minecraft.getLevelSource().getBaseDir(), "Client GameTest", "");
+        } catch (IOException e) {
+            LOGGER.error("Failed to allocate a level id for the client game test world", e);
+            System.exit(-1);
+            return;
+        }
+        minecraft.createWorldOpenFlows().createFreshLevel(levelId, settings, SelectWorldScreen.TEST_OPTIONS, WorldPresets::createTestWorldDimensions, null);
+    }
+
+    private static void startTests(Minecraft minecraft, MinecraftServer server) {
+        Collection<Holder.Reference<GameTestInstance>> tests = minecraft.level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE)
+            .listElements()
+            .filter(holder -> !holder.value().manualOnly())
+            .toList();
+        if (tests.isEmpty()) {
+            LOGGER.error("No game tests are registered, refusing to run client game tests against an empty registry.");
+            System.exit(-1);
+        }
+        Collection<GameTestBatch> batches = GameTestBatchFactory.divideIntoBatches(tests, GameTestBatchFactory.DIRECT, server);
+        BlockPos anchor = new BlockPos(minecraft.player.blockPosition().getX(), 4, minecraft.player.blockPosition().getZ());
+        GameTestRunner runner = GameTestRunner.Builder.fromBatches(batches, server)
+            .newStructureSpawner(new StructureGridSpawner(dimension -> anchor, 8, false))
+            .build();
+        tracker = new MultipleTestTracker(runner.getTestInfos());
+        LOGGER.info("{} game tests are now running on the client at {}!", tracker.getTotalCount(), anchor.toShortString());
+        runner.start();
+    }
+
+    /**
+     * @return whether client game tests are currently running
+     */
+    public static boolean isActive() {
+        return tracker != null && !finished;
+    }
+
+    private static void finish() {
+        finished = true;
+        var failedRequired = tracker.getFailedRequired();
+        LOGGER.error("{} game tests finished on the client, {} required and {} optional test(s) failed.",
+                tracker.getTotalCount(), failedRequired.size(), tracker.getFailedOptionalCount());
+        boolean github = System.getenv("GITHUB_ACTIONS") != null;
+        for (GameTestInfo info : failedRequired) {
+            String id = info.id().toString();
+            String reason = info.getError().getMessage().replace('\n', ' ');
+            LOGGER.error("Client game test {} failed: {}", id, reason);
+            if (github) {
+                // Mirror the GitHub annotations the game test server emits, so client test failures
+                // show up in the workflow log even though this process exits before the summary dumper runs.
+                System.out.printf("::error title=Client game test %s::%s%n", id, reason);
+            }
+        }
+        System.exit(failedRequired.size());
+    }
+}

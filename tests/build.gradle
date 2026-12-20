@@ -97,6 +97,12 @@ neoDev {
             type = "gameTestServer"
             systemProperty("eventbus.checkTypesOnDispatch", "true")
         }
+        gameTestClient {
+            client()
+            systemProperty("neoforge.enableGameTest", "true")
+            systemProperty("neoforge.clientGametest", "true")
+            systemProperty("eventbus.checkTypesOnDispatch", "true")
+        }
         data {
             clientData()
 

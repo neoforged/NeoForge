@@ -1,0 +1,22 @@
+--- a/net/minecraft/gametest/framework/GameTestSequence.java
++++ b/net/minecraft/gametest/framework/GameTestSequence.java
+@@ -27,7 +_,8 @@
+     }
+ 
+     public GameTestSequence thenWaitAtLeast(long minimumDelay, Runnable assertion) {
+-        this.events.add(GameTestEvent.createWithMinimumDelay(minimumDelay, assertion));
++        // Neo: run the assertion through the same exception handling as the other sequence steps
++        this.events.add(GameTestEvent.createWithMinimumDelay(minimumDelay, () -> this.executeWithoutFail(assertion)));
+         return this;
+     }
+ 
+@@ -95,6 +_,9 @@
+             assertion.run();
+         } catch (GameTestAssertException e) {
+             this.parent.fail(e);
++        } catch (Exception e) {
++            // Neo: a test throwing an unexpected exception should fail, not take down the server
++            this.parent.fail(new UnknownGameTestException(e));
+         }
+     }
+ 

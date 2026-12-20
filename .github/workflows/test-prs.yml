@@ -36,6 +36,9 @@ jobs:
       - name: Run game tests with Gradle
         run: ./gradlew :tests:runGameTestServer
 
+      - name: Run client game tests with Gradle
+        run: xvfb-run ./gradlew :tests:runGameTestClient
+
       - name: Run JUnit tests with Gradle
         run: ./gradlew :tests:runUnitTests
 
@@ -56,3 +59,4 @@ jobs:
           path: |
             **/build/reports/
             **/build/test-results/
+            tests/runs/gameTestClient/

@@ -95,6 +95,7 @@ import net.neoforged.neoforge.common.data.internal.VanillaSoundDefinitionsProvid
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
+import net.neoforged.neoforge.gametest.client.ClientGameTestRunner;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.display.FluidStackContentsFactory;
 import net.neoforged.neoforge.internal.BrandingControl;
@@ -120,6 +121,7 @@ public class ClientNeoForgeMod {
 
     public ClientNeoForgeMod(IEventBus modEventBus, ModContainer container) {
         SelfTestClient.initClient();
+        ClientGameTestRunner.initClient();
 
         ClientCommandHandler.init();
         TagConventionLogWarningClient.init();
