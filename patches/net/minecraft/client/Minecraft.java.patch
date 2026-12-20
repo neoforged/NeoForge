@@ -168,12 +168,16 @@
          } catch (Throwable t) {
              LOGGER.error("Shutdown failure!", t);
              throw t;
-@@ -1246,7 +_,11 @@
+@@ -1246,7 +_,15 @@
  
          this.window.setErrorSection("Post render");
          boolean var28 = this.pause;
 -        this.pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished();
-+        boolean pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished();
++        // Neo: never derive a pause from the open screen while a client game test run is in
++        // progress: custom screens count as pause screens by default, which would stall the
++        // integrated server's game clock and time out every test wait.
++        boolean pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished()
++                && !net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isClientGameTestRunning();
 +        if (pause != this.pause && !net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePre(pause)) {
 +            this.pause = pause;
 +            net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePost(pause);
