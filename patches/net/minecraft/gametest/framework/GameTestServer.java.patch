@@ -1,23 +1,11 @@
 --- a/net/minecraft/gametest/framework/GameTestServer.java
 +++ b/net/minecraft/gametest/framework/GameTestServer.java
-@@ -91,6 +_,11 @@
-     private final Stopwatch stopwatch = Stopwatch.createUnstarted();
-     private static final WorldOptions WORLD_OPTIONS = new WorldOptions(0L, false, false);
-     private @Nullable MultipleTestTracker testTracker;
-+    // Neo: disable mob spawning and weather cycling when running game tests, same as for the ephemeral test server
-+    private static final GameRules TEST_GAME_RULES = Util.make(new GameRules(ENABLED_FEATURES), rules -> {
-+        rules.set(GameRules.SPAWN_MOBS, false, null);
-+        rules.set(GameRules.ADVANCE_WEATHER, false, null);
-+    });
- 
-     public static GameTestServer create(
-         Thread serverThread,
 @@ -159,7 +_,7 @@
              levelStorageSource,
              packRepository,
              worldStem,
 -            Optional.of(new GameRules(ENABLED_FEATURES)),
-+            Optional.of(TEST_GAME_RULES), // Neo: use prepared game rules
++            Optional.of(net.neoforged.neoforge.gametest.GameTestRules.create()), // Neo: use prepared game rules
              Proxy.NO_PROXY,
              DataFixers.getDataFixer(),
              NO_SERVICES,
