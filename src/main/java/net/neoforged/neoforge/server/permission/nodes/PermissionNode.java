@@ -11,6 +11,7 @@ import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.neoforged.neoforge.server.permission.handler.IPermissionHandler;
@@ -139,14 +140,17 @@ public final class PermissionNode<T> {
      */
     @FunctionalInterface
     public interface PermissionResolver<T> {
-        /**
-         * @param player     an online player
-         * @param playerUUID if the player is null, this UUID belongs to an offline player,
-         *                   otherwise it must match the UUID of the passed in player.
-         * @param context    may contain DynamicContext if it was provided
-         * @return according Permission Value
-         */
-        T resolve(@Nullable ServerPlayer player, UUID playerUUID, PermissionDynamicContext<?>... context);
+        /// Resolves a PermissionNode to its default value of type `<T>` given a `target` of an [PermissionSetSupplier] or an offline player.
+        ///
+        /// A `target` might not always contain an assigned player that created the supplier depending on the context it was invoked.
+        /// If [PermissionSetSupplier#player()] exists playerUUID will be equal to the given player.
+        /// Additionally, if this [PermissionResolver] is invoked for an offline player [PermissionSetSupplier] will be null and playerUUID will be the offline player
+        ///
+        /// @param target     the target whose permission should be checked if existent
+        /// @param playerUUID the target's UUID if it's a player (offline or not), otherwise null.
+        /// @param context    may contain DynamicContext if it was provided
+        /// @return according Permission Value
+        T resolve(@Nullable PermissionSetSupplier target, @Nullable UUID playerUUID, PermissionDynamicContext<?>... context);
     }
 
     @Override
