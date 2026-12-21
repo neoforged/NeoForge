@@ -1,13 +1,22 @@
 --- a/net/minecraft/server/level/WorldGenRegion.java
 +++ b/net/minecraft/server/level/WorldGenRegion.java
-@@ -357,6 +_,10 @@
+@@ -317,6 +_,7 @@
  
      @Override
-     public boolean addFreshEntity(Entity entity) {
-+        // Neo: discard entities whose spawn was canceled via FinalizeSpawnEvent
-+        if (entity instanceof net.minecraft.world.entity.Mob mob && mob.isSpawnCancelled()) {
-+            return false;
-+        }
-         int xc = SectionPos.blockToSectionCoord(entity.getBlockX());
-         int zc = SectionPos.blockToSectionCoord(entity.getBlockZ());
-         this.getChunk(xc, zc).addEntity(entity);
+     public boolean addFreshEntity(Entity p_9580_) {
++        if (p_9580_ instanceof net.minecraft.world.entity.Mob mob && mob.isSpawnCancelled()) return false;
+         int i = SectionPos.blockToSectionCoord(p_9580_.getBlockX());
+         int j = SectionPos.blockToSectionCoord(p_9580_.getBlockZ());
+         this.getChunk(i, j).addEntity(p_9580_);
+@@ -394,6 +_,11 @@
+         return this.fluidTicks;
+     }
+ 
++    /**
++     * This is hardcoded to return 63 always.
++     * Use {@link net.minecraft.world.level.chunk.ChunkGenerator#getSeaLevel} instead.
++     */
++    @Deprecated
+     @Override
+     public int getSeaLevel() {
+         return this.level.getSeaLevel();

@@ -1,54 +1,46 @@
 --- a/net/minecraft/world/inventory/GrindstoneMenu.java
 +++ b/net/minecraft/world/inventory/GrindstoneMenu.java
-@@ -37,6 +_,8 @@
+@@ -38,6 +_,7 @@
          }
      };
      private final ContainerLevelAccess access;
-+    /// Neo: holds the amount of XP to award
 +    private int xp = -1;
  
-     public GrindstoneMenu(int containerId, Inventory inventory) {
-         this(containerId, inventory, ContainerLevelAccess.NULL);
-@@ -48,13 +_,15 @@
-         this.addSlot(new Slot(this.repairSlots, 0, 49, 19, Slot.Section.INPUT) {
+     public GrindstoneMenu(int p_39563_, Inventory p_39564_) {
+         this(p_39563_, p_39564_, ContainerLevelAccess.NULL);
+@@ -49,13 +_,13 @@
+         this.addSlot(new Slot(this.repairSlots, 0, 49, 19) {
              @Override
-             public boolean mayPlace(ItemStack itemStack) {
--                return itemStack.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(itemStack);
-+                // Neo: allow items to indicate that they are repairable in a grindstone
-+                return itemStack.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(itemStack) || itemStack.canGrindstoneRepair();
+             public boolean mayPlace(ItemStack p_39607_) {
+-                return p_39607_.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(p_39607_);
++                return p_39607_.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(p_39607_) || p_39607_.canGrindstoneRepair();
              }
          });
-         this.addSlot(new Slot(this.repairSlots, 1, 49, 40, Slot.Section.INPUT) {
+         this.addSlot(new Slot(this.repairSlots, 1, 49, 40) {
              @Override
-             public boolean mayPlace(ItemStack itemStack) {
--                return itemStack.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(itemStack);
-+                // Neo: allow items to indicate that they are repairable in a grindstone
-+                return itemStack.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(itemStack) || itemStack.canGrindstoneRepair();
+             public boolean mayPlace(ItemStack p_39616_) {
+-                return p_39616_.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(p_39616_);
++                return p_39616_.isDamageableItem() || EnchantmentHelper.hasAnyEnchantments(p_39616_) || p_39616_.canGrindstoneRepair();
              }
          });
-         this.addSlot(new Slot(this.resultSlots, 2, 129, 34, Slot.Section.RESULT) {
-@@ -65,6 +_,9 @@
+         this.addSlot(new Slot(this.resultSlots, 2, 129, 34) {
+@@ -66,6 +_,7 @@
  
              @Override
-             public void onTake(Player player, ItemStack carried) {
-+                if (net.neoforged.neoforge.common.CommonHooks.onGrindstoneTake(GrindstoneMenu.this.repairSlots, access, player, this::getExperienceAmount)) {
-+                    return;
-+                }
-                 access.execute((level, pos) -> {
-                     if (level instanceof ServerLevel serverLevel) {
-                         ExperienceOrb.award(serverLevel, Vec3.atCenterOf(pos), this.getExperienceAmount(level));
-@@ -77,6 +_,10 @@
+             public void onTake(Player p_150574_, ItemStack p_150575_) {
++                if (net.neoforged.neoforge.common.CommonHooks.onGrindstoneTake(GrindstoneMenu.this.repairSlots, p_39568_, p_150574_, this::getExperienceAmount)) return;
+                 p_39568_.execute((p_39634_, p_39635_) -> {
+                     if (p_39634_ instanceof ServerLevel) {
+                         ExperienceOrb.award((ServerLevel)p_39634_, Vec3.atCenterOf(p_39635_), this.getExperienceAmount(p_39634_));
+@@ -78,6 +_,7 @@
              }
  
-             private int getExperienceAmount(Level level) {
-+                // Neo: award custom XP amount if specified
-+                if (GrindstoneMenu.this.xp > -1) {
-+                    return GrindstoneMenu.this.xp;
-+                }
-                 int amount = 0;
-                 amount += this.getExperienceFromItem(GrindstoneMenu.this.repairSlots.getItem(0));
-                 amount += this.getExperienceFromItem(GrindstoneMenu.this.repairSlots.getItem(1));
-@@ -115,6 +_,8 @@
+             private int getExperienceAmount(Level p_39632_) {
++                if (xp > -1) return xp;
+                 int l = 0;
+                 l += this.getExperienceFromItem(GrindstoneMenu.this.repairSlots.getItem(0));
+                 l += this.getExperienceFromItem(GrindstoneMenu.this.repairSlots.getItem(1));
+@@ -125,6 +_,8 @@
      }
  
      private void createResult() {
@@ -57,25 +49,20 @@
          this.resultSlots.setItem(0, this.computeResult(this.repairSlots.getItem(0), this.repairSlots.getItem(1)));
          this.broadcastChanges();
      }
-@@ -148,7 +_,8 @@
-         int remaining2 = additional.getMaxDamage() - additional.getDamageValue();
-         int remaining = remaining1 + remaining2 + durability * 5 / 100;
-         int count = 1;
--        if (!input.isDamageableItem()) {
-+        // Neo: allow items to indicate whether they are combine-repairable
-+        if (!input.isDamageableItem() || !input.isCombineRepairable()) {
-             if (input.getMaxStackSize() < 2 || !ItemStack.matches(input, additional)) {
-                 return ItemStack.EMPTY;
+@@ -155,7 +_,7 @@
+             int k = p_332686_.getMaxDamage() - p_332686_.getDamageValue();
+             int l = j + k + i * 5 / 100;
+             int i1 = 1;
+-            if (!p_332723_.isDamageableItem()) {
++            if (!p_332723_.isDamageableItem() || !p_332723_.isRepairable()) {
+                 if (p_332723_.getMaxStackSize() < 2 || !ItemStack.matches(p_332723_, p_332686_)) {
+                     return ItemStack.EMPTY;
+                 }
+@@ -167,6 +_,7 @@
+             if (itemstack.isDamageableItem()) {
+                 itemstack.set(DataComponents.MAX_DAMAGE, i);
+                 itemstack.setDamageValue(Math.max(i - l, 0));
++                if (!p_332686_.isRepairable()) itemstack.setDamageValue(p_332723_.getDamageValue());
              }
-@@ -160,6 +_,11 @@
-         if (newItem.isDamageableItem()) {
-             newItem.set(DataComponents.MAX_DAMAGE, durability);
-             newItem.setDamageValue(Math.max(durability - remaining, 0));
-+
-+            // Neo: allow items to indicate whether they are combine-repairable
-+            if (!additional.isCombineRepairable()) {
-+                newItem.setDamageValue(input.getDamageValue());
-+            }
-         }
  
-         this.mergeEnchantsFrom(newItem, additional);
+             this.mergeEnchantsFrom(itemstack, p_332686_);

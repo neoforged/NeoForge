@@ -6,33 +6,25 @@
 package net.neoforged.neoforge.oldtest.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.data.models.BlockModelGenerators;
-import net.minecraft.client.data.models.ItemModelGenerators;
-import net.minecraft.client.data.models.ModelProvider;
-import net.minecraft.client.data.models.model.ModelTemplates;
-import net.minecraft.client.data.models.model.TextureMapping;
-import net.minecraft.client.data.models.model.TexturedModel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.item.ItemModelResolver;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
+import net.minecraft.data.models.model.ModelLocationUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -41,8 +33,8 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -51,20 +43,22 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
+import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
+import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Test mod for the custom transform types feature.
@@ -79,66 +73,49 @@ import org.jspecify.annotations.Nullable;
 public class CustomItemDisplayContextTest {
     public static final String MODID = "custom_transformtype_test";
 
-    @Mod(value = MODID, dist = Dist.CLIENT)
-    public static class RendererEvents {
+    @EventBusSubscriber(value = Dist.CLIENT, modid = MODID)
+    private static class RendererEvents {
         public static final ItemDisplayContext HANGING = ItemDisplayContext.valueOf("NEOTESTS_HANGING");
-        private static final DependentDeferredRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS = DependentDeferredRegister.createBlockEntityRenderers(MODID);
 
-        public RendererEvents(IEventBus modBus) {
-            BLOCK_ENTITY_RENDERERS.register(modBus);
-            BLOCK_ENTITY_RENDERERS.registerRenderer(ITEM_HANGER_BE, ItemHangerBlockEntityRenderer::new);
+        @SubscribeEvent
+        public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(ITEM_HANGER_BE.get(), ItemHangerBlockEntityRenderer::new);
         }
 
-        private static class ItemHangerBlockEntityRenderer implements BlockEntityRenderer<ItemHangerBlockEntity, ItemHangerRenderState> {
-            private final ItemModelResolver itemModelResolver;
-
-            public ItemHangerBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
-                this.itemModelResolver = context.itemModelResolver();
-            }
+        private static class ItemHangerBlockEntityRenderer
+                implements BlockEntityRenderer<ItemHangerBlockEntity> {
+            public ItemHangerBlockEntityRenderer(BlockEntityRendererProvider.Context context) {}
 
             @Override
-            public void submit(ItemHangerRenderState renderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+            public void render(ItemHangerBlockEntity blocken, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int overlayCoord) {
+                var state = blocken.getBlockState();
+
+                if (!(state.getBlock() instanceof ItemHangerBlock)) return;
+
                 poseStack.pushPose();
 
                 poseStack.translate(0.5, 0.5, 0.5);
-                poseStack.rotate(renderState.facing.getRotation());
+                poseStack.mulPose(state.getValue(ItemHangerBlock.FACING).getRotation());
                 poseStack.translate(-0.5, -0.5, -0.5);
 
-                renderState.item.submit(poseStack, submitNodeCollector, renderState.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+                ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
+
+                var model = itemRenderer.getModel(blocken.heldItem, blocken.getLevel(), null, 0);
+
+                itemRenderer.render(blocken.heldItem, HANGING, false, poseStack, bufferSource, packedLight, overlayCoord, model);
 
                 poseStack.popPose();
             }
-
-            @Override
-            public ItemHangerRenderState createRenderState() {
-                return new ItemHangerRenderState();
-            }
-
-            @Override
-            public void extractRenderState(ItemHangerBlockEntity blockEntity, ItemHangerRenderState renderState, float partialTick, Vec3 cameraPos, ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay) {
-                BlockEntityRenderer.super.extractRenderState(blockEntity, renderState, partialTick, cameraPos, crumblingOverlay);
-
-                renderState.facing = blockEntity.getBlockState().getValue(ItemHangerBlock.FACING);
-
-                ItemStackRenderState stackRenderState = new ItemStackRenderState();
-                itemModelResolver.updateForTopItem(stackRenderState, blockEntity.heldItem, HANGING, blockEntity.level(), blockEntity, 0);
-                renderState.item = stackRenderState;
-            }
-        }
-
-        private static final class ItemHangerRenderState extends BlockEntityRenderState {
-            Direction facing;
-            ItemStackRenderState item;
         }
     }
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
-    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, MODID);
 
-    public static final DeferredBlock<Block> ITEM_HANGER_BLOCK = BLOCKS.registerBlock("item_hanger", ItemHangerBlock::new, props -> props.noCollision().noOcclusion().noLootTable());
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ItemHangerBlockEntity>> ITEM_HANGER_BE = BLOCK_ENTITY_TYPES.register("item_hanger", () -> new BlockEntityType<>(ItemHangerBlockEntity::new, ITEM_HANGER_BLOCK.get()));
-    public static final DeferredItem<Item> ITEM_HANGER_ITEM = ITEMS.registerItem("item_hanger", props -> new ItemHangerItem(ITEM_HANGER_BLOCK.get(), props));
+    public static final DeferredBlock<Block> ITEM_HANGER_BLOCK = BLOCKS.registerBlock("item_hanger", ItemHangerBlock::new, BlockBehaviour.Properties.of().noCollission().noOcclusion().noLootTable());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ItemHangerBlockEntity>> ITEM_HANGER_BE = BLOCK_ENTITY_TYPES.register("item_hanger", () -> BlockEntityType.Builder.of(ItemHangerBlockEntity::new, ITEM_HANGER_BLOCK.get()).build(null));
+    public static final DeferredItem<Item> ITEM_HANGER_ITEM = ITEMS.register("item_hanger", () -> new ItemHangerItem(ITEM_HANGER_BLOCK.get(), new Item.Properties()));
 
     public CustomItemDisplayContextTest(IEventBus modBus) {
         modBus.addListener(this::gatherData);
@@ -153,33 +130,64 @@ public class CustomItemDisplayContextTest {
             event.accept(ITEM_HANGER_ITEM);
     }
 
-    public void gatherData(GatherDataEvent.Client event) {
-        event.addProvider(ModelGen::new);
+    public void gatherData(GatherDataEvent event) {
+        DataGenerator gen = event.getGenerator();
+        final PackOutput output = gen.getPackOutput();
+
+        gen.addProvider(event.includeClient(), new ItemModels(output, event.getExistingFileHelper()));
+        gen.addProvider(event.includeClient(), new BlockStateModels(output, event.getExistingFileHelper()));
     }
 
-    private static final class ModelGen extends ModelProvider {
-        public ModelGen(PackOutput output) {
-            super(output);
+    public static class BlockStateModels extends BlockStateProvider {
+        public BlockStateModels(PackOutput output, ExistingFileHelper exFileHelper) {
+            super(output, MODID, exFileHelper);
         }
 
         @Override
-        protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
-            blockModels.createHorizontallyRotatedBlock(ITEM_HANGER_BLOCK.value(), TexturedModel.ORIENTABLE);
+        protected void registerStatesAndModels() {
+            {
+                Block block = ITEM_HANGER_BLOCK.get();
+                horizontalBlock(block, models().getExistingFile(ModelLocationUtils.getModelLocation(block)));
+            }
+        }
+    }
 
-            ModelTemplates.FLAT_HANDHELD_ROD_ITEM.extend()
-                    .transform(RendererEvents.HANGING, transform -> transform
-                            .rotation(62, 180 - 33, 40)
-                            .translation(-2.25f, 1.5f, -0.25f)
-                            .scale(0.48f))
-                    .build()
-                    .create(Items.STICK, TextureMapping.layer0(Items.STICK), itemModels.modelOutput);
+    public static class ItemModels extends ItemModelProvider {
+        public ItemModels(PackOutput output, ExistingFileHelper existingFileHelper) {
+            super(output, MODID, existingFileHelper);
+        }
+
+        @Override
+        protected void registerModels() {
+            basicItem(ITEM_HANGER_ITEM.get());
+
+            basicItem(Items.STICK)
+                    .transforms()
+                    .transform(RendererEvents.HANGING)
+                    .rotation(62, 180 - 33, 40)
+                    .translation(-2.25f, 1.5f, -0.25f).scale(0.48f)
+                    .end()
+                    .end();
+
+            handheldItem(Items.WOODEN_SWORD);
+
+            spawnEggItem(Items.SHEEP_SPAWN_EGG);
+
+            simpleBlockItem(Blocks.ACACIA_PLANKS);
         }
     }
 
     private static class ItemHangerBlock extends HorizontalDirectionalBlock implements EntityBlock {
+        public static final MapCodec<ItemHangerBlock> CODEC = simpleCodec(ItemHangerBlock::new);
+
         public ItemHangerBlock(BlockBehaviour.Properties properties) {
             super(properties);
             registerDefaultState(getStateDefinition().any().setValue(FACING, Direction.NORTH));
+        }
+
+        @Override
+        protected MapCodec<ItemHangerBlock> codec() {
+            return CODEC;
         }
 
         @Override
@@ -202,11 +210,11 @@ public class CustomItemDisplayContextTest {
         @Deprecated
         @Override
         public RenderShape getRenderShape(BlockState state) {
-            return RenderShape.MODEL;
+            return RenderShape.ENTITYBLOCK_ANIMATED;
         }
     }
 
-    private static class ItemHangerBlockEntity extends BlockEntity implements ItemOwner {
+    private static class ItemHangerBlockEntity extends BlockEntity {
         private ItemStack heldItem;
 
         public ItemHangerBlockEntity(BlockEntityType<?> type, BlockPos blockPos, BlockState blockState) {
@@ -218,8 +226,8 @@ public class CustomItemDisplayContextTest {
         }
 
         @Override
-        public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-            return saveWithoutMetadata(registries);
+        public CompoundTag getUpdateTag(HolderLookup.Provider holderLookup) {
+            return saveWithoutMetadata(holderLookup);
         }
 
         @Nullable
@@ -229,37 +237,25 @@ public class CustomItemDisplayContextTest {
         }
 
         @Override
-        public void onDataPacket(Connection net, ValueInput input) {
-            handleUpdateTag(input);
+        public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookupProvider) {
+            handleUpdateTag(pkt.getTag(), lookupProvider);
         }
 
         @Override
-        protected void saveAdditional(ValueOutput output) {
-            super.saveAdditional(output);
+        protected void saveAdditional(CompoundTag tag, HolderLookup.Provider holderLookup) {
+            super.saveAdditional(tag, holderLookup);
             if (heldItem != null) {
-                output.store("item", ItemStack.CODEC, heldItem);
+                tag.put("item", heldItem.save(holderLookup, new CompoundTag()));
             }
         }
 
         @Override
-        public void loadAdditional(ValueInput input) {
-            super.loadAdditional(input);
-            heldItem = input.read("item", ItemStack.CODEC).orElse(null);
-        }
-
-        @Override
-        public Level level() {
-            return getLevel();
-        }
-
-        @Override
-        public Vec3 position() {
-            return Vec3.atCenterOf(getBlockPos());
-        }
-
-        @Override
-        public float getVisualRotationYInDegrees() {
-            return 0;
+        public void loadAdditional(CompoundTag tag, HolderLookup.Provider holderLookup) {
+            super.loadAdditional(tag, holderLookup);
+            if (tag.contains("item")) {
+                var c = tag.getCompound("item");
+                heldItem = ItemStack.parse(holderLookup, c).orElseThrow();
+            }
         }
     }
 

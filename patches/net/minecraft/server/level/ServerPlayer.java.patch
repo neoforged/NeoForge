@@ -1,76 +1,20 @@
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -328,6 +_,10 @@
+@@ -252,6 +_,10 @@
          }
  
-         private void broadcastDataValue(AbstractContainerMenu container, int id, int value) {
+         private void broadcastDataValue(AbstractContainerMenu p_143455_, int p_143456_, int p_143457_) {
 +            if (ServerPlayer.this.connection.hasChannel(net.neoforged.neoforge.network.payload.AdvancedContainerSetDataPayload.TYPE)) {
-+                ServerPlayer.this.connection.send(new net.neoforged.neoforge.network.payload.AdvancedContainerSetDataPayload((byte) container.containerId, (short) id, value));
++                ServerPlayer.this.connection.send(new net.neoforged.neoforge.network.payload.AdvancedContainerSetDataPayload((byte) p_143455_.containerId, (short) p_143456_, p_143457_));
 +                return;
 +            }
-             ServerPlayer.this.connection.send(new ClientboundContainerSetDataPacket(container.containerId, id, value));
+             ServerPlayer.this.connection.send(new ClientboundContainerSetDataPacket(p_143455_.containerId, p_143456_, p_143457_));
          }
- 
-@@ -373,10 +_,26 @@
-         public void sendSystemMessage(Component message) {
-             ServerPlayer.this.sendSystemMessage(message);
-         }
-+
-+        /// Neo: {@return the game profile of the player owning this command source}
-+        @Override
-+        public Optional<GameProfile> getGameProfile() {
-+            return Optional.of(ServerPlayer.this.getGameProfile());
-+        }
      };
-     private Set<DebugSubscription<?>> requestedDebugSubscriptions = Set.of();
-     private int containerCounter;
-     public boolean wonGame;
-+    /// Neo: Used to track partial TIME_SINCE_REST increases for dimensions in which clocks move at different speeds. No need to persist, at most Phantoms will spawn one tick too early for each save/load cycle.
-+    private float partialTimeSinceRestTick;
-+    /// Neo: holds the player list header shown to this player
-+    private Component tabListHeader = Component.empty();
-+    /// Neo: holds the player list footer shown to this player
-+    private Component tabListFooter = Component.empty();
-+    /// Neo: we need this as tabListDisplayName may be null even if the event was fired.
-+    private boolean hasTabListName = false;
-+    @Nullable
-+    private Component tabListDisplayName = null;
- 
-     public ServerPlayer(MinecraftServer server, ServerLevel level, GameProfile gameProfile, ClientInformation clientInformation) {
-         super(level, gameProfile);
-@@ -724,7 +_,26 @@
-                 }
- 
-                 if (!this.isSleeping()) {
--                    this.awardStat(Stats.TIME_SINCE_REST);
-+                    // Neo: Advance TIME_SINCE_REST if (a) vanilla daytime handling in effect, or (b) days are shorter, or (c) dayTime has ticked, or (d) dayTime advances are off and we need to ignore day length
-+                    var defaultClock = level().dimensionType().defaultClock();
-+                    if (defaultClock.isEmpty() || !level().getGameRules().get(GameRules.ADVANCE_TIME)) {
-+                        // TODO 26.1: It's debatable whether this should advance in a dimension with no clock BUT in Vanilla it does!
-+                        this.awardStat(Stats.TIME_SINCE_REST);
-+                    } else {
-+                        float speed = level().clockManager().getInstance(defaultClock.get()).rate();
-+                        int fullTicks = (int) speed;
-+                        this.partialTimeSinceRestTick += speed;
-+                        if (this.partialTimeSinceRestTick >= 1) {
-+                            this.partialTimeSinceRestTick = 0;
-+                            fullTicks++;
-+                        }
-+
-+                        for (int i = 0; i < fullTicks; i++) {
-+                            this.awardStat(Stats.TIME_SINCE_REST);
-+                        }
-+                    }
-+                } else {
-+                    this.partialTimeSinceRestTick = 0;
-                 }
-             }
- 
-@@ -779,6 +_,12 @@
+@@ -606,6 +_,11 @@
                  this.connection.send(new ClientboundSetExperiencePacket(this.experienceProgress, this.totalExperience, this.experienceLevel));
              }
  
-+            // Neo: disable creative flight if it's no longer allowed by Abilities#mayfly or the attribute
 +            if (this.getAbilities().flying && !this.mayFly()) {
 +                this.getAbilities().flying = false;
 +                this.onUpdateAbilities();
@@ -79,172 +23,164 @@
              if (this.tickCount % 20 == 0) {
                  CriteriaTriggers.LOCATION.trigger(this);
              }
-@@ -792,7 +_,8 @@
- 
-     private void synchronizeSpecialItemUpdates(ItemStack itemStack) {
-         MapId mapId = itemStack.get(DataComponents.MAP_ID);
--        MapItemSavedData data = MapItem.getSavedData(mapId, this.level());
-+        // Neo: give items control over the source of the map data
-+        MapItemSavedData data = MapItem.getSavedData(itemStack, this.level());
-         if (data != null) {
-             Packet<?> packet = data.getUpdatePacket(mapId, this);
-             if (packet != null) {
-@@ -941,6 +_,9 @@
+@@ -657,6 +_,7 @@
      @Override
-     public void die(DamageSource source) {
+     public void die(DamageSource p_9035_) {
          this.gameEvent(GameEvent.ENTITY_DIE);
-+        if (net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, source)) {
-+            return;
-+        }
-         boolean showDeathMessage = this.level().getGameRules().get(GameRules.SHOW_DEATH_MESSAGES);
-         if (showDeathMessage) {
-             Component deathMessage = this.getCombatTracker().getDeathMessage();
-@@ -1163,7 +_,8 @@
-                 .map(p -> ServerPlayer.RespawnPosAngle.of(p, pos, 0.0F));
++        if (net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, p_9035_)) return;
+         boolean flag = this.level().getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES);
+         if (flag) {
+             Component component = this.getCombatTracker().getDeathMessage();
+@@ -826,7 +_,7 @@
+             return BedBlock.findStandUpPosition(EntityType.PLAYER, p_348505_, p_348607_, blockstate.getValue(BedBlock.FACING), p_348481_)
+                 .map(p_348148_ -> ServerPlayer.RespawnPosAngle.of(p_348148_, p_348607_));
+         } else if (!p_348513_) {
+-            return Optional.empty();
++            return blockstate.getRespawnPosition(EntityType.PLAYER, p_348505_, p_348607_, p_348481_);
          } else {
-             if (!forced) {
--                return Optional.empty();
-+                // Neo: Hook for custom respawn position controlled by blocks
-+                return blockState.getRespawnPosition(EntityTypes.PLAYER, level, pos, yaw);
-             }
- 
-             boolean freeBottom = block.isPossibleToRespawnInThis(blockState);
-@@ -1186,6 +_,9 @@
-     }
- 
-     public @Nullable ServerPlayer teleport(TeleportTransition transition) {
-+        if (!net.neoforged.neoforge.common.CommonHooks.onTravelToDimension(this, transition.newLevel().dimension())) {
-+            return null;
-+        }
+             boolean flag = block.isPossibleToRespawnInThis(blockstate);
+             BlockState blockstate1 = p_348505_.getBlockState(p_348607_.above());
+@@ -854,6 +_,7 @@
+     @Nullable
+     @Override
+     public Entity changeDimension(DimensionTransition p_350472_) {
++        if (!net.neoforged.neoforge.common.CommonHooks.onTravelToDimension(this, p_350472_.newLevel().dimension())) return null;
          if (this.isRemoved()) {
              return null;
+         } else {
+@@ -877,7 +_,7 @@
+                 PlayerList playerlist = this.server.getPlayerList();
+                 playerlist.sendPlayerPermissionLevel(this);
+                 serverlevel1.removePlayerImmediately(this, Entity.RemovalReason.CHANGED_DIMENSION);
+-                this.unsetRemoved();
++                this.revive();
+                 serverlevel1.getProfiler().push("moving");
+                 if (resourcekey == Level.OVERWORLD && serverlevel.dimension() == Level.NETHER) {
+                     this.enteredNetherPosition = this.position();
+@@ -895,10 +_,14 @@
+                 playerlist.sendLevelInfo(this, serverlevel);
+                 playerlist.sendAllPlayerInfo(this);
+                 playerlist.sendActivePlayerEffects(this);
++                // TODO 1.21: Play custom teleport sound
+                 p_350472_.postDimensionTransition().onTransition(this);
+                 this.lastSentExp = -1;
+                 this.lastSentHealth = -1.0F;
+                 this.lastSentFood = -1;
++                // Neo: On the client all attachments are lost on dimension change and need to be re-sent
++                net.neoforged.neoforge.attachment.AttachmentSync.syncInitialPlayerAttachments(this);
++                net.neoforged.neoforge.event.EventHooks.firePlayerChangedDimensionEvent(this, resourcekey, p_350472_.newLevel().dimension());
+                 return this;
+             }
          }
-@@ -1241,6 +_,9 @@
-         this.lastSentHealth = -1.0F;
-         this.lastSentFood = -1;
-         this.teleportSpectators(transition, oldLevel);
-+        // Neo: On the client all attachments are lost on dimension change and need to be re-sent
-+        net.neoforged.neoforge.attachment.AttachmentSync.syncInitialPlayerAttachments(this);
-+        net.neoforged.neoforge.event.EventHooks.firePlayerChangedDimensionEvent(this, lastDimension, transition.newLevel().dimension());
-         return this;
-     }
- 
-@@ -1280,10 +_,21 @@
+@@ -934,6 +_,15 @@
  
      @Override
-     public Either<Player.BedSleepingProblem, Unit> startSleepInBed(AbstractBedBlock bedBlock, BlockState bedBlockState, BedRule rule, BlockPos pos) {
-+        // Neo: Move this earlier, because it is used later on (outside the encapsulated logic)
-+        boolean canSetSpawn = rule.canSetSpawn(this.level());
-+
-+        // Neo: Encapsulate the vanilla logic for whether the player can sleep
+     public Either<Player.BedSleepingProblem, Unit> startSleepInBed(BlockPos p_9115_) {
++        // Neo: Encapsulate the vanilla check logic to supply to the CanPlayerSleepEvent
 +        var vanillaResult = ((java.util.function.Supplier<Either<BedSleepingProblem, Unit>>) () -> {
-+
-+        // Neo: For bed blocks without the FACING property, assume success
-+        // Mods will have to implement their own logic using the CanPlayerSleepEvent
-+        if (!bedBlockState.hasProperty(HorizontalDirectionalBlock.FACING)) {
++        // Guard against modded beds that may not have the FACING property.
++        // We just return success (Unit) here. Modders will need to implement conditions in the CanPlayerSleepEvent
++        if (!this.level().getBlockState(p_9115_).hasProperty(HorizontalDirectionalBlock.FACING)) {
 +            return Either.right(Unit.INSTANCE);
 +        }
 +
-         Direction direction = bedBlockState.getValue(HorizontalDirectionalBlock.FACING);
-         if (!this.isSleeping() && this.isAlive()) {
-             boolean canSleep = rule.canSleep(this.level());
--            boolean canSetSpawn = rule.canSetSpawn(this.level());
-             if (!this.bedInRange(pos, direction)) {
-                 return Either.left(Player.BedSleepingProblem.TOO_FAR_AWAY);
-             }
-@@ -1317,6 +_,20 @@
++        // Start vanilla code
+         Direction direction = this.level().getBlockState(p_9115_).getValue(HorizontalDirectionalBlock.FACING);
+         if (this.isSleeping() || !this.isAlive()) {
+             return Either.left(Player.BedSleepingProblem.OTHER_PROBLEM);
+@@ -962,7 +_,21 @@
+                         return Either.left(Player.BedSleepingProblem.NOT_SAFE);
+                     }
                  }
-             }
- 
-+        } else { // Neo: Moved from end of method
-+            return Either.left(Player.BedSleepingProblem.OTHER_PROBLEM);
+-
++        // End vanilla code
++            }
 +        }
-+
-+        return Either.right(Unit.INSTANCE); // Neo: Nothing blocks sleep
++        return Either.right(Unit.INSTANCE);
 +        }).get();
 +
-+        // Neo: Fire the CanPlayerStartSleeping event, and return the error if it exists
-+        vanillaResult = net.neoforged.neoforge.event.EventHooks.canPlayerStartSleeping(this, pos, vanillaResult);
++        // Fire the event. Return the error if one exists after the event, otherwise use the vanilla logic to start sleeping.
++        vanillaResult = net.neoforged.neoforge.event.EventHooks.canPlayerStartSleeping(this, p_9115_, vanillaResult);
 +        if (vanillaResult.left().isPresent()) {
 +            return vanillaResult;
 +        }
 +
-+        // Neo: Continue with the vanilla code to start sleeping
-             Either<Player.BedSleepingProblem, Unit> result = super.startSleepInBed(bedBlock, bedBlockState, rule, pos).ifRight(unit -> {
-                 this.awardStat(bedBlock.getSleptInBedStatType());
-                 if (canSetSpawn) {
-@@ -1329,9 +_,7 @@
- 
-             this.level().updateSleepingPlayerList();
-             return result;
--        } else {
--            return Either.left(Player.BedSleepingProblem.OTHER_PROBLEM);
--        }
-+        // Neo: The 'else' clause here attached to the first 'if'-expression is moved earlier
++        {
++            {
++                // Start vanilla code
+                 Either<Player.BedSleepingProblem, Unit> either = super.startSleepInBed(p_9115_).ifRight(p_9029_ -> {
+                     this.awardStat(Stats.SLEEP_IN_BED);
+                     CriteriaTriggers.SLEPT_IN_BED.trigger(this);
+@@ -984,6 +_,7 @@
      }
  
-     @Override
-@@ -1431,6 +_,7 @@
-         this.containerCounter = this.containerCounter % 100 + 1;
+     private boolean bedInRange(BlockPos p_9117_, Direction p_9118_) {
++        if (p_9118_ == null) return false;
+         return this.isReachableBedBlock(p_9117_) || this.isReachableBedBlock(p_9117_.relative(p_9118_.getOpposite()));
      }
  
-+    /// Neo: See [IMenuProviderExtension.writeClientSideData][net.neoforged.neoforge.common.extensions.IMenuProviderExtension#writeClientSideData(ServerPlayer, AbstractContainerMenu, net.minecraft.network.RegistryFriendlyByteBuf)] for encoding additional client side data
+@@ -1074,11 +_,19 @@
+ 
      @Override
-     public OptionalInt openMenu(@Nullable MenuProvider provider) {
-         if (provider == null) {
-@@ -1438,6 +_,10 @@
-         }
- 
-         if (this.containerMenu != this.inventoryMenu) {
-+            // Neo: allow replacing the open menu/screen without re-centering the cursor
-+            if (!provider.shouldTriggerClientSideContainerClosingOnOpen()) {
-+                this.doCloseContainer();
-+            } else
-             this.closeContainer();
-         }
- 
-@@ -1450,9 +_,24 @@
- 
+     public OptionalInt openMenu(@Nullable MenuProvider p_9033_) {
++        return openMenu(p_9033_, (java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf>) null);
++    }
++
++    @Override
++    public OptionalInt openMenu(@Nullable MenuProvider p_9033_, @Nullable java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> extraDataWriter) {
+         if (p_9033_ == null) {
              return OptionalInt.empty();
          } else {
-+            // Neo: Support sending additional arbitrary data to menu factories on the client-side
-+            byte[] extraData = net.neoforged.neoforge.common.util.FriendlyByteBufUtil.writeCustomData(
-+                    buffer -> provider.writeClientSideData(this, menu, buffer),
-+                    this.registryAccess()
-+            );
-+            if (extraData.length != 0) {
-+                this.connection.send(new net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload(
-+                        menu.containerId,
-+                        menu.getType(),
-+                        provider.getDisplayName(),
-+                        extraData
-+                ));
-+            } else {
-             this.connection.send(new ClientboundOpenScreenPacket(menu.containerId, menu.getType(), provider.getDisplayName()));
-+            }
-             this.initMenu(menu);
-             this.containerMenu = menu;
-+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open(this, this.containerMenu));
-             return OptionalInt.of(this.containerCounter);
+             if (this.containerMenu != this.inventoryMenu) {
++                if (p_9033_.shouldTriggerClientSideContainerClosingOnOpen())
+                 this.closeContainer();
++                else
++                    this.doCloseContainer();
+             }
+ 
+             this.nextContainerCounter();
+@@ -1090,10 +_,32 @@
+ 
+                 return OptionalInt.empty();
+             } else {
++                // Neo: Support sending additional arbitrary data to menu factories on the client-side
++                var extraData = net.neoforged.neoforge.common.util.FriendlyByteBufUtil.writeCustomData(
++                        buffer -> {
++                            p_9033_.writeClientSideData(abstractcontainermenu, buffer);
++                            if (extraDataWriter != null) {
++                                extraDataWriter.accept(buffer);
++                            }
++                        },
++                        registryAccess()
++                );
++                if (extraData.length != 0) {
++                    this.connection.send(
++                        new net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload(
++                            abstractcontainermenu.containerId,
++                            abstractcontainermenu.getType(),
++                            p_9033_.getDisplayName(),
++                            extraData
++                        )
++                    );
++                } else {
+                 this.connection
+                     .send(new ClientboundOpenScreenPacket(abstractcontainermenu.containerId, abstractcontainermenu.getType(), p_9033_.getDisplayName()));
++                }
+                 this.initMenu(abstractcontainermenu);
+                 this.containerMenu = abstractcontainermenu;
++                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open(this, this.containerMenu));
+                 return OptionalInt.of(this.containerCounter);
+             }
          }
-     }
-@@ -1473,6 +_,7 @@
-         this.connection.send(new ClientboundMountScreenOpenPacket(this.containerCounter, inventoryColumns, horse.getId()));
-         this.containerMenu = new HorseInventoryMenu(this.containerCounter, this.getInventory(), container, horse, inventoryColumns);
+@@ -1115,6 +_,7 @@
+         this.connection.send(new ClientboundHorseScreenOpenPacket(this.containerCounter, i, p_9059_.getId()));
+         this.containerMenu = new HorseInventoryMenu(this.containerCounter, this.getInventory(), p_9060_, p_9059_, i);
          this.initMenu(this.containerMenu);
 +        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open(this, this.containerMenu));
      }
  
      @Override
-@@ -1486,6 +_,7 @@
-         this.connection.send(new ClientboundMountScreenOpenPacket(this.containerCounter, inventoryColumns, nautilus.getId()));
-         this.containerMenu = new NautilusInventoryMenu(this.containerCounter, this.getInventory(), container, nautilus, inventoryColumns);
-         this.initMenu(this.containerMenu);
-+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open(this, this.containerMenu));
-     }
- 
-     @Override
-@@ -1514,6 +_,7 @@
+@@ -1143,6 +_,7 @@
      public void doCloseContainer() {
          this.containerMenu.removed(this);
          this.inventoryMenu.transferState(this.containerMenu);
@@ -252,47 +188,43 @@
          this.containerMenu = this.inventoryMenu;
      }
  
-@@ -1731,6 +_,15 @@
-         this.setShoulderEntityRight(oldPlayer.getShoulderEntityRight());
-         this.setLastDeathLocation(oldPlayer.getLastDeathLocation());
-         this.waypointIcon().copyFrom(oldPlayer.waypointIcon());
+@@ -1375,6 +_,15 @@
+         this.setShoulderEntityLeft(p_9016_.getShoulderEntityLeft());
+         this.setShoulderEntityRight(p_9016_.getShoulderEntityRight());
+         this.setLastDeathLocation(p_9016_.getLastDeathLocation());
 +
-+        // Neo: Copy over a section of the Entity Data from the old player. Allows mods to specify data that persists after players respawn.
-+        var old = oldPlayer.getPersistentData();
-+        if (old.contains(PERSISTED_NBT_TAG)) {
-+            this.getPersistentData().put(PERSISTED_NBT_TAG, old.get(PERSISTED_NBT_TAG));
-+        }
-+        net.neoforged.neoforge.event.EventHooks.onPlayerClone(this, oldPlayer, !restoreAll);
-+        this.tabListHeader = oldPlayer.tabListHeader;
-+        this.tabListFooter = oldPlayer.tabListFooter;
++        //Copy over a section of the Entity Data from the old player.
++        //Allows mods to specify data that persists after players respawn.
++        CompoundTag old = p_9016_.getPersistentData();
++        if (old.contains(PERSISTED_NBT_TAG))
++             getPersistentData().put(PERSISTED_NBT_TAG, old.get(PERSISTED_NBT_TAG));
++        net.neoforged.neoforge.event.EventHooks.onPlayerClone(this, p_9016_, !p_9017_);
++        this.tabListHeader = p_9016_.tabListHeader;
++        this.tabListFooter = p_9016_.tabListFooter;
      }
  
-     private void transferInventoryXpAndScore(Player oldPlayer) {
-@@ -1833,6 +_,10 @@
+     @Override
+@@ -1469,6 +_,8 @@
  
-     public boolean setGameMode(GameType mode) {
-         boolean wasSpectator = this.isSpectator();
-+        mode = net.neoforged.neoforge.common.CommonHooks.onChangeGameType(this, this.gameMode.getGameModeForPlayer(), mode);
-+        if (mode == null) {
-+            return false;
-+        }
-         if (!this.gameMode.changeGameModeForPlayer(mode)) {
+     public boolean setGameMode(GameType p_143404_) {
+         boolean flag = this.isSpectator();
++        p_143404_ = net.neoforged.neoforge.common.CommonHooks.onChangeGameType(this, this.gameMode.getGameModeForPlayer(), p_143404_);
++        if (p_143404_ == null) return false;
+         if (!this.gameMode.changeGameModeForPlayer(p_143404_)) {
              return false;
-         }
-@@ -2017,6 +_,9 @@
-     public void setCamera(@Nullable Entity newCamera) {
-         Entity oldCamera = this.getCamera();
-         this.camera = newCamera == null ? this : newCamera;
-+        while (this.camera instanceof net.neoforged.neoforge.entity.PartEntity<?> partEntity) {
-+            this.camera = partEntity.getParent(); // Neo: fix MC-46486
-+        }
-         if (oldCamera != this.camera) {
-             if (this.camera.level() instanceof ServerLevel level) {
-                 this.teleportTo(level, this.camera.getX(), this.camera.getY(), this.camera.getZ(), Set.of(), this.getYRot(), this.getXRot(), false);
-@@ -2043,7 +_,11 @@
-     }
+         } else {
+@@ -1617,6 +_,7 @@
+     public void setCamera(@Nullable Entity p_9214_) {
+         Entity entity = this.getCamera();
+         this.camera = (Entity)(p_9214_ == null ? this : p_9214_);
++        while (this.camera instanceof net.neoforged.neoforge.entity.PartEntity<?> partEntity) this.camera = partEntity.getParent(); // Neo: fix MC-46486
+         if (entity != this.camera) {
+             if (this.camera.level() instanceof ServerLevel serverlevel) {
+                 this.teleportTo(serverlevel, this.camera.getX(), this.camera.getY(), this.camera.getZ(), Set.of(), this.getYRot(), this.getXRot());
+@@ -1653,7 +_,11 @@
  
-     public @Nullable Component getTabListDisplayName() {
+     @Nullable
+     public Component getTabListDisplayName() {
 -        return null;
 +        if (!this.hasTabListName) {
 +            this.tabListDisplayName = net.neoforged.neoforge.event.EventHooks.getPlayerTabListDisplayName(this);
@@ -301,85 +233,111 @@
 +        return this.tabListDisplayName;
      }
  
-     public int getTabListOrder() {
-@@ -2071,6 +_,9 @@
+     @Override
+@@ -1710,6 +_,7 @@
      }
  
-     public void setRespawnPosition(ServerPlayer.@Nullable RespawnConfig respawnConfig, boolean showMessage) {
-+        if (net.neoforged.neoforge.event.EventHooks.onPlayerSpawnSet(this, respawnConfig)) {
-+            return;
-+        }
-         if (showMessage && respawnConfig != null && !respawnConfig.isSamePosition(this.respawnConfig)) {
-             this.sendSystemMessage(SPAWN_SET_MESSAGE);
+     public void setRespawnPosition(ResourceKey<Level> p_9159_, @Nullable BlockPos p_9160_, float p_9161_, boolean p_9162_, boolean p_9163_) {
++        if (net.neoforged.neoforge.event.EventHooks.onPlayerSpawnSet(this, p_9160_ == null ? Level.OVERWORLD : p_9159_, p_9160_, p_9162_)) return;
+         if (p_9160_ != null) {
+             boolean flag = p_9160_.equals(this.respawnPosition) && p_9159_.equals(this.respawnDimension);
+             if (p_9163_ && !flag) {
+@@ -1767,6 +_,8 @@
+         if (itementity == null) {
+             return null;
+         } else {
++            if (captureDrops() != null) captureDrops().add(itementity);
++            else
+             this.level().addFreshEntity(itementity);
+             ItemStack itemstack = itementity.getItem();
+             if (p_9087_) {
+@@ -1781,6 +_,75 @@
          }
-@@ -2122,6 +_,9 @@
      }
  
-     private GameType calculateGameModeForNewPlayer(@Nullable GameType loadedGameType) {
-+        if (this.isFakePlayer()) {
-+            return GameType.SURVIVAL; // Neo: Always default fake players to survival
-+        }
-         GameType forcedGameType = this.server.getForcedGameType();
-         if (forcedGameType == null
-             || !(this.server instanceof DedicatedServer) && this.server.getProfilePermissions(this.nameAndId()).hasPermission(Permissions.COMMANDS_GAMEMASTER)) {
-@@ -2159,6 +_,11 @@
- 
-     public void drop(boolean all) {
-         Inventory inventory = this.getInventory();
-+        ItemStack selected = inventory.getSelectedItem();
-+        // Neo: let the item control whether it can be dropped
-+        if (selected.isEmpty() || !selected.onDroppedByPlayer(this)) {
-+            return;
-+        }
-         ItemStack removed = inventory.removeFromSelected(all);
-         this.containerMenu
-             .findSlot(inventory, inventory.getSelectedSlot())
-@@ -2368,6 +_,48 @@
-     public void swingAndResetAttackStrength(InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity) {
-         if (this.swing(hand, animation, sendToSwingingEntity)) {
-             this.resetAttackStrengthTicker();
-+        }
-+    }
-+
-+    /// Neo: {@return the language last reported by the player as their local language or `en_us` if the value is unknown}
++    /**
++     * Returns the language last reported by the player as their local language.
++     * Defaults to en_us if the value is unknown.
++     */
 +    public String getLanguage() {
 +        return this.language;
 +    }
 +
-+    /// Neo: {@return the header shown in this player's tab list}
-+    @Override
++    private Component tabListHeader = Component.empty();
++    private Component tabListFooter = Component.empty();
++
 +    public Component getTabListHeader() {
-+        return this.tabListHeader;
++         return this.tabListHeader;
 +    }
 +
-+    /// Neo: {@return the footer shown in this player's tab list}
-+    @Override
++    /**
++     * Set the tab list header while preserving the footer.
++     *
++     * @param header the new header, or {@link Component#empty()} to clear
++     */
++    public void setTabListHeader(final Component header) {
++         this.setTabListHeaderFooter(header, this.tabListFooter);
++    }
++
 +    public Component getTabListFooter() {
-+        return this.tabListFooter;
++         return this.tabListFooter;
 +    }
 +
-+    /// Neo: set the tab list header and footer at once.
-+    ///
-+    /// @param header the new header, or [Component#empty()] to clear
-+    /// @param footer the new footer, or [Component#empty()] to clear
-+    @Override
++    /**
++     * Set the tab list footer while preserving the header.
++     *
++     * @param footer the new footer, or {@link Component#empty()} to clear
++     */
++    public void setTabListFooter(final Component footer) {
++         this.setTabListHeaderFooter(this.tabListHeader, footer);
++    }
++
++    /**
++     * Set the tab list header and footer at once.
++     *
++     * @param header the new header, or {@link Component#empty()} to clear
++     * @param footer the new footer, or {@link Component#empty()} to clear
++     */
 +    public void setTabListHeaderFooter(final Component header, final Component footer) {
-+        if (java.util.Objects.equals(header, this.tabListHeader) && java.util.Objects.equals(footer, this.tabListFooter)) {
-+            return;
-+        }
++         if (java.util.Objects.equals(header, this.tabListHeader)
++              && java.util.Objects.equals(footer, this.tabListFooter)) {
++              return;
++         }
 +
-+        this.tabListHeader = java.util.Objects.requireNonNull(header, "header");
-+        this.tabListFooter = java.util.Objects.requireNonNull(footer, "footer");
++         this.tabListHeader = java.util.Objects.requireNonNull(header, "header");
++         this.tabListFooter = java.util.Objects.requireNonNull(footer, "footer");
 +
-+        this.connection.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(header, footer));
++         this.connection.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(header, footer));
 +    }
 +
-+    /// Neo: force the name displayed in the tab list to refresh, by firing [net.neoforged.neoforge.event.entity.player.PlayerEvent.TabListNameFormat].
++    // We need this as tablistDisplayname may be null even if the event was fired.
++    private boolean hasTabListName = false;
++    private Component tabListDisplayName = null;
++    /**
++     * Force the name displayed in the tab list to refresh, by firing {@link net.neoforged.neoforge.event.entity.player.PlayerEvent.TabListNameFormat}.
++     */
 +    public void refreshTabListName() {
 +        Component oldName = this.tabListDisplayName;
 +        this.tabListDisplayName = net.neoforged.neoforge.event.EventHooks.getPlayerTabListDisplayName(this);
 +        if (!java.util.Objects.equals(oldName, this.tabListDisplayName)) {
-+            this.server.getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this));
-         }
++            this.getServer().getPlayerList().broadcastAll(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, this));
++        }
++    }
++
+     public TextFilter getTextFilter() {
+         return this.textFilter;
+     }
+@@ -1841,9 +_,12 @@
+ 
+     public boolean drop(boolean p_182295_) {
+         Inventory inventory = this.getInventory();
++        ItemStack selected = inventory.getSelected();
++        if (selected.isEmpty() || !selected.onDroppedByPlayer(this)) return false;
++        if (isUsingItem() && getUsedItemHand() == InteractionHand.MAIN_HAND && (p_182295_ || selected.getCount() == 1)) stopUsingItem(); // Forge: fix MC-231097 on the serverside
+         ItemStack itemstack = inventory.removeFromSelected(p_182295_);
+         this.containerMenu.findSlot(inventory, inventory.selected).ifPresent(p_287377_ -> this.containerMenu.setRemoteSlot(p_287377_, inventory.getSelected()));
+-        return this.drop(itemstack, false, true) != null;
++        return net.neoforged.neoforge.common.CommonHooks.onPlayerTossEvent(this, itemstack, true) != null;
      }
  
+     public boolean allowsListing() {

@@ -1,54 +1,51 @@
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
-@@ -102,9 +_,10 @@
+@@ -101,9 +_,9 @@
  
-         if (this.entity instanceof ItemFrame frame && this.tickCount % 10 == 0) {
-             ItemStack itemStack = frame.getItem();
--            if (itemStack.getItem() instanceof MapItem) {
-+            if (true) { // Neo: allow any item to provide map data
-                 MapId id = itemStack.get(DataComponents.MAP_ID);
--                MapItemSavedData data = MapItem.getSavedData(id, this.level);
-+                // Neo: give items control over the source of the map data
-+                MapItemSavedData data = MapItem.getSavedData(itemStack, this.level);
-                 if (data != null) {
-                     for (ServerPlayer player : this.level.players()) {
-                         data.tickCarriedBy(player, itemStack, frame);
-@@ -294,6 +_,7 @@
-     public void removePairing(ServerPlayer player) {
-         this.entity.stopSeenByPlayer(player);
-         player.connection.send(new ClientboundRemoveEntitiesPacket(this.entity.getId()));
-+        net.neoforged.neoforge.event.EventHooks.onStopEntityTracking(this.entity, player);
+         if (this.entity instanceof ItemFrame itemframe && this.tickCount % 10 == 0) {
+             ItemStack itemstack = itemframe.getItem();
+-            if (itemstack.getItem() instanceof MapItem) {
++            if (true) {
+                 MapId mapid = itemstack.get(DataComponents.MAP_ID);
+-                MapItemSavedData mapitemsaveddata = MapItem.getSavedData(mapid, this.level);
++                MapItemSavedData mapitemsaveddata = MapItem.getSavedData(itemstack, this.level);
+                 if (mapitemsaveddata != null) {
+                     for (ServerPlayer serverplayer : this.level.players()) {
+                         mapitemsaveddata.tickCarriedBy(serverplayer, itemstack);
+@@ -233,22 +_,25 @@
+     public void removePairing(ServerPlayer p_8535_) {
+         this.entity.stopSeenByPlayer(p_8535_);
+         p_8535_.connection.send(new ClientboundRemoveEntitiesPacket(this.entity.getId()));
++        net.neoforged.neoforge.event.EventHooks.onStopEntityTracking(this.entity, p_8535_);
      }
  
-     public void addPairing(ServerPlayer player) {
-@@ -301,9 +_,11 @@
-         this.sendPairingData(player, packets::add);
-         player.connection.send(new ClientboundBundlePacket(packets));
-         this.entity.startSeenByPlayer(player);
-+        net.neoforged.neoforge.event.EventHooks.onStartEntityTracking(this.entity, player);
+     public void addPairing(ServerPlayer p_8542_) {
+         List<Packet<? super ClientGamePacketListener>> list = new ArrayList<>();
+-        this.sendPairingData(p_8542_, list::add);
++        this.sendPairingData(p_8542_, new net.neoforged.neoforge.network.bundle.PacketAndPayloadAcceptor<>(list::add));
+         p_8542_.connection.send(new ClientboundBundlePacket(list));
+         this.entity.startSeenByPlayer(p_8542_);
++        net.neoforged.neoforge.event.EventHooks.onStartEntityTracking(this.entity, p_8542_);
      }
  
--    public void sendPairingData(ServerPlayer player, Consumer<Packet<ClientGamePacketListener>> broadcast) {
-+    // Neo: widen packet generic to support custom payload packets
-+    public void sendPairingData(ServerPlayer player, Consumer<Packet<? super ClientGamePacketListener>> broadcast) {
-         this.entity.updateDataBeforeSync();
+-    public void sendPairingData(ServerPlayer p_289562_, Consumer<Packet<ClientGamePacketListener>> p_289563_) {
++    public void sendPairingData(ServerPlayer p_289562_, net.neoforged.neoforge.network.bundle.PacketAndPayloadAcceptor<net.minecraft.network.protocol.game.ClientGamePacketListener> p_289563_) {
          if (this.entity.isRemoved()) {
              LOGGER.warn("Fetching packet for removed entity {}", this.entity);
-@@ -311,6 +_,8 @@
+         }
  
          Packet<ClientGamePacketListener> packet = this.entity.getAddEntityPacket(this);
-         broadcast.accept(packet);
-+        // Neo: allow entities to send custom packets in the pairing bundle
-+        this.entity.sendPairingData(player, payload -> broadcast.accept(payload.toVanillaClientbound()));
+         p_289563_.accept(packet);
++        this.entity.sendPairingData(p_289562_, p_289563_::accept);
          if (this.trackedDataValues != null) {
-             broadcast.accept(new ClientboundSetEntityDataPacket(this.entity.getId(), this.trackedDataValues));
+             p_289563_.accept(new ClientboundSetEntityDataPacket(this.entity.getId(), this.trackedDataValues));
          }
-@@ -348,6 +_,8 @@
+@@ -295,6 +_,8 @@
          if (this.entity instanceof Leashable leashable && leashable.isLeashed()) {
-             broadcast.accept(new ClientboundSetEntityLinkPacket(this.entity, leashable.getLeashHolder()));
+             p_289563_.accept(new ClientboundSetEntityLinkPacket(this.entity, leashable.getLeashHolder()));
          }
 +
-+        net.neoforged.neoforge.attachment.AttachmentSync.syncInitialEntityAttachments(this.entity, player, broadcast);
++        net.neoforged.neoforge.attachment.AttachmentSync.syncInitialEntityAttachments(this.entity, p_289562_, p_289563_::accept);
      }
  
      public Vec3 getPositionBase() {

@@ -8,22 +8,23 @@ package net.neoforged.neoforge.registries;
 import com.mojang.serialization.Lifecycle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.DefaultedMappedRegistry;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.callback.AddCallback;
 import net.neoforged.neoforge.registries.callback.BakeCallback;
 import net.neoforged.neoforge.registries.callback.ClearCallback;
 import net.neoforged.neoforge.registries.callback.RegistryCallback;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class RegistryBuilder<T> {
     private final ResourceKey<? extends Registry<T>> registryKey;
     private final List<RegistryCallback<T>> callbacks = new ArrayList<>();
     @Nullable
-    private Identifier defaultKey;
+    private ResourceLocation defaultKey;
     private boolean intrusiveHolders = false;
     private int maxId = -1;
     private boolean sync = false;
@@ -33,13 +34,13 @@ public class RegistryBuilder<T> {
         this.registryKey = registryKey;
     }
 
-    public RegistryBuilder<T> defaultKey(Identifier key) {
+    public RegistryBuilder<T> defaultKey(ResourceLocation key) {
         this.defaultKey = key;
         return this;
     }
 
     public RegistryBuilder<T> defaultKey(ResourceKey<T> key) {
-        this.defaultKey = key.identifier();
+        this.defaultKey = key.location();
         return this;
     }
 
@@ -104,7 +105,8 @@ public class RegistryBuilder<T> {
 
     /**
      * Creates a new registry from this builder.
-     * Use {@link NewRegistryEvent#create(RegistryBuilder)} to not have to call this manually.
+     * Use {@link NewRegistryEvent#create(RegistryBuilder)} or {@link DeferredRegister#makeRegistry(Consumer)}
+     * to not have to call this manually.
      * All created registries must be registered, see {@link NewRegistryEvent#register(Registry)}.
      *
      * @return the created registry
@@ -120,7 +122,7 @@ public class RegistryBuilder<T> {
         registry.setSync(this.sync);
 
         if (this.registrationCheck) {
-            RegistryManager.trackModdedRegistry(registry.key().identifier());
+            RegistryManager.trackModdedRegistry(registry.key().location());
         }
 
         return registry;

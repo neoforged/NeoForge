@@ -1,19 +1,11 @@
 --- a/net/minecraft/core/Registry.java
 +++ b/net/minecraft/core/Registry.java
-@@ -46,10 +_,15 @@
+@@ -48,7 +_,7 @@
      }
  
-     private DataResult<Holder.Reference<T>> safeCastToReference(Holder<T> holder) {
--        return holder instanceof Holder.Reference<T> reference
-+        // Neo: unwrap custom delegating holders
-+        return holder.getDelegate() instanceof Holder.Reference<T> reference
+     private DataResult<Holder.Reference<T>> safeCastToReference(Holder<T> p_326365_) {
+-        return p_326365_ instanceof Holder.Reference<T> reference
++        return p_326365_.getDelegate() instanceof Holder.Reference reference
              ? DataResult.success(reference)
-             : DataResult.error(() -> "Unregistered holder in " + this.key() + ": " + holder);
+             : DataResult.error(() -> "Unregistered holder in " + this.key() + ": " + p_326365_);
      }
-+
-+    // Neo: Force Implementation of the method from IRegistryExtension rather than defaulting to the empty map implementation from RegistryLookup
-+    @Override
-+    <A> java.util.Map<ResourceKey<T>, A> getDataMap(net.neoforged.neoforge.registries.datamaps.DataMapType<T, A> type);
- 
-     @Override
-     default <U> Stream<U> keys(DynamicOps<U> ops) {

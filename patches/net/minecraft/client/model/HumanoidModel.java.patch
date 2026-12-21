@@ -1,61 +1,52 @@
 --- a/net/minecraft/client/model/HumanoidModel.java
 +++ b/net/minecraft/client/model/HumanoidModel.java
-@@ -391,6 +_,10 @@
-                 break;
-             case SPEAR:
-                 SpearAnimations.thirdPersonHandUse(this.rightArm, this.head, HumanoidArm.RIGHT, state.getUseItemStackForArm(HumanoidArm.RIGHT), state);
-+                break;
+@@ -306,6 +_,8 @@
+             case BRUSH:
+                 this.rightArm.xRot = this.rightArm.xRot * 0.5F - (float) (Math.PI / 5);
+                 this.rightArm.yRot = 0.0F;
 +            default:
-+                // Neo: apply transforms for custom arm poses
-+                state.rightArmPose.applyTransform(this, state, net.minecraft.world.entity.HumanoidArm.RIGHT);
++                this.rightArmPose.applyTransform(this, p_102876_, net.minecraft.world.entity.HumanoidArm.RIGHT);
          }
      }
  
-@@ -436,6 +_,10 @@
-                 break;
-             case SPEAR:
-                 SpearAnimations.thirdPersonHandUse(this.leftArm, this.head, HumanoidArm.LEFT, state.getUseItemStackForArm(HumanoidArm.LEFT), state);
-+                break;
+@@ -348,6 +_,8 @@
+             case BRUSH:
+                 this.leftArm.xRot = this.leftArm.xRot * 0.5F - (float) (Math.PI / 5);
+                 this.leftArm.yRot = 0.0F;
 +            default:
-+                // Neo: apply transforms for custom arm poses
-+                state.leftArmPose.applyTransform(this, state, net.minecraft.world.entity.HumanoidArm.LEFT);
++                this.leftArmPose.applyTransform(this, p_102879_, net.minecraft.world.entity.HumanoidArm.LEFT);
          }
      }
  
-@@ -520,9 +_,19 @@
+@@ -459,13 +_,31 @@
+         BRUSH(false);
+ 
          private final boolean twoHanded;
-         private final boolean affectsOffhandPose;
++        @org.jetbrains.annotations.Nullable
++        private final net.neoforged.neoforge.client.IArmPoseTransformer forgeArmPose;
  
-+        private final net.neoforged.neoforge.client.@org.jspecify.annotations.Nullable IArmPoseTransformer armPoseTransformer;
-+
 +        @net.neoforged.fml.common.asm.enumextension.ReservedConstructor
-         ArmPose(boolean twoHanded, boolean affectsOffhandPose) {
-             this.twoHanded = twoHanded;
-             this.affectsOffhandPose = affectsOffhandPose;
-+            this.armPoseTransformer = null;
+         private ArmPose(boolean p_102896_) {
+             this.twoHanded = p_102896_;
++            this.forgeArmPose = null;
 +        }
 +
-+        ArmPose(boolean twoHanded, boolean affectsOffhandPose, net.neoforged.neoforge.client.IArmPoseTransformer armPoseTransformer) {
++        private ArmPose(boolean twoHanded, net.neoforged.neoforge.client.IArmPoseTransformer forgeArmPose) {
 +            this.twoHanded = twoHanded;
-+            this.affectsOffhandPose = affectsOffhandPose;
-+            this.armPoseTransformer = java.util.Objects.requireNonNull(armPoseTransformer, "Cannot create new ArmPose with null transformer!");
++            com.google.common.base.Preconditions.checkNotNull(forgeArmPose, "Cannot create new ArmPose with null transformer!");
++            this.forgeArmPose = forgeArmPose;
          }
  
          public boolean isTwoHanded() {
-@@ -531,6 +_,16 @@
- 
-         public boolean affectsOffhandPose() {
-             return this.affectsOffhandPose;
+             return this.twoHanded;
 +        }
 +
-+        public <T extends HumanoidRenderState> void applyTransform(HumanoidModel<T> model, T entity, net.minecraft.world.entity.HumanoidArm arm) {
-+            if (this.armPoseTransformer != null) {
-+                this.armPoseTransformer.applyTransform(model, entity, arm);
-+            }
++        public <T extends LivingEntity> void applyTransform(HumanoidModel<T> model, T entity, net.minecraft.world.entity.HumanoidArm arm) {
++            if (this.forgeArmPose != null) this.forgeArmPose.applyTransform(model, entity, arm);
 +        }
 +
 +        public static net.neoforged.fml.common.asm.enumextension.ExtensionInfo getExtensionInfo() {
 +            return net.neoforged.fml.common.asm.enumextension.ExtensionInfo.nonExtended(HumanoidModel.ArmPose.class);
          }
- 
-         public <S extends ArmedEntityRenderState> void animateUseItem(S state, PoseStack poseStack, float ticksUsingItem, HumanoidArm arm, ItemStack actualItem) {
+     }
+ }

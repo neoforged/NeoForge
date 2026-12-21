@@ -1,43 +1,40 @@
 --- a/net/minecraft/world/entity/raid/Raid.java
 +++ b/net/minecraft/world/entity/raid/Raid.java
-@@ -533,7 +_,7 @@
-             int ravagersSpawned = 0;
+@@ -503,7 +_,7 @@
+             int k = 0;
  
-             for (int i = 0; i < numSpawns; i++) {
--                Raider raider = raiderType.entityType.create(level, EntitySpawnReason.EVENT);
-+                Raider raider = raiderType.entityTypeSupplier.get().create(level, EntitySpawnReason.EVENT);
+             for (int l = 0; l < j; l++) {
+-                Raider raider = raid$raidertype.entityType.create(this.level);
++                Raider raider = raid$raidertype.entityTypeSupplier.get().create(this.level);
                  if (raider == null) {
                      break;
                  }
-@@ -545,7 +_,7 @@
+@@ -515,7 +_,7 @@
                  }
  
-                 this.joinRaid(level, groupNumber, raider, pos, false);
--                if (raiderType.entityType == EntityTypes.RAVAGER) {
-+                if (raiderType.entityTypeSupplier.get() == EntityTypes.RAVAGER) {
-                     Raider ridingRaider = null;
-                     if (groupNumber == this.getNumGroups(Difficulty.NORMAL)) {
-                         ridingRaider = EntityTypes.PILLAGER.create(level, EntitySpawnReason.EVENT);
-@@ -838,12 +_,29 @@
-         RAVAGER(EntityTypes.RAVAGER, new int[]{0, 0, 0, 1, 0, 1, 0, 2});
+                 this.joinRaid(i, raider, p_37756_, false);
+-                if (raid$raidertype.entityType == EntityType.RAVAGER) {
++                if (raid$raidertype.entityTypeSupplier.get() == EntityType.RAVAGER) {
+                     Raider raider1 = null;
+                     if (i == this.getNumGroups(Difficulty.NORMAL)) {
+                         raider1 = EntityType.PILLAGER.create(this.level);
+@@ -842,12 +_,26 @@
+         RAVAGER(EntityType.RAVAGER, new int[]{0, 0, 0, 1, 0, 1, 0, 2});
  
-         private static final Raid.RaiderType[] VALUES = values();
-+        /// @deprecated Neo: null for custom types, use the supplier instead
-+        @Deprecated
-         private final EntityType<? extends Raider> entityType;
-         private final int[] spawnsPerWaveBeforeBonus;
-+        /// Neo: holds a supplier of the entity type
+         static final Raid.RaiderType[] VALUES = values();
++        @Deprecated // Neo: null for custom types, use the supplier instead
+         final EntityType<? extends Raider> entityType;
+         final int[] spawnsPerWaveBeforeBonus;
 +        final java.util.function.Supplier<EntityType<? extends Raider>> entityTypeSupplier;
  
 +        @net.neoforged.fml.common.asm.enumextension.ReservedConstructor
-         RaiderType(EntityType<? extends Raider> entityType, int[] spawnsPerWaveBeforeBonus) {
-             this.entityType = entityType;
-             this.spawnsPerWaveBeforeBonus = spawnsPerWaveBeforeBonus;
-+            this.entityTypeSupplier = () -> entityType;
+         private RaiderType(EntityType<? extends Raider> p_37821_, int[] p_37822_) {
+             this.entityType = p_37821_;
+             this.spawnsPerWaveBeforeBonus = p_37822_;
++            this.entityTypeSupplier = () -> p_37821_;
 +        }
 +
-+        /// Neo: constructor for modded raider types
-+        RaiderType(java.util.function.Supplier<EntityType<? extends Raider>> entityTypeSupplier, int[] spawnsPerWave) {
++        private RaiderType(java.util.function.Supplier<EntityType<? extends Raider>> entityTypeSupplier, int[] spawnsPerWave) {
 +            this.entityType = null;
 +            this.spawnsPerWaveBeforeBonus = spawnsPerWave;
 +            this.entityTypeSupplier = entityTypeSupplier;

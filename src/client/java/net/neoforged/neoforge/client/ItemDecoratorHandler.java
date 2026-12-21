@@ -7,11 +7,12 @@ package net.neoforged.neoforge.client;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModLoader;
@@ -21,6 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 public final class ItemDecoratorHandler {
     private final List<IItemDecorator> itemDecorators;
+    private final GlStateBackup stateBackup = new GlStateBackup();
 
     private static Map<Item, ItemDecoratorHandler> DECORATOR_LOOKUP = ImmutableMap.of();
 
@@ -47,17 +49,25 @@ public final class ItemDecoratorHandler {
         return DECORATOR_LOOKUP.getOrDefault(stack.getItem(), EMPTY);
     }
 
-    public void extractDecorations(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset, boolean main) {
+    public void render(GuiGraphics guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
         if (itemDecorators.isEmpty()) {
             return;
         }
 
+        RenderSystem.backupGlState(stateBackup);
+
+        resetRenderState();
         for (IItemDecorator itemDecorator : itemDecorators) {
-            if (main) {
-                itemDecorator.extractMainDecorations(guiGraphics, font, stack, xOffset, yOffset);
-            } else {
-                itemDecorator.extractAfterDecorations(guiGraphics, font, stack, xOffset, yOffset);
-            }
+            if (itemDecorator.render(guiGraphics, font, stack, xOffset, yOffset))
+                resetRenderState();
         }
+
+        RenderSystem.restoreGlState(stateBackup);
+    }
+
+    private void resetRenderState() {
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
     }
 }

@@ -1,40 +1,39 @@
 --- a/net/minecraft/world/level/biome/BiomeSpecialEffects.java
 +++ b/net/minecraft/world/level/biome/BiomeSpecialEffects.java
-@@ -73,6 +_,8 @@
+@@ -212,6 +_,8 @@
          }
      }
  
 +    @net.neoforged.fml.common.asm.enumextension.NamedEnum
 +    @net.neoforged.fml.common.asm.enumextension.NetworkedEnum(net.neoforged.fml.common.asm.enumextension.NetworkedEnum.NetworkCheck.CLIENTBOUND)
-     public enum GrassColorModifier implements StringRepresentable, IExtensibleEnum {
+     public static enum GrassColorModifier implements StringRepresentable, net.neoforged.fml.common.asm.enumextension.IExtensibleEnum {
          NONE("none") {
              @Override
-@@ -95,11 +_,23 @@
+@@ -234,12 +_,22 @@
          };
  
          private final String name;
-+        /// Neo: holds the color modifier to apply
 +        private final ColorModifier delegate;
          public static final Codec<BiomeSpecialEffects.GrassColorModifier> CODEC = StringRepresentable.fromEnum(BiomeSpecialEffects.GrassColorModifier::values);
  
--        public abstract int modifyColor(final double x, final double z, final int baseColor);
-+        // Neo: make non-abstract and defer to delegate modifier
-+        public int modifyColor(double x, double z, int baseColor) {
-+            return this.delegate.modifyGrassColor(x, z, baseColor);
+-        public abstract int modifyColor(double p_48065_, double p_48066_, int p_48067_);
++        public int modifyColor(double p_48065_, double p_48066_, int p_48067_) {
++            return delegate.modifyGrassColor(p_48065_, p_48066_, p_48067_);
 +        }
  
 +        @net.neoforged.fml.common.asm.enumextension.ReservedConstructor
-         GrassColorModifier(String name) {
-+            this(name, (_, _, color) -> color);
+         GrassColorModifier(String p_48058_) {
+             this.name = p_48058_;
++            this.delegate = null;
 +        }
 +
-+        /// Neo: constructor for modded grass color modifiers
 +        GrassColorModifier(String name, ColorModifier delegate) {
++            this.name = name;
 +            this.delegate = delegate;
-             this.name = name;
          }
  
-@@ -110,6 +_,16 @@
+         public String getName() {
+@@ -249,6 +_,15 @@
          @Override
          public String getSerializedName() {
              return this.name;
@@ -44,7 +43,6 @@
 +            return net.neoforged.fml.common.asm.enumextension.ExtensionInfo.nonExtended(BiomeSpecialEffects.GrassColorModifier.class);
 +        }
 +
-+        /// Neo: functional interface representing a modifier to apply to the grass color
 +        @FunctionalInterface
 +        public interface ColorModifier {
 +            int modifyGrassColor(double x, double z, int color);

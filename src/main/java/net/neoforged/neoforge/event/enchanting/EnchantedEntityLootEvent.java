@@ -13,19 +13,20 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.storage.loot.functions.EnchantedCountIncreaseFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceWithEnchantedBonusCondition;
-import net.neoforged.neoforge.event.entity.living.GetEquipmentDropChanceEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import org.jetbrains.annotations.ApiStatus;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
-/// Fired on the server when an entity is dropping loot and the level of a specific enchantment is being queried.
-///
-/// Notably, this fires when [EnchantedCountIncreaseFunction] or [LootItemRandomChanceWithEnchantedBonusCondition] are evaluated.
-/// Mods that implement similar loot conditions or functions should fire this event as well.
-///
-/// This event does not affect the drop chances of equipment. If you need to change that, use [GetEquipmentDropChanceEvent]
-///
-/// If you do not need the additional context of this event, prefer [GetEnchantmentLevelEvent] for managing enchantment levels.
+/**
+ * Fired on the server when an entity is dropping loot and the level of a specific enchantment is being queried.
+ * <p>
+ * Notably, this fires when {@link EnchantedCountIncreaseFunction} or {@link LootItemRandomChanceWithEnchantedBonusCondition} are evaluated.
+ * Mods that implement similar loot conditions or functions should fire this event as well.
+ * <p>
+ * This event does not affect the drop chances of equipment. If you need to change that, use {@link GetEnchantmentLevelEvent}.
+ * <p>
+ * If you do not need the additional context of this event, prefer {@link GetEnchantmentLevelEvent} for managing enchantment levels.
+ */
 public class EnchantedEntityLootEvent extends LivingEvent {
     private final DamageSource damageSource;
     private final Holder<Enchantment> enchantment;
@@ -39,9 +40,11 @@ public class EnchantedEntityLootEvent extends LivingEvent {
         this.enchantmentLevel = enchantmentLevel;
     }
 
-    /// Returns the entity that is dropping loot. This is generally the entity that was killed.
-    ///
-    /// To get the attacking entity, use the [#getDamageSource()] or the [#getAttacker()] helper.
+    /**
+     * Returns the entity that is dropping loot. This is generally the entity that was killed.
+     * <p>
+     * To get the attacking entity, use the {@link #getDamageSource() damage source} or the {@link #getAttacker()} helper.
+     */
     @Override
     public LivingEntity getEntity() {
         return super.getEntity();
@@ -61,7 +64,7 @@ public class EnchantedEntityLootEvent extends LivingEvent {
 
     /**
      * Sets the new enchantment level.
-     * 
+     *
      * @throws IllegalArgumentException if the enchantment level is negative.
      */
     public void setEnchantmentLevel(int enchantmentLevel) {
@@ -69,7 +72,7 @@ public class EnchantedEntityLootEvent extends LivingEvent {
         this.enchantmentLevel = enchantmentLevel;
     }
 
-    /// {@return the attacking entity} If living, the enchantment level was originally queried from that entity. To get the target entity, use [#getEntity()].
+    /** {@return the attacking entity} If living, the enchantment level was originally queried from that entity. To get the target entity, use {@link #getEntity()} */
     public @Nullable Entity getAttacker() {
         return this.damageSource.getEntity();
     }

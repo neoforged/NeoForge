@@ -1,52 +1,50 @@
 --- a/net/minecraft/nbt/CompoundTag.java
 +++ b/net/minecraft/nbt/CompoundTag.java
-@@ -47,13 +_,20 @@
-             }
+@@ -46,13 +_,19 @@
+             return compoundtag;
          }
  
-+        /// Neo: read the tag type and account the bytes occupied by it
-+        private static byte readNamedTagType(DataInput input, NbtAccounter accounter) throws IOException {
-+            accounter.accountBytes(2);
-+            return input.readByte();
++        private static byte readNamedTagType(DataInput p_302338_, NbtAccounter p_302362_) throws IOException {
++            p_302362_.accountBytes(2);
++            return p_302338_.readByte();
 +        }
 +
-         private static CompoundTag loadCompound(DataInput input, NbtAccounter accounter) throws IOException {
-             accounter.accountBytes(48L);
-             Map<String, Tag> values = new HashMap<>();
+         private static CompoundTag loadCompound(DataInput p_302338_, NbtAccounter p_302362_) throws IOException {
+             p_302362_.accountBytes(48L);
+             Map<String, Tag> map = Maps.newHashMap();
  
-             byte tagType;
--            while ((tagType = input.readByte()) != 0) {
--                String key = readString(input, accounter);
-+            while ((tagType = readNamedTagType(input, accounter)) != 0) {
-+                String key = accounter.readUTF(input.readUTF());
-+                accounter.accountBytes(4); // Neo: 4 extra bytes for the object allocation.
-                 Tag tag = CompoundTag.readNamedTagData(TagTypes.getType(tagType), key, input, accounter);
-                 if (values.put(key, tag) == null) {
-                     accounter.accountBytes(36L);
-@@ -166,6 +_,15 @@
-         this(new HashMap<>());
+             byte b0;
+-            while ((b0 = p_302338_.readByte()) != 0) {
+-                String s = readString(p_302338_, p_302362_);
++            while((b0 = readNamedTagType(p_302338_, p_302362_)) != 0) {
++                String s = p_302362_.readUTF(p_302338_.readUTF());
++                p_302362_.accountBytes(4); //Forge: 4 extra bytes for the object allocation.
+                 Tag tag = CompoundTag.readNamedTagData(TagTypes.getType(b0), s, p_302338_, p_302362_);
+                 if (map.put(s, tag) == null) {
+                     p_302362_.accountBytes(36L);
+@@ -168,6 +_,17 @@
+         this(Maps.newHashMap());
      }
  
-+    /// Neo: create a compound tag that is generally suitable to hold the given amount of entries
-+    /// without needing to resize the internal map.
-+    ///
-+    /// @param expectedEntries the expected number of entries that the compound tag will have
-+    /// @see HashMap#newHashMap(int)
++    /**
++     * Neo: create a compound tag that is generally suitable to hold the given amount of entries
++     * without needing to resize the internal map.
++     *
++     * @param expectedEntries the expected number of entries that the compound tag will have
++     * @see HashMap#newHashMap(int)
++     */
 +    public CompoundTag(int expectedEntries) {
 +        this(HashMap.newHashMap(expectedEntries));
 +    }
 +
      @Override
-     public void write(DataOutput output) throws IOException {
-         for (String key : this.tags.keySet()) {
-@@ -220,6 +_,10 @@
-     }
+     public void write(DataOutput p_128341_) throws IOException {
+         for (String s : this.tags.keySet()) {
+@@ -211,6 +_,7 @@
  
-     public @Nullable Tag put(String name, Tag tag) {
-+        // Neo: guard against null tags to avoid hard to diagnose issues later on
-+        if (tag == null) {
-+            throw new IllegalArgumentException("Invalid null NBT value with key " + name);
-+        }
-         return this.tags.put(name, tag);
+     @Nullable
+     public Tag put(String p_128366_, Tag p_128367_) {
++        if (p_128367_ == null) throw new IllegalArgumentException("Invalid null NBT value with key " + p_128366_);
+         return this.tags.put(p_128366_, p_128367_);
      }
  

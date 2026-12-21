@@ -11,7 +11,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 public final class FileUtils {
-    private FileUtils() {}
+    private FileUtils() {
+    }
 
     public static void writeStringSafe(Path destination, String content, Charset charset) throws IOException {
         if (!charset.newEncoder().canEncode(content)) {
@@ -30,7 +31,7 @@ public final class FileUtils {
     }
 
     public static OutputStream newSafeFileOutputStream(Path destination) throws IOException {
-        var uniqueId = ProcessHandle.current().pid() + "." + Thread.currentThread().threadId();
+        var uniqueId = ProcessHandle.current().pid() + "." + Thread.currentThread().getId();
 
         var tempFile = destination.resolveSibling(destination.getFileName().toString() + "." + uniqueId + ".tmp");
         var closed = new boolean[1];
@@ -45,7 +46,8 @@ public final class FileUtils {
                 } finally {
                     try {
                         Files.deleteIfExists(tempFile);
-                    } catch (IOException ignored) {}
+                    } catch (IOException ignored) {
+                    }
                     closed[0] = true;
                 }
             }

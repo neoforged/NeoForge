@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -18,34 +19,79 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.AdventureModePredicate;
+import net.minecraft.world.item.AnimalArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.ItemCapability;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /*
  * Extension added to ItemStack that bounces to ItemSack sensitive Item methods. Typically this is just for convince.
  */
-public interface IItemStackExtension extends ItemInstanceExtension {
+public interface IItemStackExtension {
     // Helpers for accessing Item data
     private ItemStack self() {
         return (ItemStack) this;
+    }
+
+    /**
+     * ItemStack sensitive version of {@link Item#getCraftingRemainingItem()}.
+     * Returns a full ItemStack instance of the result.
+     *
+     * @return The resulting ItemStack
+     */
+    default ItemStack getCraftingRemainingItem() {
+        return self().getItem().getCraftingRemainingItem(self());
+    }
+
+    /**
+     * ItemStack sensitive version of {@link Item#hasCraftingRemainingItem()}.
+     *
+     * @return True if this item has a crafting remaining item
+     */
+    default boolean hasCraftingRemainingItem() {
+        return self().getItem().hasCraftingRemainingItem(self());
+    }
+
+    /**
+     * Returns the fuel burn time for this item stack. If it is zero, this item is not a fuel.
+     * <p>
+     * Will never return a negative value.
+     * 
+     * @return the fuel burn time for this item stack in a furnace.
+     * @apiNote This method by default returns the {@code burn_time} specified in
+     *          the {@code furnace_fuels.json} file.
+     */
+    default int getBurnTime(@Nullable RecipeType<?> recipeType) {
+        if (self().isEmpty()) {
+            return 0;
+        }
+        int burnTime = self().getItem().getBurnTime(self(), recipeType);
+        if (burnTime < 0) {
+            throw new IllegalStateException("Stack of item " + BuiltInRegistries.ITEM.getKey(self().getItem()) + " has a negative burn time");
+        }
+        return EventHooks.getItemBurnTime(self(), burnTime, recipeType);
     }
 
     default InteractionResult onItemUseFirst(UseOnContext context) {
@@ -64,6 +110,17 @@ public interface IItemStackExtension extends ItemInstanceExtension {
 
             return enumactionresult;
         }
+    }
+
+    /**
+     * Queries if an item can perform the given action.
+     * See {@link ItemAbilities} for a description of each stock action
+     * 
+     * @param itemAbility The action being queried
+     * @return True if the stack can perform the action
+     */
+    default boolean canPerformAction(ItemAbility itemAbility) {
+        return self().getItem().canPerformAction(self(), itemAbility);
     }
 
     /**
@@ -92,6 +149,22 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     }
 
     /**
+     * Gets the gameplay level of the target enchantment on this stack.
+     * <p>
+     * Use in place of {@link EnchantmentHelper#getTagEnchantmentLevel} for gameplay logic.
+     * <p>
+     * Use {@link EnchantmentHelper#getEnchantmentsForCrafting} and {@link EnchantmentHelper#setEnchantments} when modifying the item's enchantments.
+     *
+     * @param enchantment The enchantment being checked for.
+     * @return The level of the enchantment, or 0 if not present.
+     * @see {@link #getAllEnchantments} to get all gameplay enchantments
+     */
+    default int getEnchantmentLevel(Holder<Enchantment> enchantment) {
+        int level = self().getItem().getEnchantmentLevel(self(), enchantment);
+        return EventHooks.getEnchantmentLevelSpecific(level, self(), enchantment);
+    }
+
+    /**
      * Gets the gameplay level of all enchantments on this stack.
      * <p>
      * Use in place of {@link ItemStack#getTagEnchantments()} for gameplay logic.
@@ -104,6 +177,55 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     default ItemEnchantments getAllEnchantments(RegistryLookup<Enchantment> lookup) {
         var enchantments = self().getItem().getAllEnchantments(self(), lookup);
         return EventHooks.getAllEnchantmentLevels(enchantments, self(), lookup);
+    }
+
+    /**
+     * ItemStack sensitive version of {@link Item#getEnchantmentValue()}.
+     *
+     * @return the enchantment value of this ItemStack
+     */
+    default int getEnchantmentValue() {
+        return self().getItem().getEnchantmentValue(self());
+    }
+
+    /**
+     * Override this to set a non-default armor slot for an ItemStack, but <em>do
+     * not use this to get the armor slot of said stack; for that, use
+     * {@link LivingEntity#getEquipmentSlotForItem(ItemStack)}.</em>
+     *
+     * @return the armor slot of the ItemStack, or {@code null} to let the default
+     *         vanilla logic as per {@code LivingEntity.getSlotForItemStack(stack)}
+     *         decide
+     */
+    @Nullable
+    default EquipmentSlot getEquipmentSlot() {
+        return self().getItem().getEquipmentSlot(self());
+    }
+
+    /**
+     * Can this Item disable a shield
+     *
+     * @param shield   The shield in question
+     * @param entity   The LivingEntity holding the shield
+     * @param attacker The LivingEntity holding the ItemStack
+     * @return True if this ItemStack can disable the shield in question.
+     */
+    default boolean canDisableShield(ItemStack shield, LivingEntity entity, LivingEntity attacker) {
+        return self().getItem().canDisableShield(self(), shield, entity, attacker);
+    }
+
+    /**
+     * Called when a entity tries to play the 'swing' animation.
+     *
+     * @param entity The entity swinging the item.
+     * @return True to cancel any further processing by {@link LivingEntity}
+     * @deprecated To be replaced with hand sensitive version in 21.2
+     * @see #onEntitySwing(LivingEntity, InteractionHand)
+     */
+    @SuppressWarnings("removal")
+    @Deprecated(forRemoval = true, since = "21.1")
+    default boolean onEntitySwing(LivingEntity entity) {
+        return self().getItem().onEntitySwing(self(), entity);
     }
 
     /**
@@ -159,7 +281,9 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     }
 
     /**
-     * Called every tick when this item is {@link DataComponents#EQUIPPABLE equipped} {@link EquipmentSlot#BODY as an armor item} by a {@link Mob} that can wear armor.
+     * Called every tick when this item is equipped {@linkplain Mob#isBodyArmorItem(ItemStack) as an armor item} by a horse {@linkplain Mob#canWearBodyArmor()} that can wear armor}.
+     * <p>
+     * In vanilla, only {@linkplain Horse horses} and {@linkplain Wolf wolves} can wear armor, and they can only equip items that extend {@link AnimalArmorItem}.
      *
      * @param level The level the horse is in
      * @param horse The horse wearing this item
@@ -178,6 +302,16 @@ public interface IItemStackExtension extends ItemInstanceExtension {
      */
     default boolean canEquip(EquipmentSlot armorType, LivingEntity entity) {
         return self().getItem().canEquip(self(), armorType, entity);
+    }
+
+    /**
+     * Allow or forbid the specific book/item combination as an anvil enchant
+     *
+     * @param book The book
+     * @return if the enchantment is allowed
+     */
+    default boolean isBookEnchantable(ItemStack book) {
+        return self().getItem().isBookEnchantable(self(), book);
     }
 
     /**
@@ -211,17 +345,17 @@ public interface IItemStackExtension extends ItemInstanceExtension {
      * @param pos    Block position in level
      * @param player The Player that is wielding the item
      */
-    default boolean doesSneakBypassUse(LevelReader level, BlockPos pos, Player player) {
+    default boolean doesSneakBypassUse(net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
         return self().isEmpty() || self().getItem().doesSneakBypassUse(self(), level, pos, player);
     }
 
     /**
-     * Determines if an item is repairable by combining, used by Repair recipes and Grindstone.
+     * Determines if a item is reparable, used by Repair recipes and Grindstone.
      *
-     * @return True if repairable by combining
+     * @return True if reparable
      */
-    default boolean isCombineRepairable() {
-        return self().getItem().isCombineRepairable(self());
+    default boolean isRepairable() {
+        return self().getItem().isRepairable(self());
     }
 
     /**
@@ -246,14 +380,40 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     }
 
     /**
-     * Whether this {@link Item} can be used to hide player's gaze from Endermen and Creakings.
+     * Whether this Item can be used to hide player head for enderman.
      *
-     * @param player The player watching the entity
-     * @param entity The entity the player is looking at, may be null
-     * @return true if this {@link Item} hides the player's gaze from the given entity
+     * @param player         The player watching the enderman
+     * @param endermanEntity The enderman that the player look
+     * @return true if this Item can be used.
      */
-    default boolean isGazeDisguise(Player player, @Nullable LivingEntity entity) {
-        return self().getItem().isGazeDisguise(self(), player, entity);
+    default boolean isEnderMask(Player player, EnderMan endermanEntity) {
+        return self().getItem().isEnderMask(self(), player, endermanEntity);
+    }
+
+    /**
+     * Used to determine if the player can use Elytra flight.
+     * This is called Client and Server side.
+     *
+     * @param entity The entity trying to fly.
+     * @return True if the entity can use Elytra flight.
+     */
+    default boolean canElytraFly(LivingEntity entity) {
+        return self().getItem().canElytraFly(self(), entity);
+    }
+
+    /**
+     * Used to determine if the player can continue Elytra flight,
+     * this is called each tick, and can be used to apply ItemStack damage,
+     * consume Energy, or what have you.
+     * For example the Vanilla implementation of this, applies damage to the
+     * ItemStack every 20 ticks.
+     *
+     * @param entity      The entity currently in Elytra flight.
+     * @param flightTicks The number of ticks the entity has been Elytra flying for.
+     * @return True if the entity should continue Elytra flight or False to stop.
+     */
+    default boolean elytraFlightTick(LivingEntity entity, int flightTicks) {
+        return self().getItem().elytraFlightTick(self(), entity, flightTicks);
     }
 
     /**
@@ -291,6 +451,21 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     }
 
     /**
+     * Get the food properties for this item.
+     * This is a bouncer for easier use of {@link IItemExtension#getFoodProperties(ItemStack, LivingEntity)}
+     *
+     * The @Nullable annotation was only added, due to the default method, also being @Nullable.
+     * Use this with a grain of salt, as if you return null here and true at {@link Item#isEdible()}, NPEs will occur!
+     *
+     * @param entity The entity which wants to eat the food. Be aware that this can be null!
+     * @return The current FoodProperties for the item.
+     */
+    @Nullable // read javadoc to find a potential problem
+    default FoodProperties getFoodProperties(@Nullable LivingEntity entity) {
+        return self().getItem().getFoodProperties(self(), entity);
+    }
+
+    /**
      * Whether this stack should be excluded (if possible) when selecting the target hotbar slot of a "pick" action.
      * By default, this returns true for enchanted stacks.
      *
@@ -321,13 +496,13 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     }
 
     /**
-     * Computes the gameplay attribute modifiers for this item stack. Used in place of direct access to {@link DataComponents#ATTRIBUTE_MODIFIERS}
+     * Computes the gameplay attribute modifiers for this item stack. Used in place of direct access to {@link DataComponents.ATTRIBUTE_MODIFIERS}
      * or {@link Item#getDefaultAttributeModifiers(ItemStack)} when querying attributes for gameplay purposes.
      * <p>
-     * This method first computes the default modifiers, using {@link DataComponents#ATTRIBUTE_MODIFIERS} if present, otherwise
+     * This method first computes the default modifiers, using {@link DataComponents.ATTRIBUTE_MODIFIERS} if present, otherwise
      * falling back to {@link Item#getDefaultAttributeModifiers(ItemStack)}.
      * <p>
-     * The {@link ItemAttributeModifierEvent} is then fired to allow external adjustments.
+     * The {@link ItemAttributeModifiersEvent} is then fired to allow external adjustments.
      */
     default ItemAttributeModifiers getAttributeModifiers() {
         ItemAttributeModifiers defaultModifiers = self().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
@@ -347,31 +522,5 @@ public interface IItemStackExtension extends ItemInstanceExtension {
      */
     default boolean canFitInsideContainerItems() {
         return self().getItem().canFitInsideContainerItems(self());
-    }
-
-    /// Called to damage an item held by this stack providing the [gliding flight attribute][net.neoforged.neoforge.common.NeoForgeMod#GLIDING_FLIGHT].
-    /// The default vanilla implementation is to damage the item by 1.
-    ///
-    /// If an entity has multiple items equipped that provide the gliding flight attribute, one of those items will be randomly selected
-    /// to be called with this method.
-    ///
-    /// @param wearer the entity wearing the item
-    /// @param slot   the equipment slot occupied by the item
-    /// @see IItemExtension#onGlideDamage(ItemStack, LivingEntity, EquipmentSlot)
-    default void onGlideDamage(LivingEntity wearer, EquipmentSlot slot) {
-        self().getItem().onGlideDamage(self(), wearer, slot);
-    }
-
-    /// Returns the mod ID (namespace) of the mod that *created* the item stack, instead of the mod that *registered* it.
-    /// For example, the potion item (added by vanilla or `minecraft`) would return the mod ID of the potion effect contained within.
-    /// If the creator mod ID cannot be identified clearly, the namespace of this item's ID is returned.
-    ///
-    /// Mods that register subitems for other mods can override this. Informational mods can call it to show the mod that created the item.
-    ///
-    /// @return the creator mod ID of the item stack
-    /// @throws NullPointerException if this method is called on an unregistered item stack
-    /// @see IItemExtension#getCreatorModId(ItemStack)
-    default String getCreatorModId() {
-        return self().getItem().getCreatorModId(self());
     }
 }

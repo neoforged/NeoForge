@@ -1,164 +1,247 @@
 --- a/net/minecraft/client/renderer/block/ModelBlockRenderer.java
 +++ b/net/minecraft/client/renderer/block/ModelBlockRenderer.java
-@@ -39,7 +_,8 @@
-     private final IntList computedTintValues = new IntArrayList();
+@@ -40,6 +_,7 @@
+         this.blockColors = p_110999_;
+     }
  
-     public ModelBlockRenderer(boolean ambientOcclusion, boolean cull, BlockColors blockColors) {
--        this.lighter = new BlockModelLighter();
-+        // Neo: replace lighter with enhanced implementation depending on config
-+        this.lighter = net.neoforged.neoforge.client.model.ao.EnhancedBlockModelLighter.newInstance();
-         this.ambientOcclusion = ambientOcclusion;
-         this.cull = cull;
-         this.blockColors = blockColors;
-@@ -53,11 +_,21 @@
-         BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos, BlockState blockState, BlockStateModel model, long seed
++    @Deprecated //Forge: Model data and render type parameter
+     public void tesselateBlock(
+         BlockAndTintGetter p_234380_,
+         BakedModel p_234381_,
+@@ -52,15 +_,35 @@
+         long p_234388_,
+         int p_234389_
      ) {
-         this.random.setSeed(seed);
--        model.collectParts(this.random, this.parts);
-+        // Neo: use level-aware part collection
-+        model.collectParts(level, pos, blockState, this.random, this.parts);
-         if (!this.parts.isEmpty()) {
-+            // Neo: reset internal state of the lighter
-+            this.lighter.reset();
-             try {
-                 Vec3 offset = blockState.getOffset(pos);
--                if (this.ambientOcclusion && blockState.getLightEmission() == 0 && this.parts.getFirst().useAmbientOcclusion()) {
-+                boolean perPartAO = net.neoforged.neoforge.client.config.NeoForgeClientConfig.INSTANCE.handleAmbientOcclusionPerPart.getAsBoolean();
-+                // Neo: use extended AO getter and level-sensitive light getter
-+                boolean useAO = this.ambientOcclusion && (perPartAO || switch(this.parts.getFirst().ambientOcclusion()) {
-+                    case TRUE -> true;
-+                    case DEFAULT -> blockState.getLightEmission(level, pos) == 0;
-+                    case FALSE -> false;
-+                });
-+                if (useAO) {
-                     this.tesselateAmbientOcclusion(output, x + (float)offset.x, y + (float)offset.y, z + (float)offset.z, this.parts, level, blockState, pos);
-                 } else {
-                     this.tesselateFlat(output, x + (float)offset.x, y + (float)offset.y, z + (float)offset.z, this.parts, level, blockState, pos);
-@@ -93,10 +_,24 @@
-     private void tesselateAmbientOcclusion(
-         BlockQuadOutput output, float x, float y, float z, List<BlockStateModelPart> parts, BlockAndTintGetter level, BlockState state, BlockPos pos
-     ) {
-+        boolean perPartAO = net.neoforged.neoforge.client.config.NeoForgeClientConfig.INSTANCE.handleAmbientOcclusionPerPart.getAsBoolean();
-+        // Neo: holds the light value used for per-part AO computation
-+        int lightEmission = -1;
-         int cacheValid = 0;
-         int shouldRenderFaceCache = 0;
+-        boolean flag = Minecraft.useAmbientOcclusion() && p_234382_.getLightEmission() == 0 && p_234381_.useAmbientOcclusion();
++        tesselateBlock(p_234380_, p_234381_, p_234382_, p_234383_, p_234384_, p_234385_, p_234386_, p_234387_, p_234388_, p_234389_, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
++    }
++    public void tesselateBlock(
++        BlockAndTintGetter p_234380_,
++        BakedModel p_234381_,
++        BlockState p_234382_,
++        BlockPos p_234383_,
++        PoseStack p_234384_,
++        VertexConsumer p_234385_,
++        boolean p_234386_,
++        RandomSource p_234387_,
++        long p_234388_,
++        int p_234389_,
++        net.neoforged.neoforge.client.model.data.ModelData modelData,
++        net.minecraft.client.renderer.RenderType renderType
++    ) {
++        boolean flag = Minecraft.useAmbientOcclusion() && switch(p_234381_.useAmbientOcclusion(p_234382_, modelData, renderType)) {
++            case TRUE -> true;
++            case DEFAULT -> p_234382_.getLightEmission(p_234380_, p_234383_) == 0;
++            case FALSE -> false;
++        };
+         Vec3 vec3 = p_234382_.getOffset(p_234380_, p_234383_);
+         p_234384_.translate(vec3.x, vec3.y, vec3.z);
  
-         for (BlockStateModelPart part : parts) {
-+            // Neo: use extended AO getter and level-sensitive light getter
-+            boolean ao = !perPartAO || switch (part.ambientOcclusion()) {
-+                case TRUE -> true;
-+                case DEFAULT -> {
-+                    if (lightEmission == -1) {
-+                        lightEmission = state.getLightEmission(level, pos);
-+                    }
-+                    yield lightEmission == 0;
-+                }
-+                case FALSE -> false;
-+            };
-             for (Direction direction : DIRECTIONS) {
-                 int cacheMask = 1 << direction.ordinal();
-                 boolean validCacheForDirection = (cacheValid & cacheMask) != 0;
-@@ -105,7 +_,8 @@
-                     List<BakedQuad> culledQuads = part.getQuads(direction);
-                     if (!culledQuads.isEmpty()) {
-                         if (!validCacheForDirection) {
--                            shouldRenderFace = this.shouldRenderFace(level, state, direction, this.scratchPos.setWithOffset(pos, direction));
-+                            // Neo: use level-sensitive occlusion check
-+                            shouldRenderFace = this.shouldRenderFace(level, pos, state, direction, this.scratchPos.setWithOffset(pos, direction));
-                             cacheValid |= cacheMask;
-                             if (shouldRenderFace) {
-                                 shouldRenderFaceCache |= cacheMask;
-@@ -113,7 +_,24 @@
-                         }
- 
-                         if (shouldRenderFace) {
-+                            BlockPos relativePos = this.scratchPos.setWithOffset(pos, direction);
-+                            // Neo: render without AO if requested by the part
-+                            if (!ao) {
-+                                int lightCoords = this.lighter.getLightCoords(state, level, relativePos);
-+
-+                                for (BakedQuad quad : culledQuads) {
-+                                    this.lighter.prepareQuadFlat(level, state, pos, lightCoords, quad, this.quadInstance);
-+                                    this.putQuadWithTint(output, x, y, z, level, state, pos, quad);
-+                                }
-+                                continue;
-+                            }
-                             for (BakedQuad quad : culledQuads) {
-+                                // Neo: render without AO if requested by the quad
-+                                if (!quad.materialInfo().ambientOcclusion()) {
-+                                    this.lighter.prepareQuadFlat(level, state, pos, -1, quad, this.quadInstance);
-+                                    this.putQuadWithTint(output, x, y, z, level, state, pos, quad);
-+                                    continue;
-+                                }
-                                 this.lighter.prepareQuadAmbientOcclusion(level, state, pos, quad, this.quadInstance);
-                                 this.putQuadWithTint(output, x, y, z, level, state, pos, quad);
-                             }
-@@ -122,7 +_,21 @@
-                 }
+         try {
+             if (flag) {
+-                this.tesselateWithAO(p_234380_, p_234381_, p_234382_, p_234383_, p_234384_, p_234385_, p_234386_, p_234387_, p_234388_, p_234389_);
++                this.tesselateWithAO(p_234380_, p_234381_, p_234382_, p_234383_, p_234384_, p_234385_, p_234386_, p_234387_, p_234388_, p_234389_, modelData, renderType);
+             } else {
+-                this.tesselateWithoutAO(p_234380_, p_234381_, p_234382_, p_234383_, p_234384_, p_234385_, p_234386_, p_234387_, p_234388_, p_234389_);
++                this.tesselateWithoutAO(p_234380_, p_234381_, p_234382_, p_234383_, p_234384_, p_234385_, p_234386_, p_234387_, p_234388_, p_234389_, modelData, renderType);
              }
- 
-+            // Neo: render without AO if requested by the part
-+            if (!ao) {
-+                for (BakedQuad quad : part.getQuads(null)) {
-+                    this.lighter.prepareQuadFlat(level, state, pos, -1, quad, this.quadInstance);
-+                    this.putQuadWithTint(output, x, y, z, level, state, pos, quad);
-+                }
-+                continue;
-+            }
-             for (BakedQuad quad : part.getQuads(null)) {
-+                // Neo: render without AO if requested by the quad
-+                if (!quad.materialInfo().ambientOcclusion()) {
-+                    this.lighter.prepareQuadFlat(level, state, pos, -1, quad, this.quadInstance);
-+                    this.putQuadWithTint(output, x, y, z, level, state, pos, quad);
-+                    continue;
-+                }
-                 this.lighter.prepareQuadAmbientOcclusion(level, state, pos, quad, this.quadInstance);
-                 this.putQuadWithTint(output, x, y, z, level, state, pos, quad);
-             }
-@@ -145,7 +_,8 @@
-                     if (!culledQuads.isEmpty()) {
-                         BlockPos relativePos = this.scratchPos.setWithOffset(pos, direction);
-                         if (!validCacheForDirection) {
--                            shouldRenderFace = this.shouldRenderFace(level, state, direction, relativePos);
-+                            // Neo: use level-sensitive occlusion check
-+                            shouldRenderFace = this.shouldRenderFace(level, pos, state, direction, relativePos);
-                             cacheValid |= cacheMask;
-                             if (shouldRenderFace) {
-                                 shouldRenderFaceCache |= cacheMask;
-@@ -171,6 +_,18 @@
+         } catch (Throwable throwable) {
+             CrashReport crashreport = CrashReport.forThrowable(throwable, "Tesselating block model");
+@@ -71,6 +_,7 @@
          }
      }
  
-+    /// Neo: overload of [#shouldRenderFace(BlockAndTintGetter, BlockState, Direction, BlockPos)] with level context
-+    private boolean shouldRenderFace(BlockAndTintGetter level, BlockPos pos, BlockState state, Direction direction, BlockPos neighborPos) {
-+        if (!this.cull) {
-+            return true;
-+        } else {
-+            BlockState neighborState = level.getBlockState(neighborPos);
-+            return Block.shouldRenderFace(level, pos, state, neighborState, direction);
-+        }
++    @Deprecated //Forge: Model data and render type parameter
+     public void tesselateWithAO(
+         BlockAndTintGetter p_234391_,
+         BakedModel p_234392_,
+@@ -83,6 +_,22 @@
+         long p_234399_,
+         int p_234400_
+     ) {
++         tesselateWithAO(p_234391_, p_234392_, p_234393_, p_234394_, p_234395_, p_234396_, p_234397_, p_234398_, p_234399_, p_234400_, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
 +    }
-+
-+    /// @deprecated Neo: use [#shouldRenderFace(BlockAndTintGetter, BlockPos, BlockState, Direction, BlockPos)] instead
-+    @Deprecated
-     private boolean shouldRenderFace(BlockAndTintGetter level, BlockState state, Direction direction, BlockPos neighborPos) {
-         if (!this.cull) {
-             return true;
-@@ -201,6 +_,16 @@
-         if (!this.tintSourcesInitialized) {
-             this.configureTintCache(state);
-             this.tintSourcesInitialized = true;
-+            // Neo: add support for blocks with dynamic tint amounts
-+            if (this.tintSources.isEmpty()) {
-+                net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions.of(state)
-+                        .collectDynamicTintValues(state, level, pos, this.computedTintValues);
-+                if (!this.computedTintValues.isEmpty()) {
-+                    for (int i = 0; i < this.computedTintValues.size(); i++) {
-+                        this.tintSources.add(null);
-+                    }
-+                }
-+            }
++    public void tesselateWithAO(
++        BlockAndTintGetter p_234391_,
++        BakedModel p_234392_,
++        BlockState p_234393_,
++        BlockPos p_234394_,
++        PoseStack p_234395_,
++        VertexConsumer p_234396_,
++        boolean p_234397_,
++        RandomSource p_234398_,
++        long p_234399_,
++        int p_234400_,
++        net.neoforged.neoforge.client.model.data.ModelData modelData,
++        net.minecraft.client.renderer.RenderType renderType
++    ) {
+         float[] afloat = new float[DIRECTIONS.length * 2];
+         BitSet bitset = new BitSet(3);
+         ModelBlockRenderer.AmbientOcclusionFace modelblockrenderer$ambientocclusionface = new ModelBlockRenderer.AmbientOcclusionFace();
+@@ -90,7 +_,7 @@
+ 
+         for (Direction direction : DIRECTIONS) {
+             p_234398_.setSeed(p_234399_);
+-            List<BakedQuad> list = p_234392_.getQuads(p_234393_, direction, p_234398_);
++            List<BakedQuad> list = p_234392_.getQuads(p_234393_, direction, p_234398_, modelData, renderType);
+             if (!list.isEmpty()) {
+                 blockpos$mutableblockpos.setWithOffset(p_234394_, direction);
+                 if (!p_234397_ || Block.shouldRenderFace(p_234393_, p_234391_, p_234394_, direction, blockpos$mutableblockpos)) {
+@@ -102,7 +_,7 @@
          }
  
-         if (tintIndex >= this.tintSources.size()) {
+         p_234398_.setSeed(p_234399_);
+-        List<BakedQuad> list1 = p_234392_.getQuads(p_234393_, null, p_234398_);
++        List<BakedQuad> list1 = p_234392_.getQuads(p_234393_, (Direction)null, p_234398_, modelData, renderType);
+         if (!list1.isEmpty()) {
+             this.renderModelFaceAO(
+                 p_234391_, p_234393_, p_234394_, p_234395_, p_234396_, list1, afloat, bitset, modelblockrenderer$ambientocclusionface, p_234400_
+@@ -110,6 +_,7 @@
+         }
+     }
+ 
++    @Deprecated //Forge: Model data and render type parameter
+     public void tesselateWithoutAO(
+         BlockAndTintGetter p_234402_,
+         BakedModel p_234403_,
+@@ -122,12 +_,28 @@
+         long p_234410_,
+         int p_234411_
+     ) {
++        tesselateWithoutAO(p_234402_, p_234403_, p_234404_, p_234405_, p_234406_, p_234407_, p_234408_, p_234409_, p_234410_, p_234411_, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
++    }
++    public void tesselateWithoutAO(
++        BlockAndTintGetter p_234402_,
++        BakedModel p_234403_,
++        BlockState p_234404_,
++        BlockPos p_234405_,
++        PoseStack p_234406_,
++        VertexConsumer p_234407_,
++        boolean p_234408_,
++        RandomSource p_234409_,
++        long p_234410_,
++        int p_234411_,
++        net.neoforged.neoforge.client.model.data.ModelData modelData,
++        net.minecraft.client.renderer.RenderType renderType
++    ) {
+         BitSet bitset = new BitSet(3);
+         BlockPos.MutableBlockPos blockpos$mutableblockpos = p_234405_.mutable();
+ 
+         for (Direction direction : DIRECTIONS) {
+             p_234409_.setSeed(p_234410_);
+-            List<BakedQuad> list = p_234403_.getQuads(p_234404_, direction, p_234409_);
++            List<BakedQuad> list = p_234403_.getQuads(p_234404_, direction, p_234409_, modelData, renderType);
+             if (!list.isEmpty()) {
+                 blockpos$mutableblockpos.setWithOffset(p_234405_, direction);
+                 if (!p_234408_ || Block.shouldRenderFace(p_234404_, p_234402_, p_234405_, direction, blockpos$mutableblockpos)) {
+@@ -138,7 +_,7 @@
+         }
+ 
+         p_234409_.setSeed(p_234410_);
+-        List<BakedQuad> list1 = p_234403_.getQuads(p_234404_, null, p_234409_);
++        List<BakedQuad> list1 = p_234403_.getQuads(p_234404_, null, p_234409_, modelData, renderType);
+         if (!list1.isEmpty()) {
+             this.renderModelFaceFlat(p_234402_, p_234404_, p_234405_, -1, p_234411_, true, p_234406_, p_234407_, list1, bitset);
+         }
+@@ -158,6 +_,7 @@
+     ) {
+         for (BakedQuad bakedquad : p_111018_) {
+             this.calculateShape(p_111013_, p_111014_, p_111015_, bakedquad.getVertices(), bakedquad.getDirection(), p_111019_, p_111020_);
++            if (!net.neoforged.neoforge.client.ClientHooks.calculateFaceWithoutAO(p_111013_, p_111014_, p_111015_, bakedquad, p_111020_.get(0), p_111021_.brightness, p_111021_.lightmap))
+             p_111021_.calculate(p_111013_, p_111014_, p_111015_, bakedquad.getDirection(), p_111019_, p_111020_, bakedquad.isShade());
+             this.putQuadData(
+                 p_111013_,
+@@ -323,6 +_,7 @@
+         }
+     }
+ 
++    @Deprecated //Forge: Model data and render type parameter
+     public void renderModel(
+         PoseStack.Pose p_111068_,
+         VertexConsumer p_111069_,
+@@ -334,16 +_,32 @@
+         int p_111075_,
+         int p_111076_
+     ) {
++        renderModel(p_111068_, p_111069_, p_111070_, p_111071_, p_111072_, p_111073_, p_111074_, p_111075_, p_111076_, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
++    }
++
++    public void renderModel(
++        PoseStack.Pose p_111068_,
++        VertexConsumer p_111069_,
++        @Nullable BlockState p_111070_,
++        BakedModel p_111071_,
++        float p_111072_,
++        float p_111073_,
++        float p_111074_,
++        int p_111075_,
++        int p_111076_,
++        net.neoforged.neoforge.client.model.data.ModelData modelData,
++        net.minecraft.client.renderer.RenderType renderType
++    ) {
+         RandomSource randomsource = RandomSource.create();
+         long i = 42L;
+ 
+         for (Direction direction : DIRECTIONS) {
+             randomsource.setSeed(42L);
+-            renderQuadList(p_111068_, p_111069_, p_111072_, p_111073_, p_111074_, p_111071_.getQuads(p_111070_, direction, randomsource), p_111075_, p_111076_);
++            renderQuadList(p_111068_, p_111069_, p_111072_, p_111073_, p_111074_, p_111071_.getQuads(p_111070_, direction, randomsource, modelData, renderType), p_111075_, p_111076_);
+         }
+ 
+         randomsource.setSeed(42L);
+-        renderQuadList(p_111068_, p_111069_, p_111072_, p_111073_, p_111074_, p_111071_.getQuads(p_111070_, null, randomsource), p_111075_, p_111076_);
++        renderQuadList(p_111068_, p_111069_, p_111072_, p_111073_, p_111074_, p_111071_.getQuads(p_111070_, null, randomsource, modelData, renderType), p_111075_, p_111076_);
+     }
+ 
+     private static void renderQuadList(
+@@ -724,22 +_,22 @@
+             int l = modelblockrenderer$cache.getLightColor(blockstate3, p_111168_, blockpos$mutableblockpos);
+             float f3 = modelblockrenderer$cache.getShadeBrightness(blockstate3, p_111168_, blockpos$mutableblockpos);
+             BlockState blockstate4 = p_111168_.getBlockState(
+-                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[0]).move(p_111171_)
++                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[0]) // Neo: remove move() to avoid oversampling (MC-43968)
+             );
+             boolean flag = !blockstate4.isViewBlocking(p_111168_, blockpos$mutableblockpos)
+                 || blockstate4.getLightBlock(p_111168_, blockpos$mutableblockpos) == 0;
+             BlockState blockstate5 = p_111168_.getBlockState(
+-                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[1]).move(p_111171_)
++                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[1]) // Neo: remove move() to avoid oversampling (MC-43968)
+             );
+             boolean flag1 = !blockstate5.isViewBlocking(p_111168_, blockpos$mutableblockpos)
+                 || blockstate5.getLightBlock(p_111168_, blockpos$mutableblockpos) == 0;
+             BlockState blockstate6 = p_111168_.getBlockState(
+-                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[2]).move(p_111171_)
++                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[2]) // Neo: remove move() to avoid oversampling (MC-43968)
+             );
+             boolean flag2 = !blockstate6.isViewBlocking(p_111168_, blockpos$mutableblockpos)
+                 || blockstate6.getLightBlock(p_111168_, blockpos$mutableblockpos) == 0;
+             BlockState blockstate7 = p_111168_.getBlockState(
+-                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[3]).move(p_111171_)
++                blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[3]) // Neo: remove move() to avoid oversampling (MC-43968)
+             );
+             boolean flag3 = !blockstate7.isViewBlocking(p_111168_, blockpos$mutableblockpos)
+                 || blockstate7.getLightBlock(p_111168_, blockpos$mutableblockpos) == 0;
+@@ -770,8 +_,9 @@
+             float f6;
+             int k1;
+             if (!flag2 && !flag1) {
+-                f6 = f;
+-                k1 = i;
++                // Neo: f6 is flanked by corner1, not corner0, so we must use corner1's edge values
++                f6 = f1;
++                k1 = j;
+             } else {
+                 blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[1]).move(modelblockrenderer$adjacencyinfo.corners[2]);
+                 BlockState blockstate11 = p_111168_.getBlockState(blockpos$mutableblockpos);
+@@ -782,8 +_,9 @@
+             float f7;
+             int l1;
+             if (!flag3 && !flag1) {
+-                f7 = f;
+-                l1 = i;
++                // Neo: f7 is flanked by corner1, not corner0, so we must use corner1's edge values
++                f7 = f1;
++                l1 = j;
+             } else {
+                 blockpos$mutableblockpos.setWithOffset(blockpos, modelblockrenderer$adjacencyinfo.corners[1]).move(modelblockrenderer$adjacencyinfo.corners[3]);
+                 BlockState blockstate12 = p_111168_.getBlockState(blockpos$mutableblockpos);

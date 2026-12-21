@@ -5,8 +5,9 @@
 
 package net.neoforged.neoforge.client.extensions;
 
-import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
-import net.minecraft.client.renderer.block.dispatch.ModelState;
+import net.minecraft.client.renderer.block.model.Variant;
+import net.minecraft.client.resources.model.BlockModelRotation;
+import net.minecraft.client.resources.model.ModelState;
 
 public interface ModelStateExtension {
     private ModelState self() {
@@ -18,6 +19,6 @@ public interface ModelStateExtension {
      */
     default boolean mayApplyArbitraryRotation() {
         ModelState self = self();
-        return !(self instanceof BlockModelRotation || self instanceof BlockModelRotation.WithUvLock);
+        return !(self instanceof BlockModelRotation || self instanceof Variant);
     }
 }

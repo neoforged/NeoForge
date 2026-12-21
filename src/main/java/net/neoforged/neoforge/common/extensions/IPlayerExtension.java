@@ -5,25 +5,26 @@
 
 package net.neoforged.neoforge.common.extensions;
 
+import java.util.OptionalInt;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.network.IContainerFactory;
 
 public interface IPlayerExtension {
     private Player self() {
         return (Player) this;
-    }
-
-    default boolean hasCorrectToolForDrops(BlockState state, Level level, BlockPos pos) {
-        return EventHooks.doPlayerHarvestCheck(self(), state, level, pos);
     }
 
     /**
@@ -38,6 +39,40 @@ public interface IPlayerExtension {
         Vec3 eye = self().getEyePosition();
         AABB aabb = entity.getBoundingBox().inflate(entity.getPickRadius());
         return aabb.distanceToSqr(eye) < dist * dist;
+    }
+
+    /**
+     * Request to open a GUI on the client, from the server
+     * <p>
+     * Refer to {@link MenuType#create(IContainerFactory)} for creating a {@link MenuType} that can consume the
+     * extra data sent to the client by this method.
+     * <p>
+     * Use {@link FriendlyByteBuf#readBlockPos()} to read the position you pass to this method.
+     *
+     * @param menuProvider A supplier of container properties including the registry name of the container
+     * @param pos          A block pos, which will be encoded into the additional data for this request, after
+     *                     data written by {@link IMenuProviderExtension#writeClientSideData(AbstractContainerMenu, RegistryFriendlyByteBuf)}.
+     *
+     */
+    default OptionalInt openMenu(MenuProvider menuProvider, BlockPos pos) {
+        return openMenu(menuProvider, buf -> buf.writeBlockPos(pos));
+    }
+
+    /**
+     * Request to open a GUI on the client, from the server
+     * <p>
+     * Refer to {@link MenuType#create(IContainerFactory)} for creating a {@link MenuType} that can consume the
+     * extra data sent to the client by this method.
+     * <p>
+     * The maximum size for #extraDataWriter is 32600 bytes.
+     *
+     * @param menuProvider    A supplier of container properties including the registry name of the container
+     * @param extraDataWriter Consumer to write any additional data the GUI needs.
+     *                        This data is written after {@link IMenuProviderExtension#writeClientSideData(AbstractContainerMenu, RegistryFriendlyByteBuf)}.
+     * @return The window ID of the opened GUI, or empty if the GUI could not be opened
+     */
+    default OptionalInt openMenu(MenuProvider menuProvider, Consumer<RegistryFriendlyByteBuf> extraDataWriter) {
+        return OptionalInt.empty();
     }
 
     /**

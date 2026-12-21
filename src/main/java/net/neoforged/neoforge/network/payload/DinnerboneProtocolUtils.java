@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
 
@@ -28,7 +28,7 @@ public final class DinnerboneProtocolUtils {
         throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
     }
 
-    public static final StreamCodec<FriendlyByteBuf, Set<Identifier>> CHANNELS_CODEC = StreamCodec.of(
+    public static final StreamCodec<FriendlyByteBuf, Set<ResourceLocation>> CHANNELS_CODEC = StreamCodec.of(
             DinnerboneProtocolUtils::writeChannels,
             DinnerboneProtocolUtils::readChannels);
 
@@ -40,9 +40,9 @@ public final class DinnerboneProtocolUtils {
      * @param buf the buffer
      * @return the channels
      */
-    private static Set<Identifier> readChannels(FriendlyByteBuf buf) {
+    private static Set<ResourceLocation> readChannels(FriendlyByteBuf buf) {
         final StringBuilder builder = new StringBuilder();
-        final Set<Identifier> channels = new HashSet<>();
+        final Set<ResourceLocation> channels = new HashSet<>();
 
         while (buf.isReadable()) {
             final char c = (char) buf.readByte();
@@ -58,7 +58,7 @@ public final class DinnerboneProtocolUtils {
         return channels;
     }
 
-    private static void parseAndAddChannel(StringBuilder builder, Set<Identifier> channels) {
+    private static void parseAndAddChannel(StringBuilder builder, Set<ResourceLocation> channels) {
         if (builder.length() > MAX_IDENTIFIER_LENGTH) {
             throw new DecoderException("Identifier too big " + builder.length() + " > " + MAX_IDENTIFIER_LENGTH + ".");
         }
@@ -69,7 +69,7 @@ public final class DinnerboneProtocolUtils {
 
         final String channel = builder.toString();
         try {
-            channels.add(Identifier.parse(channel));
+            channels.add(ResourceLocation.parse(channel));
         } catch (Exception e) {
             LOGGER.error("Invalid channel: {}", channel, e);
         } finally {
@@ -84,8 +84,8 @@ public final class DinnerboneProtocolUtils {
      * @param buf      the buffer
      * @param channels the channels
      */
-    private static void writeChannels(FriendlyByteBuf buf, Set<Identifier> channels) {
-        for (Identifier channel : channels) {
+    private static void writeChannels(FriendlyByteBuf buf, Set<ResourceLocation> channels) {
+        for (ResourceLocation channel : channels) {
             for (char c : channel.toString().toCharArray()) {
                 buf.writeByte(c);
             }

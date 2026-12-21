@@ -1,106 +1,96 @@
 --- a/net/minecraft/client/gui/screens/options/controls/KeyBindsScreen.java
 +++ b/net/minecraft/client/gui/screens/options/controls/KeyBindsScreen.java
-@@ -23,6 +_,16 @@
+@@ -23,6 +_,11 @@
      public long lastKeySelection;
      private KeyBindsList keyBindsList;
      private Button resetButton;
-+    /// Neo: holds the last pressed key for use in [#keyReleased] to configure the selected key mapping
++    // Neo: These are to hold the last key and modifier pressed so they can be checked in keyReleased
 +    private InputConstants.Key lastPressedKey = InputConstants.UNKNOWN;
-+    /// Neo: holds the last pressed modifier key for use in [#keyReleased] to configure the selected key mapping
 +    private InputConstants.Key lastPressedModifier = InputConstants.UNKNOWN;
-+    /// Neo: indicates whether the last pressed key is still held down
 +    private boolean isLastKeyHeldDown = false;
-+    /// Neo: indicates whether the last pressed modifier key is still held down
 +    private boolean isLastModifierHeldDown = false;
-+    /// Neo: set by KeyBindsList to ensure the key press that assigns selectedKey is ignored on release (doesn't itself get set as the value)
-+    boolean ignoreNextRelease = false;
  
-     public KeyBindsScreen(Screen lastScreen, Options options) {
-         super(lastScreen, options, TITLE);
-@@ -41,7 +_,8 @@
+     public KeyBindsScreen(Screen p_344996_, Options p_344771_) {
+         super(p_344996_, p_344771_, TITLE);
+@@ -41,7 +_,7 @@
      protected void addFooter() {
-         this.resetButton = Button.builder(Component.translatable("controls.resetAll"), button -> {
-             for (KeyMapping key : this.options.keyMappings) {
--                key.setKey(key.getDefaultKey());
-+                // Neo: reset to default, including the key modifier
-+                key.setToDefault();
+         this.resetButton = Button.builder(Component.translatable("controls.resetAll"), p_346345_ -> {
+             for (KeyMapping keymapping : this.options.keyMappings) {
+-                keymapping.setKey(keymapping.getDefaultKey());
++                keymapping.setToDefault();
              }
  
              this.keyBindsList.resetMappingAndUpdateButtons();
-@@ -90,15 +_,63 @@
+@@ -72,18 +_,68 @@
      @Override
-     public boolean keyPressed(KeyEvent event) {
+     public boolean keyPressed(int p_345810_, int p_345447_, int p_344981_) {
          if (this.selectedKey != null) {
-+            InputConstants.Key key = InputConstants.getKey(event);
-+            if (key.equals(InputConstants.UNKNOWN)) {
-+                return true;
-+            }
-+            // Neo: capture the pressed key for use in keyReleased to allow combining with a modifier
-+            if (this.lastPressedModifier == InputConstants.UNKNOWN && net.neoforged.neoforge.client.settings.KeyModifier.isKeyCodeModifier(key)) {
-+                this.lastPressedModifier = key;
-+                this.isLastModifierHeldDown = true;
+-            if (p_345810_ == 256) {
++            var key = InputConstants.getKey(p_345810_, p_345447_);
++            if (lastPressedModifier == InputConstants.UNKNOWN && net.neoforged.neoforge.client.settings.KeyModifier.isKeyCodeModifier(key)) {
++                lastPressedModifier = key;
++                isLastModifierHeldDown = true;
 +            } else {
-+                this.lastPressedKey = key;
-+                this.isLastKeyHeldDown = true;
++                lastPressedKey = key;
++                isLastKeyHeldDown = true;
 +            }
 +            return true;
 +        } else {
-+            return super.keyPressed(event);
++            return super.keyPressed(p_345810_, p_345447_, p_344981_);
 +        }
 +    }
 +
++    // Neo: This method is overridden to more easily handle modifier keys
 +    @Override
-+    public boolean keyReleased(KeyEvent event) {
-+        // Neo: apply captured key and modifier
-+        if (!this.ignoreNextRelease && this.selectedKey != null) {
-             if (event.isEscape()) {
++    public boolean keyReleased(int p_94715_, int p_94716_, int p_94717_) {
++        // We ignore events from keys with the scan code 63 as they're emitted
++        // (only as RELEASE, not PRESS) by Mac systems to indicate that "Fn" is being pressed
++        // See https://github.com/neoforged/NeoForge/issues/1683
++        if (this.selectedKey != null && (!net.minecraft.client.Minecraft.ON_OSX || p_94716_ != 63)) {
++            if (p_94715_ == 256) {
 +                this.selectedKey.setKeyModifierAndCode(net.neoforged.neoforge.client.settings.KeyModifier.NONE, InputConstants.UNKNOWN);
-                 this.selectedKey.setKey(InputConstants.UNKNOWN);
-+                this.lastPressedKey = InputConstants.UNKNOWN;
-+                this.lastPressedModifier = InputConstants.UNKNOWN;
-+                this.isLastKeyHeldDown = false;
-+                this.isLastModifierHeldDown = false;
+                 this.options.setKey(this.selectedKey, InputConstants.UNKNOWN);
++                lastPressedKey = InputConstants.UNKNOWN;
++                lastPressedModifier = InputConstants.UNKNOWN;
++                isLastKeyHeldDown = false;
++                isLastModifierHeldDown = false;
              } else {
-                 InputConstants.Key key = InputConstants.getKey(event);
--                if (key.equals(InputConstants.UNKNOWN)) {
-+
-+                if (this.lastPressedKey.equals(key)) {
-+                    this.isLastKeyHeldDown = false;
-+                } else if (this.lastPressedModifier.equals(key)) {
-+                    this.isLastModifierHeldDown = false;
+-                this.options.setKey(this.selectedKey, InputConstants.getKey(p_345810_, p_345447_));
+-            }
++                var key = InputConstants.getKey(p_94715_, p_94716_);
++                if (lastPressedKey.equals(key)) {
++                    isLastKeyHeldDown = false;
++                } else if (lastPressedModifier.equals(key)) {
++                    isLastModifierHeldDown = false;
 +                }
-+
-+                if (!this.isLastKeyHeldDown && !this.isLastModifierHeldDown) {
-+                    if (!this.lastPressedKey.equals(InputConstants.UNKNOWN)) {
+ 
++                if (!isLastKeyHeldDown && !isLastModifierHeldDown) {
++                    if (!lastPressedKey.equals(InputConstants.UNKNOWN)) {
 +                        this.selectedKey.setKeyModifierAndCode(
-+                              net.neoforged.neoforge.client.settings.KeyModifier.getKeyModifier(this.lastPressedModifier),
-+                              this.lastPressedKey
++                                net.neoforged.neoforge.client.settings.KeyModifier.getKeyModifier(lastPressedModifier),
++                                lastPressedKey
 +                        );
-+                        this.selectedKey.setKey(this.lastPressedKey);
++                        this.options.setKey(this.selectedKey, lastPressedKey);
 +                    } else {
 +                        this.selectedKey.setKeyModifierAndCode(
-+                              net.neoforged.neoforge.client.settings.KeyModifier.NONE,
-+                              this.lastPressedModifier
++                                net.neoforged.neoforge.client.settings.KeyModifier.NONE,
++                                lastPressedModifier
 +                        );
-+                        this.selectedKey.setKey(this.lastPressedModifier);
++                        this.options.setKey(this.selectedKey, lastPressedModifier);
 +                    }
-+                    this.lastPressedKey = InputConstants.UNKNOWN;
-+                    this.lastPressedModifier = InputConstants.UNKNOWN;
++                    lastPressedKey = InputConstants.UNKNOWN;
++                    lastPressedModifier = InputConstants.UNKNOWN;
 +                } else {
-                     return true;
-                 }
--
--                this.selectedKey.setKey(key);
-             }
- 
++                    return true;
++                }
++            }
              this.selectedKey = null;
-@@ -106,7 +_,8 @@
+             this.lastKeySelection = Util.getMillis();
              this.keyBindsList.resetMappingAndUpdateButtons();
              return true;
          } else {
--            return super.keyPressed(event);
-+            this.ignoreNextRelease = false;
-+            return super.keyReleased(event);
+-            return super.keyPressed(p_345810_, p_345447_, p_344981_);
++            return super.keyReleased(p_94715_, p_94716_, p_94717_);
          }
      }
- }
+ 

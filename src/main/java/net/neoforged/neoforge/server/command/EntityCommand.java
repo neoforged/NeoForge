@@ -11,24 +11,20 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.DimensionArgument;
-import net.minecraft.commands.arguments.StringArgument;
-import net.minecraft.commands.suggestions.SuggestionContext;
-import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -45,23 +41,22 @@ class EntityCommand {
         private static final SimpleCommandExceptionType INVALID_FILTER = new SimpleCommandExceptionType(CommandUtils.makeTranslatableWithFallback("commands.neoforge.entity.list.invalid"));
         private static final DynamicCommandExceptionType INVALID_DIMENSION = new DynamicCommandExceptionType(dim -> CommandUtils.makeTranslatableWithFallback("commands.neoforge.entity.list.invalidworld", dim));
         private static final SimpleCommandExceptionType NO_ENTITIES = new SimpleCommandExceptionType(CommandUtils.makeTranslatableWithFallback("commands.neoforge.entity.list.none"));
-        private static final SuggestionProvider<CommandSourceStack> SUGGEST_ENTITY_TYPES = SuggestionProviders.serverOnly((_, _, builder) -> SuggestionContext.suggest(BuiltInRegistries.ENTITY_TYPE.keySet().stream().map(Identifier::toString).map(StringArgumentType::escapeIfRequired), builder));
 
         static ArgumentBuilder<CommandSourceStack, ?> register() {
             return Commands.literal("list")
-                    .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)) //permission
-                    .then(Commands.argument("filter", StringArgument.string())
-                            .suggests(SUGGEST_ENTITY_TYPES)
+                    .requires(cs -> cs.hasPermission(2)) //permission
+                    .then(Commands.argument("filter", StringArgumentType.string())
+                            .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(BuiltInRegistries.ENTITY_TYPE.keySet().stream().map(ResourceLocation::toString).map(StringArgumentType::escapeIfRequired), builder))
                             .then(Commands.argument("dim", DimensionArgument.dimension())
-                                    .executes(ctx -> execute(ctx.getSource(), StringArgument.getString(ctx, "filter"), DimensionArgument.getDimension(ctx, "dim").dimension())))
-                            .executes(ctx -> execute(ctx.getSource(), StringArgument.getString(ctx, "filter"), ctx.getSource().getLevel().dimension())))
+                                    .executes(ctx -> execute(ctx.getSource(), StringArgumentType.getString(ctx, "filter"), DimensionArgument.getDimension(ctx, "dim").dimension())))
+                            .executes(ctx -> execute(ctx.getSource(), StringArgumentType.getString(ctx, "filter"), ctx.getSource().getLevel().dimension())))
                     .executes(ctx -> execute(ctx.getSource(), "*", ctx.getSource().getLevel().dimension()));
         }
 
         private static int execute(CommandSourceStack sender, String filter, ResourceKey<Level> dim) throws CommandSyntaxException {
             final String cleanFilter = filter.replace("?", ".?").replace("*", ".*?");
 
-            Set<Identifier> names = BuiltInRegistries.ENTITY_TYPE.keySet().stream().filter(n -> n.toString().matches(cleanFilter)).collect(Collectors.toSet());
+            Set<ResourceLocation> names = BuiltInRegistries.ENTITY_TYPE.keySet().stream().filter(n -> n.toString().matches(cleanFilter)).collect(Collectors.toSet());
 
             if (names.isEmpty())
                 throw INVALID_FILTER.create();
@@ -70,16 +65,16 @@ class EntityCommand {
             if (level == null)
                 throw INVALID_DIMENSION.create(dim);
 
-            Map<Identifier, MutablePair<Integer, Map<ChunkPos, Integer>>> list = Maps.newHashMap();
+            Map<ResourceLocation, MutablePair<Integer, Map<ChunkPos, Integer>>> list = Maps.newHashMap();
             level.getEntities().getAll().forEach(e -> {
                 MutablePair<Integer, Map<ChunkPos, Integer>> info = list.computeIfAbsent(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()), k -> MutablePair.of(0, Maps.newHashMap()));
-                ChunkPos chunk = ChunkPos.containing(e.blockPosition());
+                ChunkPos chunk = new ChunkPos(e.blockPosition());
                 info.left++;
                 info.right.put(chunk, info.right.getOrDefault(chunk, 0) + 1);
             });
 
             if (names.size() == 1) {
-                Identifier name = names.iterator().next();
+                ResourceLocation name = names.iterator().next();
                 Pair<Integer, Map<ChunkPos, Integer>> info = list.get(name);
                 if (info == null)
                     throw NO_ENTITIES.create();
@@ -97,15 +92,15 @@ class EntityCommand {
                 long limit = 10;
                 for (Map.Entry<ChunkPos, Integer> e : toSort) {
                     if (limit-- == 0) break;
-                    sender.sendSuccess(() -> Component.literal("  " + e.getValue() + ": " + e.getKey().x() + ", " + e.getKey().z()), false);
+                    sender.sendSuccess(() -> Component.literal("  " + e.getValue() + ": " + e.getKey().x + ", " + e.getKey().z), false);
                 }
                 return toSort.size();
             } else {
 
-                List<Pair<Identifier, Integer>> info = new ArrayList<>();
+                List<Pair<ResourceLocation, Integer>> info = new ArrayList<>();
                 list.forEach((key, value) -> {
                     if (names.contains(key)) {
-                        Pair<Identifier, Integer> of = Pair.of(key, value.left);
+                        Pair<ResourceLocation, Integer> of = Pair.of(key, value.left);
                         info.add(of);
                     }
                 });

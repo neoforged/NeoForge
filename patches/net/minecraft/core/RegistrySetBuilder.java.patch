@@ -1,117 +1,93 @@
 --- a/net/minecraft/core/RegistrySetBuilder.java
 +++ b/net/minecraft/core/RegistrySetBuilder.java
-@@ -67,6 +_,11 @@
-         return this;
+@@ -72,6 +_,10 @@
+         return this.add(p_256261_, Lifecycle.stable(), p_256010_);
      }
  
-+    /// Neo: {@return the keys of all registries modified by this builder}
 +    public List<? extends ResourceKey<? extends Registry<?>>> getEntryKeys() {
-+        return this.entries.stream().flatMap(RegistrySetBuilder.RegistryStub::requiredRegistries).toList();
++        return this.entries.stream().map(RegistrySetBuilder.RegistryStub::key).toList();
 +    }
 +
-     private static HolderLookup.Provider buildProviderWithContext(HolderLookup.Provider context, Stream<? extends HolderLookup.RegistryLookup<?>> newRegistries) {
-         Map<ResourceKey<? extends Registry<?>>, HolderLookup.RegistryLookup<?>> lookups = new HashMap<>();
-         context.listRegistries()
-@@ -84,6 +_,10 @@
-             newRegistry.freeze();
-             newRegistry.errorOnMissingHolders(state);
-             bootstrappedRegistries.add(newRegistry.registry());
-+
-+            if (!newRegistry.conditions.isEmpty()) {
-+                state.errors.add(new IllegalStateException("Registry " + newRegistry.registry.key() + " in non-patch registry set cannot contain conditions"));
+     private RegistrySetBuilder.BuildState createState(RegistryAccess p_256400_) {
+         RegistrySetBuilder.BuildState registrysetbuilder$buildstate = RegistrySetBuilder.BuildState.create(
+             p_256400_, this.entries.stream().map(RegistrySetBuilder.RegistryStub::key)
+@@ -185,16 +_,22 @@
+                 lazyholder.supplier = () -> cloner.clone((T)p_311483_.value(), p_312115_, p_311797_.getValue());
+                 map.put(resourcekey, lazyholder);
+             });
+-            HolderLookup.RegistryLookup<T> registrylookup1 = p_312725_.lookupOrThrow(p_311836_);
+-            registrylookup1.listElements().forEach(p_311506_ -> {
+-                ResourceKey<T> resourcekey = p_311506_.key();
+-                map.computeIfAbsent(resourcekey, p_311494_ -> {
+-                    RegistrySetBuilder.LazyHolder<T> lazyholder = new RegistrySetBuilder.LazyHolder<>(p_312323_, resourcekey);
+-                    lazyholder.supplier = () -> cloner.clone((T)p_311506_.value(), p_312725_, p_311797_.getValue());
+-                    return lazyholder;
++            Optional<HolderLookup.RegistryLookup<T>> lookup = p_312725_.lookup(p_311836_);
++            Lifecycle lifecycle;
++            if (lookup.isPresent()) {
++                HolderLookup.RegistryLookup<T> registrylookup1 = lookup.get();
++                registrylookup1.listElements().forEach(p_311506_ -> {
++                    ResourceKey<T> resourcekey = p_311506_.key();
++                    map.computeIfAbsent(resourcekey, p_311494_ -> {
++                        RegistrySetBuilder.LazyHolder<T> lazyholder = new RegistrySetBuilder.LazyHolder<>(p_312323_, resourcekey);
++                        lazyholder.supplier = () -> cloner.clone((T) p_311506_.value(), p_312725_, p_311797_.getValue());
++                        return lazyholder;
++                    });
+                 });
+-            });
+-            Lifecycle lifecycle = registrylookup.registryLifecycle().add(registrylookup1.registryLifecycle());
++                lifecycle = registrylookup.registryLifecycle().add(registrylookup1.registryLifecycle());
++            } else {
++                lifecycle = registrylookup.registryLifecycle();
 +            }
+             return lookupFromMap(p_311836_, lifecycle, p_312323_, map);
          }
- 
-         state.throwOnError();
-@@ -106,12 +_,17 @@
-             .toList();
-         RegistrySetBuilder.BuildState state = RegistrySetBuilder.BuildState.createAndApply(context, expandedEntries);
-         List<HolderLookup.RegistryLookup<?>> bootstrappedRegistries = new ArrayList<>(state.bootstrappedRegistries.size());
-+        Map<ResourceKey<? extends Registry<?>>, Map<ResourceKey<?>, List<net.neoforged.neoforge.common.conditions.ICondition>>> conditionsByRegistry = new HashMap<>();
- 
-         for (RegistrySetBuilder.BootstrappedRegistryState<?> newRegistry : state.bootstrappedRegistries.values()) {
-             newRegistry.bindHolders();
-             newRegistry.validatePatchHolders(state, fallbackProvider);
-             newRegistry.freeze();
-             bootstrappedRegistries.add(newRegistry.registry());
-+
-+            if (!newRegistry.conditions.isEmpty()) {
-+                conditionsByRegistry.put(newRegistry.registry.key(), Map.copyOf(newRegistry.conditions));
-+            }
-         }
- 
-         HolderLookup.Provider patchOnlyRegistries = buildProviderWithContext(context, bootstrappedRegistries.stream());
-@@ -119,7 +_,7 @@
-         HolderLookup.Provider fullPatchedRegistries = EmptyTagLookupWrapper.wrap(
-             PatchedRegistry.applyPatches(context, fallbackProvider, patchOnlyRegistries, clonerFactory, state.bootstrappedRegistries.keySet())
-         );
--        return new RegistrySetBuilder.PatchedRegistries(fullPatchedRegistries, patchOnlyRegistries);
-+        return new RegistrySetBuilder.PatchedRegistries(fullPatchedRegistries, patchOnlyRegistries, Map.copyOf(conditionsByRegistry));
      }
- 
-     private static <T> ResourceKey<? extends Registry<T>> eyerollCast(ResourceKey<? extends Registry<? extends T>> registryKey) {
-@@ -130,7 +_,11 @@
-         return entries.flatMap(RegistrySetBuilder.RegistryStub::requiredRegistries).distinct();
-     }
- 
--    private record BootstrappedRegistryState<T>(BootstrapRegistry<T> registry, Map<ResourceKey<T>, T> registeredValues) {
-+    private record BootstrappedRegistryState<T>(BootstrapRegistry<T> registry, Map<ResourceKey<T>, T> registeredValues, Map<ResourceKey<?>, List<net.neoforged.neoforge.common.conditions.ICondition>> conditions) {
-+        public BootstrappedRegistryState(BootstrapRegistry<T> registry, Map<ResourceKey<T>, T> registeredValues) {
-+            this(registry, registeredValues, new HashMap<>());
-+        }
-+
-         public static <T> RegistrySetBuilder.BootstrappedRegistryState<T> create(ResourceKey<? extends Registry<T>> key, Lifecycle lifecycle) {
-             BootstrapRegistry<T> newRegistry = new BootstrapRegistry<>(key, lifecycle);
-             return new RegistrySetBuilder.BootstrappedRegistryState<>(newRegistry, new HashMap<>());
-@@ -139,6 +_,14 @@
-         public BootstrapContext<T> createBootstrapContext(RegistrySetBuilder.BuildState state) {
-             return new BootstrapContext<T>() {
-                 @Override
-+                public Holder.Reference<T> register(ResourceKey<T> key, T value, net.neoforged.neoforge.common.conditions.ICondition... conditions) {
-+                    if (conditions.length > 0) {
-+                        BootstrappedRegistryState.this.conditions.put(key, List.of(conditions));
-+                    }
-+                    return this.register(key, value);
-+                }
-+
-+                @Override
-                 public Holder.Reference<T> register(ResourceKey<T> key, T value) {
-                     T previousValue = BootstrappedRegistryState.this.registeredValues.put(key, value);
-                     if (previousValue != null) {
-@@ -157,6 +_,12 @@
-                 public <S> Stream<Holder.Reference<S>> listContextElements(ResourceKey<? extends Registry<? extends S>> key) {
-                     return state.contextRegistries.lookupOrThrow(key).listElements();
+@@ -236,7 +_,7 @@
+             RegistrySetBuilder.UniversalLookup registrysetbuilder$universallookup = new RegistrySetBuilder.UniversalLookup(registrysetbuilder$universalowner);
+             Builder<ResourceLocation, HolderGetter<?>> builder = ImmutableMap.builder();
+             p_255995_.registries()
+-                .forEach(p_258197_ -> builder.put(p_258197_.key().location(), RegistrySetBuilder.wrapContextLookup(p_258197_.value().asLookup())));
++                .forEach(p_258197_ -> builder.put(p_258197_.key().location(), net.neoforged.neoforge.common.CommonHooks.wrapRegistryLookup(p_258197_.value().asLookup())));
+             p_256495_.forEach(p_256603_ -> builder.put(p_256603_.location(), registrysetbuilder$universallookup));
+             return new RegistrySetBuilder.BuildState(
+                 registrysetbuilder$universalowner, registrysetbuilder$universallookup, builder.build(), new HashMap<>(), list
+@@ -261,6 +_,11 @@
+                 public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> p_255961_) {
+                     return (HolderGetter<S>)BuildState.this.registries.getOrDefault(p_255961_.location(), BuildState.this.lookup);
                  }
 +
-+                /// Neo: {@return the lookup of the given registry, if available}
 +                @Override
-+                public <S> java.util.Optional<HolderLookup<S>> holderLookup(ResourceKey<? extends Registry<? extends S>> registry) {
-+                    return state.allRegistries.lookup(registry).map(lookup -> (HolderLookup<S>) lookup);
++                public <S> Optional<HolderLookup.RegistryLookup<S>> registryLookup(ResourceKey<? extends Registry<? extends S>> registry) {
++                    return Optional.ofNullable((HolderLookup.RegistryLookup<S>) BuildState.this.registries.get(registry.location()));
 +                }
              };
          }
  
-@@ -177,6 +_,11 @@
-         }
- 
-         public void validatePatchHolders(RegistrySetBuilder.BuildState state, HolderLookup.Provider fallback) {
-+            // Neo: ignore patched registries which don't exist in the fallback lookup (i.e. any modded registry)
-+            if (fallback.lookup(this.registry.key()).isEmpty()) {
-+                return;
-+            }
-+
-             HolderLookup<T> baseRegistry = fallback.lookupOrThrow(this.registry.key());
-             this.registry
-                 .removeIf(
-@@ -252,7 +_,10 @@
-         }
-     }
- 
--    public record PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches) implements RegistrySetBuilderPatchedRegistriesExtension {
-+    public record PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches, Map<ResourceKey<? extends Registry<?>>, Map<ResourceKey<?>, List<net.neoforged.neoforge.common.conditions.ICondition>>> conditionsByRegistry) implements RegistrySetBuilderPatchedRegistriesExtension {
-+        public PatchedRegistries(HolderLookup.Provider full, HolderLookup.Provider patches) {
-+            this(full, patches, Map.of());
+@@ -418,6 +_,26 @@
+         @Override
+         public Optional<Holder.Reference<Object>> get(ResourceKey<Object> p_256303_) {
+             return Optional.of(this.getOrCreate(p_256303_));
 +        }
-     }
++
++        @Override
++        public Stream<Holder.Reference<Object>> listElements() {
++            return holders.values().stream();
++        }
++
++        @Override
++        public Stream<ResourceKey<Object>> listElementIds() {
++            return holders.keySet().stream();
++        }
++
++        @Override
++        public Stream<HolderSet.Named<Object>> listTags() {
++            return Stream.empty();
++        }
++
++        @Override
++        public Stream<TagKey<Object>> listTagIds() {
++            return Stream.empty();
+         }
  
-     private interface RegistryStub {
+         <T> Holder.Reference<T> getOrCreate(ResourceKey<T> p_256298_) {

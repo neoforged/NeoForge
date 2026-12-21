@@ -1,29 +1,28 @@
 --- a/net/minecraft/world/flag/FeatureFlag.java
 +++ b/net/minecraft/world/flag/FeatureFlag.java
-@@ -3,9 +_,26 @@
+@@ -3,9 +_,25 @@
  public class FeatureFlag {
      final FeatureFlagUniverse universe;
      final long mask;
-+    /// Neo: holds the index into the extended mask array
 +    final int extMaskIndex;
-+    /// Neo: indicates whether this is a modded flag
 +    final boolean modded;
  
-+    /// @deprecated Neo: use [#FeatureFlag(FeatureFlagUniverse, int, int, boolean)] instead
++    /**
++     * @deprecated Neo: use {@link #FeatureFlag(FeatureFlagUniverse, int, int, boolean)} instead
++     */
 +    @Deprecated
-     FeatureFlag(FeatureFlagUniverse universe, int bit) {
-+        this(universe, bit, 0, false);
+     FeatureFlag(FeatureFlagUniverse p_249115_, int p_251067_) {
++        this(p_249115_, p_251067_, 0, false);
 +    }
 +
-+    FeatureFlag(FeatureFlagUniverse universe, int bit, int offset, boolean modded) {
-         this.universe = universe;
-         this.mask = 1L << bit;
++    FeatureFlag(FeatureFlagUniverse p_249115_, int p_251067_, int offset, boolean modded) {
+         this.universe = p_249115_;
+         this.mask = 1L << p_251067_;
 +        this.extMaskIndex = offset - 1;
 +        this.modded = modded;
 +    }
 +
-+    /// Neo: {@return whether this is a modded flag}
 +    public boolean isModded() {
-+        return this.modded;
++        return modded;
      }
  }

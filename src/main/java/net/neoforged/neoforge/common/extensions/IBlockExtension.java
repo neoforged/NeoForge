@@ -7,16 +7,15 @@ package net.neoforged.neoforge.common.extensions;
 
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import net.minecraft.client.Camera;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.TriState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,11 +25,14 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
-import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
+import net.minecraft.world.entity.projectile.WitherSkull;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
-import net.minecraft.world.level.BlockAndLightGetter;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Explosion;
@@ -38,49 +40,53 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.SignalGetter;
-import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BeaconBeamBlock;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.CandleCakeBlock;
-import net.minecraft.world.level.block.ComparatorBlock;
-import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.GrowingPlantHeadBlock;
 import net.minecraft.world.level.block.HalfTransparentBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.ObserverBlock;
+import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.levelgen.feature.TreeFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
-import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.common.DataMapHooks;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.enums.BubbleColumnDirection;
-import net.neoforged.neoforge.common.util.BlockRelocability;
+import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelDataManager;
-import net.neoforged.neoforge.registries.datamaps.builtin.Flammable;
-import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("deprecation")
 public interface IBlockExtension {
@@ -148,18 +154,6 @@ public interface IBlockExtension {
      */
     default int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
         return state.getLightEmission();
-    }
-
-    /// {@return whether this block should render as emissive}
-    ///
-    /// A block marked as emissive will be rendered as fullbright with AO
-    /// and emit a small amount of fake light.
-    ///
-    /// @param state The state of this block
-    /// @param level The level this block is in
-    /// @param pos   The position of this block
-    default boolean isEmissiveRendering(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.emissiveRendering();
     }
 
     /**
@@ -237,14 +231,13 @@ public interface IBlockExtension {
      *
      * @param state       The current state.
      * @param level       The current level
-     * @param pos         Block position in level
      * @param player      The player damaging the block, may be null
-     * @param toolStack   The players main-hand prior to destroying the block and applying damage to the tool.
+     * @param pos         Block position in level
      * @param willHarvest The result of {@link #canHarvestBlock}, if called on the server by a non-creative player, otherwise always false.
      * @param fluid       The current fluid state at current position
      * @return True if the block is actually destroyed.
      */
-    default boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, ItemStack toolStack, boolean willHarvest, FluidState fluid) {
+    default boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         if (level.isClientSide()) {
             // On the client, vanilla calls Level#setBlock, per MultiPlayerGameMode#destroyBlock
             return level.setBlock(pos, fluid.createLegacyBlock(), 11);
@@ -255,10 +248,10 @@ public interface IBlockExtension {
     }
 
     /**
-     * Called when a block is removed by {@link PushReaction#POPPED}. This is responsible for
+     * Called when a block is removed by {@link PushReaction#DESTROY}. This is responsible for
      * actually destroying the block, and the block is intact at time of call.
      * <p>
-     * Will only be called if {@link BlockState#getPistonPushReaction} returns {@link PushReaction#POPPED}.
+     * Will only be called if {@link BlockState#getPistonPushReaction} returns {@link PushReaction#DESTROY}.
      * <p>
      * Note: When used in multiplayer, this is called on both client and
      * server sides!
@@ -272,6 +265,24 @@ public interface IBlockExtension {
     default void onDestroyedByPushReaction(BlockState state, Level level, BlockPos pos, Direction pushDirection, FluidState fluid) {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_CLIENTS);
         level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(state));
+    }
+
+    /**
+     * Determines if this block is classified as a bed, replacing <code>instanceof BedBlock</code> checks.
+     * <p>
+     * If true, players may sleep in it, though the block must manually put the player to sleep
+     * by calling {@link Player#startSleepInBed} from {@link BlockBehaviour#useWithoutItem} or similar.
+     * <p>
+     * If you want players to be able to respawn at your bed, you also need to override {@link #getRespawnPosition}.
+     *
+     * @param state   The current state
+     * @param level   The current level
+     * @param pos     Block position in level
+     * @param sleeper The sleeping entity.
+     * @return True to treat this as a bed
+     */
+    default boolean isBed(BlockState state, BlockGetter level, BlockPos pos, LivingEntity sleeper) {
+        return self() instanceof BedBlock;
     }
 
     /**
@@ -289,6 +300,31 @@ public interface IBlockExtension {
     }
 
     /**
+     * Called when a user either starts or stops sleeping in the bed.
+     *
+     * @param level    The current level
+     * @param pos      Block position in level
+     * @param sleeper  The sleeper or camera entity, null in some cases.
+     * @param occupied True if we are occupying the bed, or false if they are stopping use of the bed
+     */
+    default void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+        level.setBlock(pos, state.setValue(BedBlock.OCCUPIED, occupied), 3);
+    }
+
+    /**
+     * Returns the direction of the block. Same values that
+     * are returned by BlockDirectional. Called every frame tick for every living entity. Be VERY fast.
+     *
+     * @param state The current state
+     * @param level The current level
+     * @param pos   Block position in level
+     * @return Bed direction
+     */
+    default Direction getBedDirection(BlockState state, LevelReader level, BlockPos pos) {
+        return state.getValue(HorizontalDirectionalBlock.FACING);
+    }
+
+    /**
      * Location sensitive version of getExplosionResistance
      *
      * @param level     The current level
@@ -301,12 +337,14 @@ public interface IBlockExtension {
     }
 
     /**
+     *
      * Called when A user uses the creative pick block button on this block
      *
+     * @param target The full target the player is looking at
      * @return A ItemStack to add to the player's inventory, empty itemstack if nothing should be added.
      */
-    default ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
-        return state.getCloneItemStack(level, pos, includeData);
+    default ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+        return self().getCloneItemStack(level, pos, state);
     }
 
     /**
@@ -342,41 +380,6 @@ public interface IBlockExtension {
     }
 
     /**
-     * Allows a block to override the standard fall sound played in {@link LivingEntity#playBlockFallSound()}.
-     *
-     * @param state  The block being fallen onto
-     * @param level  The level which the block is in
-     * @param pos    The position of the block in the level
-     * @param entity The entity falling onto the block
-     */
-    default void playFallSound(BlockState state, Level level, BlockPos pos, LivingEntity entity) {
-        BlockSoundSet soundSet = state.getSounds(level, pos, entity);
-        soundSet.fallSound().ifPresent(fallSound -> entity.playSound(fallSound, soundSet.volume() * 0.5F, soundSet.pitch() * 0.75F));
-    }
-
-    /**
-     * Allows a block to override the standard step sound played in:
-     * <ul>
-     * <li>{@link Entity#playCombinationStepSounds(BlockState, BlockState, BlockPos, BlockPos)} (primary step sound only)</li>
-     * <li>{@link Entity#playMuffledStepSound(BlockState, BlockPos)} (usually the secondary sound in a call to the above method)</li>
-     * <li>{@link Entity#playStepSound(BlockPos, BlockState)} (simple step sound)</li>
-     * </ul>
-     * The volume and pitch of any sound played in this method should be multiplied with the provided multipliers to
-     * replicate the behavior of the callers.
-     *
-     * @param state            The block being stepped on
-     * @param level            The level which the block is in
-     * @param pos              The position of the block in the level
-     * @param entity           The entity stepping on the block
-     * @param volumeMultiplier The volume multiplier to apply to the step sound being played
-     * @param pitchMultiplier  The pitch multiplier to apply to the step sound being played
-     */
-    default void playStepSound(BlockState state, Level level, BlockPos pos, Entity entity, float volumeMultiplier, float pitchMultiplier) {
-        BlockSoundSet soundSet = state.getSounds(level, pos, entity);
-        soundSet.stepSound().ifPresent(stepSound -> entity.playSound(stepSound, soundSet.volume() * volumeMultiplier, soundSet.pitch() * pitchMultiplier));
-    }
-
-    /**
      * Determines if this block either force allow or force disallow a plant from being placed on it. (Or pass and let the plant's decision win)
      * This will be called in plant's canSurvive method and/or mayPlace method.
      *
@@ -407,10 +410,10 @@ public interface IBlockExtension {
      * @param placeFunction Function to set blocks in the level for the tree, use this instead of the level directly
      * @param randomSource  The random source
      * @param pos           Position of the block to be set to dirt
-     * @param tree          Configuration of the trunk placer. Consider azalea trees, which should place rooted dirt instead of regular dirt.
+     * @param config        Configuration of the trunk placer. Consider azalea trees, which should place rooted dirt instead of regular dirt.
      * @return True to ignore vanilla behaviour
      */
-    default boolean onTreeGrow(BlockState state, WorldGenLevel level, BiConsumer<BlockPos, BlockState> placeFunction, RandomSource randomSource, BlockPos pos, TreeFeature tree) {
+    default boolean onTreeGrow(BlockState state, LevelReader level, BiConsumer<BlockPos, BlockState> placeFunction, RandomSource randomSource, BlockPos pos, TreeConfiguration config) {
         return false;
     }
 
@@ -424,10 +427,37 @@ public interface IBlockExtension {
      * @return True if the soil should be considered fertile.
      */
     default boolean isFertile(BlockState state, BlockGetter level, BlockPos pos) {
-        if (state.getBlock() instanceof FarmlandBlock)
-            return state.getValue(FarmlandBlock.MOISTURE) > 0;
+        if (state.getBlock() instanceof FarmBlock)
+            return state.getValue(FarmBlock.MOISTURE) > 0;
 
         return false;
+    }
+
+    /**
+     * Determines if this block can be used as the frame of a conduit.
+     *
+     * @param level   The current level
+     * @param pos     Block position in level
+     * @param conduit Conduit position in level
+     * @return True, to support the conduit, and make it active with this block.
+     */
+    default boolean isConduitFrame(BlockState state, LevelReader level, BlockPos pos, BlockPos conduit) {
+        return state.getBlock() == Blocks.PRISMARINE ||
+                state.getBlock() == Blocks.PRISMARINE_BRICKS ||
+                state.getBlock() == Blocks.SEA_LANTERN ||
+                state.getBlock() == Blocks.DARK_PRISMARINE;
+    }
+
+    /**
+     * Determines if this block can be used as part of a frame of a nether portal.
+     *
+     * @param state The current state
+     * @param level The current level
+     * @param pos   Block position in level
+     * @return True, to support being part of a nether portal frame, false otherwise.
+     */
+    default boolean isPortalFrame(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.is(Blocks.OBSIDIAN);
     }
 
     /**
@@ -456,9 +486,21 @@ public interface IBlockExtension {
      * @param pos   Block position in level
      * @return The amount of enchanting power this block produces.
      */
-    default float getEnchantPowerBonus(BlockState state, BlockGetter level, BlockPos pos) {
+    default float getEnchantPowerBonus(BlockState state, LevelReader level, BlockPos pos) {
         return state.is(BlockTags.ENCHANTMENT_POWER_PROVIDER) ? 1 : 0;
     }
+
+    /**
+     * Called when a block entity on a side of this block changes, is created, or is destroyed.
+     *
+     * <p>This method is not suitable for listening to capability invalidations.
+     * For capability invalidations specifically, use {@link BlockCapabilityCache} instead.
+     *
+     * @param level    The level
+     * @param pos      Block position in level
+     * @param neighbor Block position of neighbor
+     */
+    default void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {}
 
     /**
      * Called to determine whether to allow the block to handle its own indirect power rather than using the default rules.
@@ -472,28 +514,30 @@ public interface IBlockExtension {
         return state.isRedstoneConductor(level, pos);
     }
 
-    /// Returns whether this block should have [Block#neighborChanged(BlockState, Level, BlockPos, Block, Orientation, boolean)]
-    /// called on it when the analog output of an adjacent block changes.
-    ///
-    /// @param state    The state of this block
-    /// @param level    The level this block is in
-    /// @param pos      The position this block is at
-    /// @param side     The side of this block where the analog signal changed
-    /// @param indirect Whether the signal is indirect (transmitted through another block)
-    /// @return whether this block reacts to analog signal changes
-    default boolean handlesAnalogSignal(BlockState state, LevelReader level, BlockPos pos, Direction side, boolean indirect) {
-        return this instanceof ComparatorBlock && side.getAxis().isHorizontal();
+    /**
+     * If this block should be notified of weak changes.
+     * Weak changes are changes 1 block away through a solid block.
+     * Similar to comparators.
+     *
+     * @param level The current level
+     * @param pos   Block position in level
+     * @return true To be notified of changes
+     */
+    default boolean getWeakChanges(BlockState state, LevelReader level, BlockPos pos) {
+        return false;
     }
 
-    /// Level-sensitive overload of [BlockBehaviour#getSounds(BlockState)]
-    ///
-    /// @param state  The state
-    /// @param level  The level
-    /// @param pos    The position. Note that the level may not necessarily have `state` here!
-    /// @param entity The entity that is breaking/stepping on/placing/hitting/falling on this block, or null if no entity is in this context
-    /// @return the sound set to use
-    default Optional<ResourceKey<BlockSoundSet>> getSounds(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        return state.getSounds();
+    /**
+     * Sensitive version of getSoundType
+     *
+     * @param state  The state
+     * @param level  The level
+     * @param pos    The position. Note that the level may not necessarily have {@code state} here!
+     * @param entity The entity that is breaking/stepping on/placing/hitting/falling on this block, or null if no entity is in this context
+     * @return A SoundType to use
+     */
+    default SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
+        return state.getSoundType();
     }
 
     /**
@@ -505,9 +549,8 @@ public interface IBlockExtension {
      */
     @Nullable
     default Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
-        if (self() instanceof BeaconBeamBlock block) {
-            return block.getColor();
-        }
+        if (self() instanceof BeaconBeamBlock)
+            return ((BeaconBeamBlock) self()).getColor().getTextureDiffuseColor();
         return null;
     }
 
@@ -538,7 +581,7 @@ public interface IBlockExtension {
      */
     @Nullable
     default PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
-        return state.getBlock() == Blocks.LAVA ? PathType.LAVA : state.isBurning(level, pos) ? PathType.FIRE : null;
+        return state.getBlock() == Blocks.LAVA ? PathType.LAVA : state.isBurning(level, pos) ? PathType.DAMAGE_FIRE : null;
     }
 
     /**
@@ -556,8 +599,8 @@ public interface IBlockExtension {
      */
     @Nullable
     default PathType getAdjacentBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob, PathType originalType) {
-        if (state.is(Blocks.SWEET_BERRY_BUSH)) return PathType.DAMAGING_IN_NEIGHBOR;
-        else if (WalkNodeEvaluator.isBurningBlock(state)) return PathType.FIRE_IN_NEIGHBOR;
+        if (state.is(Blocks.SWEET_BERRY_BUSH)) return PathType.DANGER_OTHER;
+        else if (WalkNodeEvaluator.isBurningBlock(state)) return PathType.DANGER_FIRE;
         else return null;
     }
 
@@ -590,64 +633,57 @@ public interface IBlockExtension {
         return state.isStickyBlock() || other.isStickyBlock();
     }
 
-    /// Called when fire is updating, checks if a block face can catch fire.
-    ///
-    /// @param state     The current state
-    /// @param level     The current level
-    /// @param pos       Block position in level
-    /// @param direction The direction that the fire is coming from
-    /// @return True if the face can be on fire, false otherwise.
+    /**
+     * Chance that fire will spread and consume this block.
+     * 300 being a 100% chance, 0, being a 0% chance.
+     *
+     * @param state     The current state
+     * @param level     The current level
+     * @param pos       Block position in level
+     * @param direction The direction that the fire is coming from
+     * @return A number ranging from 0 to 300 relating used to determine if the block will be consumed by fire
+     */
+    default int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return ((FireBlock) Blocks.FIRE).getBurnOdds(state);
+    }
+
+    /**
+     * Called when fire is updating, checks if a block face can catch fire.
+     *
+     *
+     * @param state     The current state
+     * @param level     The current level
+     * @param pos       Block position in level
+     * @param direction The direction that the fire is coming from
+     * @return True if the face can be on fire, false otherwise.
+     */
     default boolean isFlammable(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return state.getIgniteOdds(level, pos, direction) > 0;
-    }
-
-    /// Called when fire is updating on a neighbor block.
-    /// The higher the number returned, the faster fire will spread around this block.
-    ///
-    /// @param state     The current state
-    /// @param level     The current level
-    /// @param pos       Block position in level
-    /// @param direction The direction that the fire is coming from
-    /// @return A number that is used to determine the speed of fire growth around the block
-    default int getIgniteOdds(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        if (state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
-            return 0;
-        }
-        Flammable flammable = state.getBlock().builtInRegistryHolder().getData(NeoForgeDataMaps.FLAMMABLE);
-        return flammable != null ? flammable.igniteOdds() : ((FireBlock) Blocks.FIRE).getIgniteOdds(state);
-    }
-
-    /// Chance that fire will spread and consume this block.
-    /// 300 being a 100% chance, 0, being a 0% chance.
-    ///
-    /// @param state     The current state
-    /// @param level     The current level
-    /// @param pos       Block position in level
-    /// @param direction The direction that the fire is coming from
-    /// @return A number ranging from 0 to 300 relating used to determine if the block will be consumed by fire
-    default int getBurnOdds(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        if (state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED)) {
-            return 0;
-        }
-        Flammable flammable = state.getBlock().builtInRegistryHolder().getData(NeoForgeDataMaps.FLAMMABLE);
-        return flammable != null ? flammable.burnOdds() : ((FireBlock) Blocks.FIRE).getBurnOdds(state);
+        return state.getFlammability(level, pos, direction) > 0;
     }
 
     /**
      * If the block is flammable, this is called when it gets lit on fire.
-     * <p>
-     * The return value determines whether a flint-and-steel in a dispenser was used successfully and should be damaged
      *
-     * @param state        The current state
-     * @param level        The current level
-     * @param pos          Block position in level
-     * @param direction    The direction that the fire is coming from
-     * @param igniter      The entity that lit the fire
-     * @param ignitionItem The item that was used to light the fire
-     * @return whether the block was successfully set on fire (i.e. TNT is allowed to explode and was primed)
+     * @param state     The current state
+     * @param level     The current level
+     * @param pos       Block position in level
+     * @param direction The direction that the fire is coming from
+     * @param igniter   The entity that lit the fire
      */
-    default boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction direction, @Nullable LivingEntity igniter, ItemStack ignitionItem) {
-        return true;
+    default void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction direction, @Nullable LivingEntity igniter) {}
+
+    /**
+     * Called when fire is updating on a neighbor block.
+     * The higher the number returned, the faster fire will spread around this block.
+     *
+     * @param state     The current state
+     * @param level     The current level
+     * @param pos       Block position in level
+     * @param direction The direction that the fire is coming from
+     * @return A number that is used to determine the speed of fire growth around the block
+     */
+    default int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return ((FireBlock) Blocks.FIRE).getIgniteOdds(state);
     }
 
     /**
@@ -700,7 +736,7 @@ public interface IBlockExtension {
      * @param pos       Block position in level
      * @param explosion The explosion instance affecting the block
      */
-    default void onBlockExploded(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion) {
+    default void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         self().wasExploded(level, pos, explosion);
     }
@@ -722,12 +758,14 @@ public interface IBlockExtension {
      * @param fluidState The state of the fluid
      * @return Whether the fluid overlay texture should be used
      */
-    default boolean shouldDisplayFluidOverlay(BlockState state, BlockAndLightGetter level, BlockPos pos, FluidState fluidState) {
+    default boolean shouldDisplayFluidOverlay(BlockState state, BlockAndTintGetter level, BlockPos pos, FluidState fluidState) {
         return state.getBlock() instanceof HalfTransparentBlock || state.getBlock() instanceof LeavesBlock;
     }
 
     /**
      * Returns the state that this block should transform into when right-clicked by a tool.
+     * For example: Used to determine if {@link ItemAbilities#AXE_STRIP an axe can strip},
+     * {@link ItemAbilities#SHOVEL_FLATTEN a shovel can path}, or {@link ItemAbilities#HOE_TILL a hoe can till}.
      * Returns {@code null} if nothing should happen.
      *
      * @param state       The current state
@@ -739,20 +777,46 @@ public interface IBlockExtension {
     @Nullable
     default BlockState getToolModifiedState(BlockState state, UseOnContext context, ItemAbility itemAbility, boolean simulate) {
         ItemStack itemStack = context.getItemInHand();
-        if (!itemStack.canPerformAction(itemAbility)) {
+        if (!itemStack.canPerformAction(itemAbility))
             return null;
-        }
 
-        if (ItemAbilities.SHEARS_TRIM == itemAbility) {
-            if (state.getBlock() instanceof GrowingPlantHeadBlock growingPlant && !growingPlant.isMaxAge(state)) {
-                if (!simulate) {
-                    context.getLevel().playSound(context.getPlayer(), context.getClickedPos(), SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (ItemAbilities.AXE_STRIP == itemAbility) {
+            return AxeItem.getAxeStrippingState(state);
+        } else if (ItemAbilities.AXE_SCRAPE == itemAbility) {
+            return WeatheringCopper.getPrevious(state).orElse(null);
+        } else if (ItemAbilities.AXE_WAX_OFF == itemAbility) {
+            Block waxOffBlock = DataMapHooks.getBlockUnwaxed(state.getBlock());
+            return Optional.ofNullable(waxOffBlock).map(block -> block.withPropertiesOf(state)).orElse(null);
+        } else if (ItemAbilities.SHOVEL_FLATTEN == itemAbility) {
+            return ShovelItem.getShovelPathingState(state);
+        } else if (ItemAbilities.HOE_TILL == itemAbility) {
+            // Logic copied from HoeItem#TILLABLES; needs to be kept in sync during updating
+            Block block = state.getBlock();
+            if (block == Blocks.ROOTED_DIRT) {
+                if (!simulate && !context.getLevel().isClientSide) {
+                    Block.popResourceFromFace(context.getLevel(), context.getClickedPos(), context.getClickedFace(), new ItemStack(Items.HANGING_ROOTS));
                 }
+                return Blocks.DIRT.defaultBlockState();
+            } else if ((block == Blocks.GRASS_BLOCK || block == Blocks.DIRT_PATH || block == Blocks.DIRT || block == Blocks.COARSE_DIRT) &&
+                    context.getLevel().getBlockState(context.getClickedPos().above()).isAir()) {
+                        return block == Blocks.COARSE_DIRT ? Blocks.DIRT.defaultBlockState() : Blocks.FARMLAND.defaultBlockState();
+                    }
+        } else if (ItemAbilities.SHEARS_TRIM == itemAbility) {
+            if (state.getBlock() instanceof GrowingPlantHeadBlock growingPlant && !growingPlant.isMaxAge(state)) {
+                if (!simulate)
+                    context.getLevel().playSound(context.getPlayer(), context.getClickedPos(), SoundEvents.GROWING_PLANT_CROP, SoundSource.BLOCKS, 1.0F, 1.0F);
                 return growingPlant.getMaxAgeState(state);
+            }
+        } else if (ItemAbilities.SHOVEL_DOUSE == itemAbility) {
+            if (state.getBlock() instanceof CampfireBlock && state.getValue(CampfireBlock.LIT)) {
+                if (!simulate) {
+                    CampfireBlock.dowse(context.getPlayer(), context.getLevel(), context.getClickedPos(), state);
+                }
+                return state.setValue(CampfireBlock.LIT, Boolean.valueOf(false));
             }
         } else if (ItemAbilities.FIRESTARTER_LIGHT == itemAbility) {
             if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
-                return state.setValue(BlockStateProperties.LIT, true);
+                return state.setValue(BlockStateProperties.LIT, Boolean.valueOf(true));
             }
         }
 
@@ -770,6 +834,48 @@ public interface IBlockExtension {
      */
     default boolean isScaffolding(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
         return state.is(Blocks.SCAFFOLDING);
+    }
+
+    /**
+     * Whether redstone dust should visually connect to this block on a given side
+     * <p>
+     * The default implementation is identical to
+     * {@code RedStoneWireBlock#shouldConnectTo(BlockState, Direction)}
+     *
+     * <p>
+     * {@link RedStoneWireBlock} updates its visual connection when
+     * {@link BlockState#updateShape(Direction, BlockState, LevelAccessor, BlockPos, BlockPos)}
+     * is called, this callback is used during the evaluation of its new shape.
+     *
+     * @param state     The current state
+     * @param level     The level
+     * @param pos       The block position in level
+     * @param direction The coming direction of the redstone dust connection (with respect to the block at pos)
+     * @return True if redstone dust should visually connect on the side passed
+     *         <p>
+     *         If the return value is evaluated based on level and pos (e.g. from BlockEntity), then the implementation of
+     *         this block should notify its neighbors to update their shapes when necessary. Consider using
+     *         {@link BlockState#updateNeighbourShapes(LevelAccessor, BlockPos, int, int)} or
+     *         {@link BlockState#updateShape(Direction, BlockState, LevelAccessor, BlockPos, BlockPos)}.
+     *         <p>
+     *         Example:
+     *         <p>
+     *         1. {@code yourBlockState.updateNeighbourShapes(level, yourBlockPos, UPDATE_ALL);}
+     *         <p>
+     *         2. {@code neighborState.updateShape(fromDirection, stateOfYourBlock, level, neighborBlockPos, yourBlockPos)},
+     *         where {@code fromDirection} is defined from the neighbor block's point of view.
+     */
+    default boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+        if (state.is(Blocks.REDSTONE_WIRE)) {
+            return true;
+        } else if (state.is(Blocks.REPEATER)) {
+            Direction facing = state.getValue(RepeaterBlock.FACING);
+            return facing == direction || facing.getOpposite() == direction;
+        } else if (state.is(Blocks.OBSERVER)) {
+            return direction == state.getValue(ObserverBlock.FACING);
+        } else {
+            return state.isSignalSource() && direction != null;
+        }
     }
 
     /**
@@ -800,6 +906,9 @@ public interface IBlockExtension {
      * will be called on the neighboring block.
      */
     default boolean supportsExternalFaceHiding(BlockState state) {
+        if (FMLEnvironment.dist.isClient()) {
+            return !ClientHooks.isBlockInSolidLayer(state);
+        }
         return true;
     }
 
@@ -826,14 +935,15 @@ public interface IBlockExtension {
      * <li>A coral can live</li>
      * </ul>
      *
-     * @param state  the state of the block being hydrated
-     * @param getter the getter which can get the block
-     * @param pos    the position of the block being hydrated
-     * @param fluid  the state of the fluid
+     * @param state    the state of the block being hydrated
+     * @param getter   the getter which can get the block
+     * @param pos      the position of the block being hydrated
+     * @param fluid    the state of the fluid
+     * @param fluidPos the position of the fluid
      * @return {@code true} if the block can be hydrated, {@code false} otherwise
      */
-    default boolean canBeHydrated(BlockState state, BlockGetter getter, BlockPos pos, FluidState fluid) {
-        return fluid.canHydrate(getter, state, pos);
+    default boolean canBeHydrated(BlockState state, BlockGetter getter, BlockPos pos, FluidState fluid, BlockPos fluidPos) {
+        return fluid.canHydrate(getter, fluidPos, state, pos);
     }
 
     /**
@@ -869,9 +979,9 @@ public interface IBlockExtension {
      * @param queryState The state of the block that is querying the appearance, or {@code null} if not applicable
      * @param queryPos   The position of the block that is querying the appearance, or {@code null} if not applicable
      * @return The appearance of this block on the given side. By default, the current state
-     * @see IBlockStateExtension#getAppearance(BlockAndLightGetter, BlockPos, Direction, BlockState, BlockPos)
+     * @see IBlockStateExtension#getAppearance(BlockAndTintGetter, BlockPos, Direction, BlockState, BlockPos)
      */
-    default BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side, @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
+    default BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side, @Nullable BlockState queryState, @Nullable BlockPos queryPos) {
         return state;
     }
 
@@ -907,16 +1017,16 @@ public interface IBlockExtension {
     /**
      * Determines if this block can spawn Bubble Columns and if so, what direction the column flows.
      * <p>
-     * NOTE: The block itself will still need to call {@link net.minecraft.world.level.block.BubbleColumnBlock#updateColumn(Block, LevelAccessor, BlockPos, BlockState)} in their tick method and schedule a block tick in the block's onPlace.
+     * NOTE: The block itself will still need to call {@link net.minecraft.world.level.block.BubbleColumnBlock#updateColumn(LevelAccessor, BlockPos, BlockState)} in their tick method and schedule a block tick in the block's onPlace.
      * Also, schedule a fluid tick in updateShape method if update direction is up. Both are needed in order to get the Bubble Columns to function properly. See {@link net.minecraft.world.level.block.SoulSandBlock} and {@link net.minecraft.world.level.block.MagmaBlock} for example.
      *
      * @param state The current state
      * @return BubbleColumnDirection.NONE for no Bubble Column. Otherwise, will spawn Bubble Column flowing with specified direction
      */
     default BubbleColumnDirection getBubbleColumnDirection(BlockState state) {
-        if (state.is(BlockTags.ENABLES_BUBBLE_COLUMN_PUSH_UP)) {
+        if (state.is(Blocks.SOUL_SAND)) {
             return BubbleColumnDirection.UPWARD;
-        } else if (state.is(BlockTags.ENABLES_BUBBLE_COLUMN_DRAG_DOWN)) {
+        } else if (state.is(Blocks.MAGMA_BLOCK)) {
             return BubbleColumnDirection.DOWNWARD;
         } else {
             return BubbleColumnDirection.NONE;
@@ -925,81 +1035,13 @@ public interface IBlockExtension {
 
     /**
      * Determines if a fluid adjacent to the block on the given side should not be rendered.
-     * 
+     *
      * @param state         the block state of the block
      * @param selfFace      the face of this block that the fluid is adjacent to
      * @param adjacentFluid the fluid that is touching that face
      * @return true if this block should cause the fluid's face to not render
      */
     default boolean shouldHideAdjacentFluidFace(BlockState state, Direction selfFace, FluidState adjacentFluid) {
-        return state.getFluidState().is(adjacentFluid.getType());
-    }
-
-    /// Returns this blocks bounce restitution for the given state and position. Normally between 0 and 1
-    ///
-    /// @param level      The level this block is in
-    /// @param pos        The position this block is located at in the given level
-    /// @param blockState The state of this block
-    /// @param entity     The entity currently querying for bounce restitution
-    /// @return This blocks bounce restitution for the given state and position
-    default float getBounceRestitution(Level level, BlockPos pos, BlockState blockState, Entity entity) {
-        return self().getBounceRestitution();
-    }
-
-    /// Declares whether a block may be relocated and under what circumstances.
-    /// "Relocation" here means a region of blocks being cut or copied,
-    /// and pasted somewhere else, with a translation and possibly a rotation or mirror,
-    /// also copying any blockentity data to the new position(s).
-    ///
-    /// A multiblock which is relocatable if and only if the entire multiblock is being relocated
-    /// (e.g. a bed, a door, a 3x3 machine) may override this method to define such behavior.
-    ///
-    /// Blocks which may never be relocated should be added to
-    /// {@link Tags.Blocks#RELOCATION_NOT_SUPPORTED}, in which case this method does not need to be overridden.
-    ///
-    /// @param level LevelReader which the block is being relocated from
-    /// @param pos   BlockPos which the block is being relocated from
-    /// @param state BlockState of the block being relocated
-    /// @return BlockRelocability declaring whether the block may be relocated
-    default BlockRelocability getRelocability(LevelReader level, BlockPos pos, BlockState state) {
-        return state.is(Tags.Blocks.RELOCATION_NOT_SUPPORTED)
-                ? BlockRelocability.No.INSTANCE
-                : BlockRelocability.Yes.INSTANCE;
-    }
-
-    /// Determines whether the given adjacent block can connect to the given side of this block.
-    /// This is used by iron bars, glass panes, fences and walls to determine whether they can connect.
-    ///
-    /// - Returning [TriState#TRUE] forces the adjacent block to connect.
-    /// - Returning [TriState#DEFAULT] leaves the decision to the connecting block's further checks.
-    /// - Returning [TriState#FALSE] prevents the adjacent block from connecting.
-    ///
-    /// @param state         The state of this block
-    /// @param side          The side of this block being connected to
-    /// @param adjacentBlock The adjacent block attempting to connect to this block
-    /// @return whether the adjacent block can connect to this block.
-    default TriState canBeConnectedTo(BlockState state, Direction side, Block adjacentBlock) {
-        return TriState.DEFAULT;
-    }
-
-    /// Allows you to return additional model data.
-    ///
-    /// This data can be used to provide additional functionality in your `BlockStateModel`.
-    /// You need to schedule a refresh of your model data via [ModelDataManager#requestRefresh(BlockPos)] if the result of this function changes.
-    ///
-    /// This method is always called on the main client thread.
-    ///
-    /// @param blockState The current block state
-    /// @param level      Level containing this block
-    /// @param pos        Position of this block
-    /// @return Your model data
-    default ModelData getModelData(BlockState blockState, Level level, BlockPos pos) {
-        var blockEntity = level.getBlockEntity(pos);
-
-        if (blockEntity != null) {
-            return blockEntity.getModelData();
-        }
-
-        return ModelData.EMPTY;
+        return state.getFluidState().getType().isSame(adjacentFluid.getType());
     }
 }

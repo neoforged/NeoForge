@@ -19,15 +19,16 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.codec.HolderSetCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.HolderSetCodec;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.common.NeoForgeMod;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * <p>Holderset that represents all elements of a registry not present in another holderset.
@@ -44,21 +45,21 @@ import org.jspecify.annotations.Nullable;
 // this doesn't extend CompositeHolderSet because it doesn't need to cache a set
 public class NotHolderSet<T> implements ICustomHolderSet<T> {
     private final List<Runnable> owners = new ArrayList<>();
-    private final AnyHolderSet<T> completeSet;
+    private final HolderLookup.RegistryLookup<T> registryLookup;
     private final HolderSet<T> value;
     @Nullable
     private List<Holder<T>> list = null;
+
+    public HolderLookup.RegistryLookup<T> registryLookup() {
+        return this.registryLookup;
+    }
 
     public HolderSet<T> value() {
         return this.value;
     }
 
     public NotHolderSet(HolderLookup.RegistryLookup<T> registryLookup, HolderSet<T> value) {
-        this(registryLookup.getCompleteHolderSetOrThrow(), value);
-    }
-
-    private NotHolderSet(AnyHolderSet<T> completeSet, HolderSet<T> value) {
-        this.completeSet = completeSet;
+        this.registryLookup = registryLookup;
         this.value = value;
         this.value.addInvalidationListener(this::invalidate);
     }
@@ -66,11 +67,6 @@ public class NotHolderSet<T> implements ICustomHolderSet<T> {
     @Override
     public HolderSetType type() {
         return NeoForgeMod.NOT_HOLDER_SET.value();
-    }
-
-    @Override
-    public boolean isImmediatelyResolvable() {
-        return this.completeSet.isImmediatelyResolvable() && value.isImmediatelyResolvable();
     }
 
     @Override
@@ -114,12 +110,12 @@ public class NotHolderSet<T> implements ICustomHolderSet<T> {
 
     @Override
     public boolean contains(Holder<T> holder) {
-        return !this.value.contains(holder) && this.completeSet.contains(holder);
+        return !this.value.contains(holder);
     }
 
     @Override
     public boolean canSerializeIn(HolderOwner<T> holderOwner) {
-        return this.completeSet.canSerializeIn(holderOwner) && this.value.canSerializeIn(holderOwner);
+        return this.value.canSerializeIn(holderOwner);
     }
 
     @Override
@@ -133,12 +129,17 @@ public class NotHolderSet<T> implements ICustomHolderSet<T> {
     }
 
     private List<Holder<T>> getList() {
-        if (this.list == null) {
-            this.list = this.completeSet.stream()
+        List<Holder<T>> thisList = this.list;
+        if (thisList == null) {
+            List<Holder<T>> list = this.registryLookup.listElements()
                     .filter(holder -> !this.value.contains(holder))
+                    .map(holder -> (Holder<T>) holder)
                     .toList();
+            this.list = list;
+            return list;
+        } else {
+            return thisList;
         }
-        return this.list;
     }
 
     private void invalidate() {
@@ -148,18 +149,13 @@ public class NotHolderSet<T> implements ICustomHolderSet<T> {
         }
     }
 
-    @Override
-    public boolean isBound() {
-        return this.completeSet.isBound() && this.value.isBound();
-    }
-
     public static class Type implements HolderSetType {
         @Override
         public <T> MapCodec<? extends ICustomHolderSet<T>> makeCodec(ResourceKey<? extends Registry<T>> registryKey, Codec<Holder<T>> holderCodec, boolean forceList) {
             return RecordCodecBuilder.<NotHolderSet<T>>mapCodec(
                     builder -> builder
                             .group(
-                                    ((MapCodec<AnyHolderSet<T>>) NeoForgeMod.ANY_HOLDER_SET.value().makeCodec(registryKey, holderCodec, forceList)).forGetter(holderSet -> holderSet.completeSet),
+                                    RegistryOps.retrieveRegistryLookup(registryKey).forGetter(NotHolderSet::registryLookup),
                                     HolderSetCodec.create(registryKey, holderCodec, forceList).fieldOf("value").forGetter(NotHolderSet::value))
                             .apply(builder, NotHolderSet::new));
         }
@@ -171,7 +167,7 @@ public class NotHolderSet<T> implements ICustomHolderSet<T> {
 
                 @Override
                 public NotHolderSet<T> decode(RegistryFriendlyByteBuf buf) {
-                    return new NotHolderSet<>(buf.registries().getCompleteHolderSetOrThrow(registryKey), holderSetCodec.decode(buf));
+                    return new NotHolderSet<>(buf.registryAccess().lookupOrThrow(registryKey), holderSetCodec.decode(buf));
                 }
 
                 @Override

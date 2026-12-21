@@ -1,17 +1,15 @@
 --- a/net/minecraft/core/DefaultedMappedRegistry.java
 +++ b/net/minecraft/core/DefaultedMappedRegistry.java
-@@ -38,6 +_,14 @@
-         return k == null ? this.defaultKey : k;
+@@ -40,6 +_,12 @@
+         return resourcelocation == null ? this.defaultKey : resourcelocation;
      }
  
-+    /// Neo: {@return the ID of the given element or null if it does not exist in this registry}
-+    /// Bypasses the default value.
 +    @Nullable
 +    @Override
-+    public Identifier getKeyOrNull(T element) {
++    public ResourceLocation getKeyOrNull(T element) {
 +        return super.getKey(element);
 +    }
 +
+     @Nonnull
      @Override
-     public T getValue(@Nullable Identifier key) {
-         T t = super.getValue(key);
+     public T get(@Nullable ResourceLocation p_260004_) {

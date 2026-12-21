@@ -1,117 +1,114 @@
 --- a/net/minecraft/world/level/block/entity/BlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BlockEntity.java
-@@ -41,15 +_,22 @@
+@@ -27,8 +_,9 @@
+ import net.minecraft.world.level.block.state.BlockState;
+ import org.slf4j.Logger;
  
- import net.neoforged.neoforge.common.extensions.IBlockEntityExtension;
- 
--public abstract class BlockEntity implements DebugValueSource, TypedInstance<BlockEntityType<?>>, IBlockEntityExtension {
-+public abstract class BlockEntity extends net.neoforged.neoforge.attachment.AttachmentHolder implements DebugValueSource, TypedInstance<BlockEntityType<?>>, IBlockEntityExtension {
-     private static final Codec<BlockEntityType<?>> TYPE_CODEC = BuiltInRegistries.BLOCK_ENTITY_TYPE.byNameCodec();
+-public abstract class BlockEntity implements net.neoforged.neoforge.common.extensions.IBlockEntityExtension {
++public abstract class BlockEntity extends net.neoforged.neoforge.attachment.AttachmentHolder implements net.neoforged.neoforge.common.extensions.IBlockEntityExtension {
      private static final Logger LOGGER = LogUtils.getLogger();
-+    /// @deprecated  Neo: Field accesses are redirected to [#getType()] with a coremod.
-+    @Deprecated
++    @Deprecated // Neo: always use getType()
      private final BlockEntityType<?> type;
-     protected @Nullable Level level;
-     protected final BlockPos worldPosition;
+     @Nullable
+     protected Level level;
+@@ -36,6 +_,8 @@
      protected boolean remove;
      private BlockState blockState;
      private DataComponentMap components = DataComponentMap.EMPTY;
-+    /// Neo: injected ability to store arbitrary NBT onto block entities in ways that allow inter-mod compat without compile-time dependencies
 +    @Nullable
 +    private CompoundTag customPersistentData;
-+    @Nullable
-+    private Set<net.neoforged.neoforge.attachment.AttachmentType<?>> attachmentTypesToSync;
  
-     public BlockEntity(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
-         this.type = type;
-@@ -96,6 +_,8 @@
+     public BlockEntity(BlockEntityType<?> p_155228_, BlockPos p_155229_, BlockState p_155230_) {
+         this.type = p_155228_;
+@@ -51,7 +_,7 @@
      }
  
-     protected void loadAdditional(ValueInput input) {
-+        input.read("NeoForgeData", CompoundTag.CODEC).ifPresent(neoData -> this.customPersistentData = neoData);
-+        input.child(ATTACHMENTS_NBT_KEY).ifPresent(this::deserializeAttachments);
+     public boolean isValidBlockState(BlockState p_353131_) {
+-        return this.type.isValid(p_353131_);
++        return this.getType().isValid(p_353131_); // Neo: use getter so correct type is checked for modded subclasses
      }
  
-     public final void loadWithComponents(ValueInput input) {
-@@ -108,6 +_,14 @@
+     public static BlockPos getPosFromTag(CompoundTag p_187473_) {
+@@ -72,6 +_,8 @@
      }
  
-     protected void saveAdditional(ValueOutput output) {
-+        if (this.customPersistentData != null) {
-+            output.store("NeoForgeData", CompoundTag.CODEC, this.customPersistentData.copy());
-+        }
-+        ValueOutput attachments = output.child(ATTACHMENTS_NBT_KEY);
-+        this.serializeAttachments(attachments);
-+        if (attachments.isEmpty()) {
-+            output.discard(ATTACHMENTS_NBT_KEY);
-+        }
+     protected void loadAdditional(CompoundTag p_338466_, HolderLookup.Provider p_338445_) {
++        if (p_338466_.contains("NeoForgeData", net.minecraft.nbt.Tag.TAG_COMPOUND)) this.customPersistentData = p_338466_.getCompound("NeoForgeData");
++        if (p_338466_.contains(ATTACHMENTS_NBT_KEY, net.minecraft.nbt.Tag.TAG_COMPOUND)) deserializeAttachments(p_338445_, p_338466_.getCompound(ATTACHMENTS_NBT_KEY));
      }
  
-     public final CompoundTag saveWithFullMetadata(HolderGetter.Provider registries) {
-@@ -227,10 +_,15 @@
+     public final void loadWithComponents(CompoundTag p_338356_, HolderLookup.Provider p_338558_) {
+@@ -87,6 +_,9 @@
+     }
+ 
+     protected void saveAdditional(CompoundTag p_187471_, HolderLookup.Provider p_323635_) {
++        if (this.customPersistentData != null) p_187471_.put("NeoForgeData", this.customPersistentData.copy());
++        var attachmentsTag = serializeAttachments(p_323635_);
++        if (attachmentsTag != null) p_187471_.put(ATTACHMENTS_NBT_KEY, attachmentsTag);
+     }
+ 
+     public final CompoundTag saveWithFullMetadata(HolderLookup.Provider p_323767_) {
+@@ -216,10 +_,14 @@
  
      public void setRemoved() {
          this.remove = true;
-+        // Neo: invalidate capabilities and trigger model data update on block entity removal
 +        this.invalidateCapabilities();
-+        this.requestModelDataUpdate();
++        requestModelDataUpdate();
      }
  
      public void clearRemoved() {
          this.remove = false;
 +        // Neo: invalidate capabilities on block entity placement
-+        this.invalidateCapabilities();
++        invalidateCapabilities();
      }
  
-     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-@@ -334,6 +_,50 @@
+     public boolean triggerEvent(int p_58889_, int p_58890_) {
+@@ -246,6 +_,32 @@
+         return this.type;
+     }
  
-     @Override
-     public void registerDebugValues(ServerLevel level, DebugValueSource.Registration registration) {
-+    }
-+
-+    /// Neo: {@return the persistent data NBT tag}
 +    @Override
 +    public CompoundTag getPersistentData() {
-+        if (this.customPersistentData == null) {
++        if (this.customPersistentData == null)
 +            this.customPersistentData = new CompoundTag();
-+        }
 +        return this.customPersistentData;
 +    }
 +
 +    @Override
 +    @Nullable
 +    public final <T> T setData(net.neoforged.neoforge.attachment.AttachmentType<T> type, T data) {
-+        this.setChanged();
++        setChanged();
 +        return super.setData(type, data);
 +    }
 +
 +    @Override
 +    @Nullable
 +    public final <T> T removeData(net.neoforged.neoforge.attachment.AttachmentType<T> type) {
-+        this.setChanged();
++        setChanged();
 +        return super.removeData(type);
 +    }
 +
 +    @Override
 +    public final void syncData(net.neoforged.neoforge.attachment.AttachmentType<?> type) {
-+        if (!(this.level instanceof ServerLevel serverLevel)) {
-+            return;
-+        }
-+        if (this.attachmentTypesToSync == null) {
-+            this.attachmentTypesToSync = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
-+        }
-+        this.attachmentTypesToSync.add(type);
-+        // Schedule the BE for syncing
-+        serverLevel.getChunkSource().blockChanged(this.worldPosition);
++        net.neoforged.neoforge.attachment.AttachmentSync.syncBlockEntityUpdate(this, type);
 +    }
 +
-+    @Nullable
-+    @org.jetbrains.annotations.ApiStatus.Internal
-+    public final Set<net.neoforged.neoforge.attachment.AttachmentType<?>> getAndClearAttachmentTypesToSync() {
-+        var ret = this.attachmentTypesToSync;
-+        this.attachmentTypesToSync = null;
-+        return ret;
-     }
+     @Deprecated
+     public void setBlockState(BlockState p_155251_) {
+         this.validateBlockState(p_155251_);
+@@ -325,5 +_,15 @@
+         <T> T get(DataComponentType<T> p_338658_);
  
-     private record BlockEntityPathElement(BlockEntity blockEntity) implements ProblemReporter.PathElement {
+         <T> T getOrDefault(DataComponentType<? extends T> p_338573_, T p_338734_);
++
++        // Neo: Utility for modded component types, to remove the need to invoke '.value()'
++        @Nullable
++        default <T> T get(java.util.function.Supplier<? extends DataComponentType<T>> componentType) {
++            return get(componentType.get());
++        }
++
++        default <T> T getOrDefault(java.util.function.Supplier<? extends DataComponentType<T>> componentType, T value) {
++            return getOrDefault(componentType.get(), value);
++        }
+     }
+ }

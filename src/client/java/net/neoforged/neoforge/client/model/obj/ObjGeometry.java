@@ -1,5 +1,5 @@
 /*
- * Copyright (c) NeoForged and contributors
+ * Copyright (c) Forge Development LLC and contributors
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
@@ -8,42 +8,51 @@ package net.neoforged.neoforge.client.model.obj;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.MultimapBuilder;
-import com.mojang.blaze3d.platform.Transparency;
-import com.mojang.math.MatrixUtil;
+import com.google.common.collect.Sets;
 import com.mojang.math.Transformation;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import joptsimple.internal.Strings;
-import net.minecraft.client.renderer.block.dispatch.ModelState;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelDebugName;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.geometry.QuadCollection;
-import net.minecraft.client.resources.model.sprite.Material;
-import net.minecraft.client.resources.model.sprite.TextureSlots;
+import net.minecraft.client.resources.model.ModelState;
+import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.phys.Vec2;
-import net.neoforged.neoforge.client.model.ExtendedUnbakedGeometry;
-import net.neoforged.neoforge.client.model.NeoForgeModelProperties;
-import net.neoforged.neoforge.client.model.UnbakedElementsHelper;
+import net.neoforged.neoforge.client.model.IModelBuilder;
+import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
+import net.neoforged.neoforge.client.model.geometry.SimpleUnbakedGeometry;
+import net.neoforged.neoforge.client.model.geometry.UnbakedGeometryHelper;
 import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
+import net.neoforged.neoforge.client.model.renderable.CompositeRenderable;
+import net.neoforged.neoforge.client.textures.UnitTextureAtlasSprite;
 import org.apache.commons.lang3.tuple.Pair;
-import org.joml.Matrix4fc;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import org.jspecify.annotations.Nullable;
 
-public class ObjGeometry implements ExtendedUnbakedGeometry {
+/**
+ * A model loaded from an OBJ file.
+ * <p>
+ * Supports positions, texture coordinates, normals and colors. The {@link ObjMaterialLibrary material library}
+ * has support for numerous features, including support for {@link ResourceLocation} textures (non-standard).
+ */
+public class ObjModel extends SimpleUnbakedGeometry<ObjModel> {
     private static final Vector4f COLOR_WHITE = new Vector4f(1, 1, 1, 1);
     private static final Vec2[] DEFAULT_COORDS = {
             new Vec2(0, 0),
@@ -53,8 +62,8 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
     };
 
     private final Multimap<String, ModelGroup> parts = MultimapBuilder.linkedHashKeys().arrayListValues().build();
-    @Nullable
-    private Set<String> allComponentNames = null;
+    private final Set<String> rootComponentNames = Collections.unmodifiableSet(parts.keySet());
+    private Set<String> allComponentNames;
 
     private final List<Vector3f> positions = Lists.newArrayList();
     private final List<Vec2> texCoords = Lists.newArrayList();
@@ -68,21 +77,21 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
     @Nullable
     public final String mtlOverride;
 
-    public final Identifier modelLocation;
+    public final ResourceLocation modelLocation;
 
-    private ObjGeometry(Settings settings) {
-        this.modelLocation = settings.modelLocation();
-        this.automaticCulling = settings.automaticCulling();
-        this.shadeQuads = settings.shadeQuads();
-        this.flipV = settings.flipV();
-        this.emissiveAmbient = settings.emissiveAmbient();
-        this.mtlOverride = settings.mtlOverride();
+    private ObjModel(ModelSettings settings) {
+        this.modelLocation = settings.modelLocation;
+        this.automaticCulling = settings.automaticCulling;
+        this.shadeQuads = settings.shadeQuads;
+        this.flipV = settings.flipV;
+        this.emissiveAmbient = settings.emissiveAmbient;
+        this.mtlOverride = settings.mtlOverride;
     }
 
-    public static ObjGeometry parse(ObjTokenizer tokenizer, Settings settings) throws IOException {
-        var modelLocation = settings.modelLocation();
-        var materialLibraryOverrideLocation = settings.mtlOverride();
-        var model = new ObjGeometry(settings);
+    public static ObjModel parse(ObjTokenizer tokenizer, ModelSettings settings) throws IOException {
+        var modelLocation = settings.modelLocation;
+        var materialLibraryOverrideLocation = settings.mtlOverride;
+        var model = new ObjModel(settings);
 
         // for relative references to material libraries
         String modelDomain = modelLocation.getNamespace();
@@ -105,9 +114,9 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
         if (materialLibraryOverrideLocation != null) {
             String lib = materialLibraryOverrideLocation;
             if (lib.contains(":"))
-                mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(Identifier.parse(lib));
+                mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(ResourceLocation.parse(lib));
             else
-                mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(Identifier.fromNamespaceAndPath(modelDomain, modelPath + lib));
+                mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(ResourceLocation.fromNamespaceAndPath(modelDomain, modelPath + lib));
         }
 
         String[] line;
@@ -120,9 +129,9 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
 
                     String lib = line[1];
                     if (lib.contains(":"))
-                        mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(Identifier.parse(lib));
+                        mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(ResourceLocation.parse(lib));
                     else
-                        mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(Identifier.fromNamespaceAndPath(modelDomain, modelPath + lib));
+                        mtllib = ObjLoader.INSTANCE.loadMaterialLibrary(ResourceLocation.fromNamespaceAndPath(modelDomain, modelPath + lib));
                     break;
                 }
 
@@ -284,20 +293,16 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
     }
 
     @Override
-    public QuadCollection bake(TextureSlots textureSlots, ModelBaker baker, ModelState state, ModelDebugName debugName, ContextMap additionalProperties) {
-        Map<String, Boolean> partVisibility = additionalProperties.getOrDefault(NeoForgeModelProperties.PART_VISIBILITY, Map.of());
-        var builder = new QuadCollection.Builder();
-        parts.values().stream().filter(part -> partVisibility.getOrDefault(part.name(), true))
-                .forEach(part -> part.addQuads(builder, textureSlots, baker, state, debugName, additionalProperties));
-        return builder.build();
+    protected void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelTransform) {
+        parts.values().stream().filter(part -> owner.isComponentVisible(part.name(), true))
+                .forEach(part -> part.addQuads(owner, modelBuilder, baker, spriteGetter, modelTransform));
     }
 
-    /// Retrieve an unmodifiable set of the root part names, for use with [NeoForgeModelProperties#PART_VISIBILITY]
     public Set<String> getRootComponentNames() {
-        return Collections.unmodifiableSet(parts.keySet());
+        return rootComponentNames;
     }
 
-    /// Retrieve an unmodifiable set of all component names, for use with [NeoForgeModelProperties#PART_VISIBILITY]
+    @Override
     public Set<String> getConfigurableComponentNames() {
         if (allComponentNames != null)
             return allComponentNames;
@@ -307,19 +312,7 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
         return allComponentNames = Collections.unmodifiableSet(names);
     }
 
-    public Collection<ModelObject> getRootParts() {
-        return Collections.unmodifiableCollection(parts.values());
-    }
-
-    private Pair<BakedQuad, @Nullable Direction> makeQuad(
-            ModelBaker baker,
-            int[][] indices,
-            int tintIndex,
-            Vector4f colorTint,
-            Vector4f ambientColor,
-            Material.Baked material,
-            Transparency transparency,
-            ModelState modelState) {
+    private Pair<BakedQuad, Direction> makeQuad(int[][] indices, int tintIndex, Vector4f colorTint, Vector4f ambientColor, TextureAtlasSprite texture, Transformation transform) {
         boolean needsNormalRecalculation = false;
         for (int[] ints : indices) {
             needsNormalRecalculation |= ints.length < 3;
@@ -340,26 +333,24 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
 
         var quadBaker = new QuadBakingVertexConsumer();
 
-        quadBaker.setSprite(material, transparency);
+        quadBaker.setSprite(texture);
         quadBaker.setTintIndex(tintIndex);
 
+        int uv2 = 0;
         if (emissiveAmbient) {
             int fakeLight = (int) ((ambientColor.x() + ambientColor.y() + ambientColor.z()) * 15 / 3.0f);
-            quadBaker.setLightEmission(fakeLight);
-            quadBaker.setShadeOverride(fakeLight == 0 && shadeQuads ? null : Direction.UP);
+            uv2 = LightTexture.pack(fakeLight, fakeLight);
+            quadBaker.setShade(fakeLight == 0 && shadeQuads);
         } else {
-            quadBaker.setShadeOverride(shadeQuads ? null : Direction.UP);
+            quadBaker.setShade(shadeQuads);
         }
 
-        Transformation transform = modelState.transformation();
         boolean hasTransform = !transform.isIdentity();
         // The incoming transform is referenced on the center of the block, but our coords are referenced on the corner
         Transformation transformation = hasTransform ? transform.blockCenterToCorner() : transform;
 
         Vector4f[] pos = new Vector4f[4];
         Vector3f[] norm = new Vector3f[4];
-        Vector3f uv = new Vector3f();
-        Matrix4fc uvTransform = null;
 
         for (int i = 0; i < 4; i++) {
             int[] index = indices[Math.min(i, indices.length - 1)];
@@ -373,11 +364,6 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
                 transformation.transformPosition(position);
                 transformation.transformNormal(normal);
             }
-            if (i == 0) {
-                Direction normalDir = Direction.getApproximateNearest(normal.x(), normal.y(), normal.z());
-                quadBaker.setDirection(normalDir);
-                uvTransform = modelState.inverseFaceTransformation(normalDir);
-            }
             Vector4f tintedColor = new Vector4f(
                     color.x() * colorTint.x(),
                     color.y() * colorTint.y(),
@@ -385,16 +371,14 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
                     color.w() * colorTint.w());
             quadBaker.addVertex(position.x(), position.y(), position.z());
             quadBaker.setColor(tintedColor.x(), tintedColor.y(), tintedColor.z(), tintedColor.w());
-            float u = texCoord.x;
-            float v = flipV ? 1 - texCoord.y : texCoord.y;
-            if (!MatrixUtil.isIdentity(uvTransform)) {
-                uv.set(u - .5F, v - .5F, 0);
-                uvTransform.transformPosition(uv, uv);
-                u = uv.x + .5F;
-                v = uv.y + .5F;
-            }
-            quadBaker.setUv(material.sprite().getU(u), material.sprite().getV(v));
+            quadBaker.setUv(
+                    texture.getU(texCoord.x),
+                    texture.getV((flipV ? 1 - texCoord.y : texCoord.y)));
+            quadBaker.setLight(uv2);
             quadBaker.setNormal(normal.x(), normal.y(), normal.z());
+            if (i == 0) {
+                quadBaker.setDirection(Direction.getNearest(normal.x(), normal.y(), normal.z()));
+            }
             pos[i] = position;
             norm[i] = normal;
         }
@@ -446,7 +430,19 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
             }
         }
 
-        return Pair.of(quadBaker.bakeQuad(baker.interner()), cull);
+        return Pair.of(quadBaker.bakeQuad(), cull);
+    }
+
+    public CompositeRenderable bakeRenderable(IGeometryBakingContext configuration) {
+        var builder = CompositeRenderable.builder();
+
+        for (var entry : parts.entries()) {
+            var name = entry.getKey();
+            var part = entry.getValue();
+            part.bake(builder.child(name), configuration);
+        }
+
+        return builder.get();
     }
 
     public class ModelObject {
@@ -462,10 +458,24 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
             return name;
         }
 
-        public void addQuads(QuadCollection.Builder builder, TextureSlots slots, ModelBaker baker, ModelState state, ModelDebugName debugName, ContextMap additionalProperties) {
+        public void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelTransform) {
             for (ModelMesh mesh : meshes) {
-                mesh.addQuads(builder, slots, baker, state, debugName, additionalProperties);
+                mesh.addQuads(owner, modelBuilder, spriteGetter, modelTransform);
             }
+        }
+
+        public void bake(CompositeRenderable.PartBuilder<?> builder, IGeometryBakingContext configuration) {
+            for (ModelMesh mesh : this.meshes) {
+                mesh.bake(builder, configuration);
+            }
+        }
+
+        public Collection<Material> getTextures(IGeometryBakingContext owner, Function<ResourceLocation, UnbakedModel> modelGetter, Set<com.mojang.datafixers.util.Pair<String, String>> missingTextureErrors) {
+            return meshes.stream()
+                    .flatMap(mesh -> mesh.mat != null
+                            ? Stream.of(UnbakedGeometryHelper.resolveDirtyMaterial(mesh.mat.diffuseColorMap, owner))
+                            : Stream.of())
+                    .collect(Collectors.toSet());
         }
 
         protected void addNamesRecursively(Set<String> names) {
@@ -481,55 +491,93 @@ public class ObjGeometry implements ExtendedUnbakedGeometry {
         }
 
         @Override
-        public void addQuads(QuadCollection.Builder builder, TextureSlots slots, ModelBaker baker, ModelState state, ModelDebugName debugName, ContextMap additionalProperties) {
-            super.addQuads(builder, slots, baker, state, debugName, additionalProperties);
+        public void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelTransform) {
+            super.addQuads(owner, modelBuilder, baker, spriteGetter, modelTransform);
 
-            Map<String, Boolean> partVisibility = additionalProperties.getOrDefault(NeoForgeModelProperties.PART_VISIBILITY, Map.of());
-            parts.values().stream().filter(part -> partVisibility.getOrDefault(part.name(), true))
-                    .forEach(part -> part.addQuads(builder, slots, baker, state, debugName, additionalProperties));
+            parts.values().stream().filter(part -> owner.isComponentVisible(part.name(), true))
+                    .forEach(part -> part.addQuads(owner, modelBuilder, baker, spriteGetter, modelTransform));
+        }
+
+        @Override
+        public void bake(CompositeRenderable.PartBuilder<?> builder, IGeometryBakingContext configuration) {
+            super.bake(builder, configuration);
+
+            for (var entry : parts.entries()) {
+                var name = entry.getKey();
+                var part = entry.getValue();
+                part.bake(builder.child(name), configuration);
+            }
+        }
+
+        @Override
+        public Collection<Material> getTextures(IGeometryBakingContext owner, Function<ResourceLocation, UnbakedModel> modelGetter, Set<com.mojang.datafixers.util.Pair<String, String>> missingTextureErrors) {
+            Set<Material> combined = Sets.newHashSet();
+            combined.addAll(super.getTextures(owner, modelGetter, missingTextureErrors));
+            for (ModelObject part : parts.values())
+                combined.addAll(part.getTextures(owner, modelGetter, missingTextureErrors));
+            return combined;
         }
 
         @Override
         protected void addNamesRecursively(Set<String> names) {
             super.addNamesRecursively(names);
-            for (ModelObject object : parts.values()) {
+            for (ModelObject object : parts.values())
                 object.addNamesRecursively(names);
-            }
         }
     }
 
     private class ModelMesh {
-        public ObjMaterialLibrary.@Nullable Material mat;
+        @Nullable
+        public ObjMaterialLibrary.Material mat;
         @Nullable
         public String smoothingGroup;
         public final List<int[][]> faces = Lists.newArrayList();
 
-        public ModelMesh(ObjMaterialLibrary.@Nullable Material currentMat, @Nullable String currentSmoothingGroup) {
+        public ModelMesh(@Nullable ObjMaterialLibrary.Material currentMat, @Nullable String currentSmoothingGroup) {
             this.mat = currentMat;
             this.smoothingGroup = currentSmoothingGroup;
         }
 
-        public void addQuads(QuadCollection.Builder builder, TextureSlots slots, ModelBaker baker, ModelState state, ModelDebugName debugName, ContextMap additionalProperties) {
+        public void addQuads(IGeometryBakingContext owner, IModelBuilder<?> modelBuilder, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelTransform) {
             if (mat == null)
                 return;
-            Material.Baked texture = baker.materials().resolveSlot(slots, mat.diffuseColorMap, debugName);
-            Transparency transparency = texture.forceTranslucent() ? Transparency.TRANSLUCENT : texture.sprite().transparency();
+            TextureAtlasSprite texture = spriteGetter.apply(UnbakedGeometryHelper.resolveDirtyMaterial(mat.diffuseColorMap, owner));
             int tintIndex = mat.diffuseTintIndex;
             Vector4f colorTint = mat.diffuseColor;
 
-            var rootTransform = additionalProperties.getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.IDENTITY);
-            state = UnbakedElementsHelper.composeRootTransformIntoModelState(state, rootTransform);
+            var rootTransform = owner.getRootTransform();
+            var transform = rootTransform.isIdentity() ? modelTransform.getRotation() : modelTransform.getRotation().compose(rootTransform);
             for (int[][] face : faces) {
-                Pair<BakedQuad, @Nullable Direction> quad = makeQuad(baker, face, tintIndex, colorTint, mat.ambientColor, texture, transparency, state);
+                Pair<BakedQuad, Direction> quad = makeQuad(face, tintIndex, colorTint, mat.ambientColor, texture, transform);
                 if (quad.getRight() == null)
-                    builder.addUnculledFace(quad.getLeft());
+                    modelBuilder.addUnculledFace(quad.getLeft());
                 else
-                    builder.addCulledFace(quad.getRight(), quad.getLeft());
+                    modelBuilder.addCulledFace(quad.getRight(), quad.getLeft());
             }
+        }
+
+        public void bake(CompositeRenderable.PartBuilder<?> builder, IGeometryBakingContext configuration) {
+            ObjMaterialLibrary.Material mat = this.mat;
+            if (mat == null)
+                return;
+            int tintIndex = mat.diffuseTintIndex;
+            Vector4f colorTint = mat.diffuseColor;
+
+            final List<BakedQuad> quads = new ArrayList<>();
+
+            for (var face : this.faces) {
+                var pair = makeQuad(face, tintIndex, colorTint, mat.ambientColor, UnitTextureAtlasSprite.INSTANCE, Transformation.identity());
+                quads.add(pair.getLeft());
+            }
+
+            ResourceLocation textureLocation = UnbakedGeometryHelper.resolveDirtyMaterial(mat.diffuseColorMap, configuration).texture();
+            ResourceLocation texturePath = ResourceLocation.fromNamespaceAndPath(textureLocation.getNamespace(), "textures/" + textureLocation.getPath() + ".png");
+
+            builder.addMesh(texturePath, quads);
         }
     }
 
-    public record Settings(Identifier modelLocation,
+    public record ModelSettings(ResourceLocation modelLocation,
             boolean automaticCulling, boolean shadeQuads, boolean flipV,
             boolean emissiveAmbient, @Nullable String mtlOverride) {}
 }

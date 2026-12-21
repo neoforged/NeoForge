@@ -15,11 +15,10 @@ jobs:
       - name: Checkout repository
         uses: neoforged/actions/checkout@main
 
-      - name: Setup JDK 25
+      - name: Setup JDK 21
         uses: neoforged/actions/setup-java@main
         with:
-          java-version: 25
-          problem-matcher: false
+          java-version: 21
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -32,8 +31,8 @@ jobs:
       - name: Gen package infos
         run: ./gradlew generatePackageInfos
 
-      - name: Gen patches and ATs
-        run: ./gradlew :neoforge:genPatches :neoforge:generateAccessTransformers :neoforge:generateFinalizeSpawnTargets
+      - name: Gen patches
+        run: ./gradlew :neoforge:genPatches
 
       - name: Run datagen with Gradle
         run: ./gradlew :neoforge:runData :tests:runData

@@ -1,111 +1,99 @@
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -217,12 +_,16 @@
-     private boolean handlingTick;
+@@ -199,7 +_,7 @@
      private final List<CustomSpawner> customSpawners;
-     private @Nullable EnderDragonFight dragonFight;
--    private final Int2ObjectMap<EnderDragonPart> dragonParts = new Int2ObjectOpenHashMap<>();
-+    // Neo: widen generic to support non-dragon part entities
-+    private final Int2ObjectMap<net.neoforged.neoforge.entity.PartEntity<?>> dragonParts = new Int2ObjectOpenHashMap<>();
-     private final BiomeManager uncachedBiomeResolver;
+     @Nullable
+     private EndDragonFight dragonFight;
+-    final Int2ObjectMap<EnderDragonPart> dragonParts = new Int2ObjectOpenHashMap<>();
++    final Int2ObjectMap<net.neoforged.neoforge.entity.PartEntity<?>> dragonParts = new Int2ObjectOpenHashMap<>();
      private final StructureManager structureManager;
      private final StructureCheck structureCheck;
      private final boolean tickTime;
-     private final LevelDebugSynchronizers debugSynchronizers = new LevelDebugSynchronizers(this);
-+    /// Neo: If present, this level uses its own seed instead of the server's global seed
-+    private final java.util.OptionalLong seedOverride;
-+    private final net.neoforged.neoforge.capabilities.CapabilityListenerHolder capListenerHolder = new net.neoforged.neoforge.capabilities.CapabilityListenerHolder();
- 
-     public ServerLevel(
-         MinecraftServer server,
-@@ -234,10 +_,11 @@
-         List<CustomSpawner> customSpawners,
-         boolean tickTime
-     ) {
-+        // Neo: set seed override asap because things like the chunk cache constructor check level.getSeed()
-+        this.seedOverride = levelStem.seedOverride();
-         super(levelData, dimension, server.registryAccess(), levelStem.type(), false, server.getMaxChainedNeighborUpdates());
-         this.tickTime = tickTime;
-         this.server = server;
--        this.customSpawners = customSpawners;
-         this.serverLevelData = levelData;
-         ChunkGenerator generator = levelStem.generator();
-         boolean syncWrites = server.forceSynchronousWrites();
-@@ -279,7 +_,8 @@
- 
-         WorldGenSettings worldGenSettings = server.getWorldGenSettings();
-         WorldOptions options = worldGenSettings.options();
--        long seed = options.seed();
-+        // Neo: use the seed override here too
-+        long seed = this.seedOverride.orElse(options.seed());
-         this.structureCheck = new StructureCheck(
-             this.chunkSource.chunkScanner(),
-             this.registryAccess(),
-@@ -306,6 +_,11 @@
-             this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState()), BiomeManager.obfuscateSeed(seed)
+@@ -232,7 +_,6 @@
          );
-         this.updateSkyBrightness();
+         this.tickTime = p_215009_;
+         this.server = p_214999_;
+-        this.customSpawners = p_215008_;
+         this.serverLevelData = p_215002_;
+         ChunkGenerator chunkgenerator = p_215004_.generator();
+         boolean flag = p_214999_.forceSynchronousWrites();
+@@ -298,6 +_,11 @@
+         this.randomSequences = Objects.requireNonNullElseGet(
+             p_288977_, () -> this.getDataStorage().computeIfAbsent(RandomSequences.factory(i), "random_sequences")
+         );
 +
-+        net.neoforged.neoforge.attachment.LevelAttachmentsSavedData.create(this);
++        net.neoforged.neoforge.attachment.LevelAttachmentsSavedData.init(this);
 +        // Neo: Move the initialization of customSpawners to the end of costructor
 +        // Providing a fully initialized ServerLevel instance for the ServerLevelEvent.CustomSpawners
-+        this.customSpawners = net.neoforged.neoforge.event.EventHooks.getCustomSpawners(this, customSpawners);
++        this.customSpawners = net.neoforged.neoforge.event.EventHooks.getCustomSpawners(this, p_215008_);
      }
  
-     @Override
-@@ -369,7 +_,11 @@
-         if (this.sleepStatus.areEnoughSleeping(percentage) && this.sleepStatus.areEnoughDeepSleeping(percentage, this.players)) {
-             Optional<Holder<WorldClock>> defaultClock = this.dimensionType().defaultClock();
-             if (this.getGameRules().get(GameRules.ADVANCE_TIME) && defaultClock.isPresent()) {
--                this.server.clockManager().moveToTimeMarker(defaultClock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP);
-+                // Neo: Allow mods to control how the clock is adjusted after sleep
-+                var adjustment = net.neoforged.neoforge.event.EventHooks.onSleepFinished(this, new net.neoforged.neoforge.common.util.ClockAdjustment.Marker(ClockTimeMarkers.WAKE_UP_FROM_SLEEP));
-+                if (adjustment != null) {
-+                    adjustment.apply(this.server.clockManager(), defaultClock.get());
-+                }
+     @Deprecated
+@@ -342,7 +_,7 @@
+         if (this.sleepStatus.areEnoughSleeping(i) && this.sleepStatus.areEnoughDeepSleeping(i, this.players)) {
+             if (this.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
+                 long j = this.levelData.getDayTime() + 24000L;
+-                this.setDayTime(j - j % 24000L);
++                this.setDayTime(net.neoforged.neoforge.event.EventHooks.onSleepFinished(this, j - j % 24000L, this.getDayTime()));
              }
  
              this.wakeUpAllPlayers();
-@@ -407,7 +_,7 @@
+@@ -380,7 +_,7 @@
  
          this.handlingTick = false;
-         profiler.pop();
--        boolean isActive = this.chunkSource.hasActiveTickets();
-+        boolean isActive = this.chunkSource.hasActiveTickets() || net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.hasForcedChunks(this);
-         if (isActive) {
+         profilerfiller.pop();
+-        boolean flag1 = !this.players.isEmpty() || !this.getForcedChunks().isEmpty();
++        boolean flag1 = !this.players.isEmpty() || net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.hasForcedChunks(this); // Neo: Replace vanilla's has forced chunk check with neo's that checks both the vanilla and neo added ones
+         if (flag1) {
              this.resetEmptyTime();
          }
-@@ -444,7 +_,10 @@
-                                     }
- 
-                                     profiler.push("tick");
--                                    this.guardEntityTick(this::tickNonPassenger, entity);
-+                                    // Neo: only tick non-removed, non-part entity
-+                                    if (!entity.isRemoved() && !(entity instanceof net.neoforged.neoforge.entity.PartEntity)) {
-+                                        this.guardEntityTick(this::tickNonPassenger, entity);
-+                                    }
-                                     profiler.pop();
-                                 }
+@@ -412,7 +_,9 @@
                              }
-@@ -586,6 +_,8 @@
-         BlockPos topPos = this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos);
-         BlockPos belowPos = topPos.below();
-         Biome biome = this.getBiome(topPos).value();
-+        // Neo: check area to avoid loading neighbors in unloaded chunks
-+        if (this.isAreaLoaded(belowPos, 1))
-         if (biome.shouldFreeze(this, belowPos)) {
-             this.setBlockAndUpdate(belowPos, Blocks.ICE.defaultBlockState());
+ 
+                             profilerfiller.push("tick");
+-                            this.guardEntityTick(this::tickNonPassenger, p_308566_);
++                            if (!p_308566_.isRemoved() && !(p_308566_ instanceof net.neoforged.neoforge.entity.PartEntity)) {
++                                this.guardEntityTick(this::tickNonPassenger, p_308566_);
++                            }
+                             profilerfiller.pop();
+                         }
+                     }
+@@ -438,7 +_,7 @@
+             this.serverLevelData.setGameTime(i);
+             this.serverLevelData.getScheduledEvents().tick(this.server, i);
+             if (this.levelData.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)) {
+-                this.setDayTime(this.levelData.getDayTime() + 1L);
++                this.setDayTime(this.levelData.getDayTime() + advanceDaytime());
+             }
          }
-@@ -788,15 +_,19 @@
+     }
+@@ -477,7 +_,7 @@
+                 DifficultyInstance difficultyinstance = this.getCurrentDifficultyAt(blockpos);
+                 boolean flag1 = this.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
+                     && this.random.nextDouble() < (double)difficultyinstance.getEffectiveDifficulty() * 0.01
+-                    && !this.getBlockState(blockpos.below()).is(Blocks.LIGHTNING_ROD);
++                        && !(this.getBlockState(blockpos.below()).getBlock() instanceof net.minecraft.world.level.block.LightningRodBlock); // Neo: support custom LightningRodBlocks
+                 if (flag1) {
+                     SkeletonHorse skeletonhorse = EntityType.SKELETON_HORSE.create(this);
+                     if (skeletonhorse != null) {
+@@ -542,6 +_,7 @@
+         BlockPos blockpos = this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, p_295060_);
+         BlockPos blockpos1 = blockpos.below();
+         Biome biome = this.getBiome(blockpos).value();
++        if (this.isAreaLoaded(blockpos1, 1)) // Forge: check area to avoid loading neighbors in unloaded chunks
+         if (biome.shouldFreeze(this, blockpos1)) {
+             this.setBlockAndUpdate(blockpos1, Blocks.ICE.defaultBlockState());
+         }
+@@ -714,15 +_,19 @@
                  .broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, this.thunderLevel), this.dimension());
          }
  
-+        /* Neo: the function in use here has been replaced in order to only send the weather info to players in the correct dimension,
-+         * rather than to all players on the server. This is what causes the client-side rain (MC-197375), as the
++        /* The function in use here has been replaced in order to only send the weather info to players in the correct dimension,
++         * rather than to all players on the server. This is what causes the client-side rain, as the
 +         * client believes that it has started raining locally, rather than in another dimension.
 +         */
-         if (wasRaining != this.isRaining()) {
-             if (wasRaining) {
+         if (flag != this.isRaining()) {
+             if (flag) {
 -                this.server.getPlayerList().broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.STOP_RAINING, 0.0F));
 +                this.server.getPlayerList().broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.STOP_RAINING, 0.0F), this.dimension());
              } else {
@@ -120,56 +108,55 @@
          }
      }
  
-@@ -832,8 +_,12 @@
-         ProfilerFiller profiler = Profiler.get();
-         profiler.push(entity.typeHolder()::getRegisteredName);
-         profiler.incrementCounter("tickNonPassenger");
--        entity.commonTick();
--        entity.tick();
+@@ -758,7 +_,11 @@
+         p_8648_.tickCount++;
+         this.getProfiler().push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(p_8648_.getType()).toString());
+         profilerfiller.incrementCounter("tickNonPassenger");
+-        p_8648_.tick();
 +        // Neo: Permit cancellation of Entity#tick via EntityTickEvent.Pre
-+        if (!net.neoforged.neoforge.event.EventHooks.fireEntityTickPre(entity).isCanceled()) {
-+            entity.commonTick();
-+            entity.tick();
-+            net.neoforged.neoforge.event.EventHooks.fireEntityTickPost(entity);
++        if (!net.neoforged.neoforge.event.EventHooks.fireEntityTickPre(p_8648_).isCanceled()) {
++            p_8648_.tick();
++            net.neoforged.neoforge.event.EventHooks.fireEntityTickPost(p_8648_);
 +        }
-         profiler.pop();
+         this.getProfiler().pop();
  
-         for (Entity passenger : entity.getPassengers()) {
-@@ -895,6 +_,7 @@
+         for (Entity entity : p_8648_.getPassengers()) {
+@@ -807,6 +_,10 @@
              } else {
                  this.entityManager.autoSave();
              }
 +            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Save(this));
++            if (p_8645_) {
++                net.neoforged.neoforge.common.IOUtilities.waitUntilIOWorkerComplete();
++            }
          }
      }
  
-@@ -984,6 +_,9 @@
+@@ -896,6 +_,7 @@
      }
  
-     private void addPlayer(ServerPlayer player) {
-+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(player, this)).isCanceled()) {
-+            return;
-+        }
-         Entity existing = this.getEntity(player.getUUID());
-         if (existing != null) {
-             LOGGER.warn("Force-added player with duplicate UUID {}", player.getUUID());
-@@ -991,7 +_,8 @@
-             this.removePlayerImmediately((ServerPlayer)existing, Entity.RemovalReason.DISCARDED);
+     private void addPlayer(ServerPlayer p_8854_) {
++        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(p_8854_, this)).isCanceled()) return;
+         Entity entity = this.getEntities().get(p_8854_.getUUID());
+         if (entity != null) {
+             LOGGER.warn("Force-added player with duplicate UUID {}", p_8854_.getUUID());
+@@ -903,7 +_,8 @@
+             this.removePlayerImmediately((ServerPlayer)entity, Entity.RemovalReason.DISCARDED);
          }
  
--        this.entityManager.addNewEntity(player);
-+        this.entityManager.addNewEntityWithoutEvent(player);
-+        player.onAddedToLevel();
+-        this.entityManager.addNewEntity(p_8854_);
++        this.entityManager.addNewEntityWithoutEvent(p_8854_);
++        p_8854_.onAddedToLevel();
      }
  
-     private boolean addEntity(Entity entity) {
-@@ -999,7 +_,12 @@
-             LOGGER.warn("Tried to add entity {} but it was marked as removed already", entity.typeHolder().getRegisteredName());
+     private boolean addEntity(Entity p_8873_) {
+@@ -911,7 +_,12 @@
+             LOGGER.warn("Tried to add entity {} but it was marked as removed already", EntityType.getKey(p_8873_.getType()));
              return false;
          } else {
--            return this.entityManager.addNewEntity(entity);
-+            if (this.entityManager.addNewEntity(entity)) {
-+                entity.onAddedToLevel();
+-            return this.entityManager.addNewEntity(p_8873_);
++            if (this.entityManager.addNewEntity(p_8873_)) {
++                p_8873_.onAddedToLevel();
 +                return true;
 +            } else {
 +                return false;
@@ -177,141 +164,102 @@
          }
      }
  
-@@ -1040,6 +_,14 @@
-     public void playSeededSound(
-         @Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed
+@@ -959,6 +_,12 @@
+         float p_263390_,
+         long p_263403_
      ) {
-+        var event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtPosition(this, x, y, z, sound, source, volume, pitch);
-+        if (event.isCanceled() || event.getSound() == null) {
-+            return;
-+        }
-+        sound = event.getSound();
-+        source = event.getSource();
-+        volume = event.getNewVolume();
-+        pitch = event.getNewPitch();
++        net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtPosition(this, p_263393_, p_263369_, p_263354_, p_263412_, p_263338_, p_263352_, p_263390_);
++        if (event.isCanceled() || event.getSound() == null) return;
++        p_263412_ = event.getSound();
++        p_263338_ = event.getSource();
++        p_263352_ = event.getNewVolume();
++        p_263390_ = event.getNewPitch();
          this.server
              .getPlayerList()
              .broadcast(
-@@ -1057,6 +_,14 @@
+@@ -976,6 +_,12 @@
      public void playSeededSound(
-         @Nullable Entity except, Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed
+         @Nullable Player p_263545_, Entity p_263544_, Holder<SoundEvent> p_263491_, SoundSource p_263542_, float p_263530_, float p_263520_, long p_263490_
      ) {
-+        var event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtEntity(sourceEntity, sound, source, volume, pitch);
-+        if (event.isCanceled() || event.getSound() == null) {
-+            return;
-+        }
-+        sound = event.getSound();
-+        source = event.getSource();
-+        volume = event.getNewVolume();
-+        pitch = event.getNewPitch();
++        net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtEntity(p_263544_, p_263491_, p_263542_, p_263530_, p_263520_);
++        if (event.isCanceled() || event.getSound() == null) return;
++        p_263491_ = event.getSound();
++        p_263542_ = event.getSource();
++        p_263530_ = event.getNewVolume();
++        p_263520_ = event.getNewPitch();
          this.server
              .getPlayerList()
              .broadcast(
-@@ -1115,6 +_,9 @@
+@@ -1019,6 +_,7 @@
  
      @Override
-     public void gameEvent(Holder<GameEvent> gameEvent, Vec3 position, GameEvent.Context context) {
-+        if (!net.neoforged.neoforge.common.CommonHooks.onVanillaGameEvent(this, gameEvent, position, context)) {
-+            return;
-+        }
-         this.gameEventDispatcher.post(gameEvent, position, context);
+     public void gameEvent(Holder<GameEvent> p_316597_, Vec3 p_215042_, GameEvent.Context p_215043_) {
++        if (!net.neoforged.neoforge.common.CommonHooks.onVanillaGameEvent(this, p_316597_, p_215042_, p_215043_)) return;
+         this.gameEventDispatcher.post(p_316597_, p_215042_, p_215043_);
      }
  
-@@ -1158,11 +_,19 @@
+@@ -1057,11 +_,16 @@
  
      @Override
-     public void updateNeighborsAt(BlockPos pos, Block sourceBlock, @Nullable Orientation orientation) {
-+        if (net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, pos, this.getBlockState(pos), java.util.EnumSet.allOf(Direction.class), false).isCanceled()) {
-+            return;
-+        }
-         this.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, null, orientation);
+     public void updateNeighborsAt(BlockPos p_215045_, Block p_215046_) {
++        net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, p_215045_, this.getBlockState(p_215045_), java.util.EnumSet.allOf(Direction.class), false).isCanceled();
+         this.neighborUpdater.updateNeighborsAtExceptFromFacing(p_215045_, p_215046_, null);
      }
  
      @Override
-     public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block blockObject, Direction skipDirection, @Nullable Orientation orientation) {
+     public void updateNeighborsAtExceptFromFacing(BlockPos p_215052_, Block p_215053_, Direction p_215054_) {
 +        java.util.EnumSet<Direction> directions = java.util.EnumSet.allOf(Direction.class);
-+        directions.remove(skipDirection);
-+        if (net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, pos, this.getBlockState(pos), directions, false).isCanceled()) {
++        directions.remove(p_215054_);
++        if (net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, p_215052_, this.getBlockState(p_215052_), directions, false).isCanceled())
 +            return;
-+        }
-         this.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, blockObject, skipDirection, orientation);
+         this.neighborUpdater.updateNeighborsAtExceptFromFacing(p_215052_, p_215053_, p_215054_);
      }
  
-@@ -1209,7 +_,7 @@
-         Explosion.BlockInteraction blockInteraction = switch (interactionType) {
-             case NONE -> Explosion.BlockInteraction.KEEP;
-             case BLOCK -> this.getDestroyType(GameRules.BLOCK_EXPLOSION_DROP_DECAY);
--            case MOB -> this.getGameRules().get(GameRules.MOB_GRIEFING)
-+            case MOB -> net.neoforged.neoforge.event.EventHooks.canEntityGrief(this, source)
-                 ? this.getDestroyType(GameRules.MOB_EXPLOSION_DROP_DECAY)
-                 : Explosion.BlockInteraction.KEEP;
-             case TNT -> this.getDestroyType(GameRules.TNT_EXPLOSION_DROP_DECAY);
-@@ -1217,6 +_,9 @@
-         };
-         Vec3 center = new Vec3(x, y, z);
-         ServerExplosion explosion = new ServerExplosion(this, source, damageSource, damageCalculator, center, r, fire, blockInteraction);
-+        if (net.neoforged.neoforge.event.EventHooks.onExplosionStart(this, explosion)) {
-+            return;
-+        }
-         int blockCount = explosion.explode();
-         Optional<ParticleOptions> explosionParticle = Optional.ofNullable(explosion.isSmall() ? smallExplosionParticles : largeExplosionParticles);
-         Optional<Holder<SoundEvent>> effectiveExplosionSound = source != null && source.isSilent() ? Optional.empty() : Optional.ofNullable(explosionSound);
-@@ -1497,8 +_,9 @@
-         return entity != null ? entity : this.dragonParts.get(id);
-     }
- 
-+    // Neo: widen generic to support non-dragon part entities
-     @Override
--    public Collection<EnderDragonPart> dragonParts() {
-+    public Collection<net.neoforged.neoforge.entity.PartEntity<?>> dragonParts() {
-         return this.dragonParts.values();
-     }
- 
-@@ -1755,7 +_,8 @@
- 
-     @Override
-     public long getSeed() {
--        return this.server.getWorldGenSettings().options().seed();
-+        // Neo: use seed override if present, otherwise default to vanilla global seed
-+        return this.getSeedOverride().orElseGet(() -> this.server.getWorldGenSettings().options().seed());
-     }
- 
-     public @Nullable EnderDragonFight getDragonFight() {
-@@ -2008,8 +_,9 @@
+@@ -1713,8 +_,8 @@
                  ServerLevel.this.navigatingMobs.add(mob);
              }
  
--            if (entity instanceof EnderDragon dragon) {
--                for (EnderDragonPart subEntity : dragon.getSubEntities()) {
-+            // Neo: support non-dragon multipart entities
-+            if (entity.isMultipartEntity()) {
-+                for (net.neoforged.neoforge.entity.PartEntity<?> subEntity : entity.getParts()) {
-                     ServerLevel.this.dragonParts.put(subEntity.getId(), subEntity);
+-            if (p_143371_ instanceof EnderDragon enderdragon) {
+-                for (EnderDragonPart enderdragonpart : enderdragon.getSubEntities()) {
++            if (p_143371_.isMultipartEntity()) {
++                for(net.neoforged.neoforge.entity.PartEntity<?> enderdragonpart : p_143371_.getParts()) {
+                     ServerLevel.this.dragonParts.put(enderdragonpart.getId(), enderdragonpart);
                  }
              }
-@@ -2036,18 +_,56 @@
+@@ -1733,24 +_,111 @@
+                 if (ServerLevel.this.isUpdatingNavigations) {
+                     String s = "onTrackingStart called during navigation iteration";
+                     Util.logAndPauseIfInIde(
+-                        "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
++                              "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
+                     );
+                 }
+ 
                  ServerLevel.this.navigatingMobs.remove(mob);
              }
  
--            if (entity instanceof EnderDragon dragon) {
--                for (EnderDragonPart subEntity : dragon.getSubEntities()) {
-+            // Neo: support non-dragon multipart entities
-+            if (entity.isMultipartEntity()) {
-+                for (net.neoforged.neoforge.entity.PartEntity<?> subEntity : entity.getParts()) {
-                     ServerLevel.this.dragonParts.remove(subEntity.getId());
+-            if (p_143375_ instanceof EnderDragon enderdragon) {
+-                for (EnderDragonPart enderdragonpart : enderdragon.getSubEntities()) {
++            if (p_143375_.isMultipartEntity()) {
++                for(net.neoforged.neoforge.entity.PartEntity<?> enderdragonpart : p_143375_.getParts()) {
+                     ServerLevel.this.dragonParts.remove(enderdragonpart.getId());
                  }
              }
  
-             entity.updateDynamicGameEventListener(DynamicGameEventListener::remove);
-             ServerLevel.this.debugSynchronizers.dropEntity(entity);
+             p_143375_.updateDynamicGameEventListener(DynamicGameEventListener::remove);
 +
-+            entity.onRemovedFromLevel();
-+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent(entity, ServerLevel.this));
++            p_143375_.onRemovedFromLevel();
++            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent(p_143375_, ServerLevel.this));
          }
  
-         public void onSectionChange(Entity entity) {
-             entity.updateDynamicGameEventListener(DynamicGameEventListener::move);
+         public void onSectionChange(Entity p_215086_) {
+             p_215086_.updateDynamicGameEventListener(DynamicGameEventListener::move);
          }
+     }
++
++    @Override
++    public java.util.Collection<net.neoforged.neoforge.entity.PartEntity<?>> getPartEntities() {
++        return this.dragonParts.values();
 +    }
 +
 +    @Override
@@ -319,32 +267,77 @@
 +        net.neoforged.neoforge.attachment.AttachmentSync.syncLevelUpdate(this, type);
 +    }
 +
++    private final net.neoforged.neoforge.capabilities.CapabilityListenerHolder capListenerHolder = new net.neoforged.neoforge.capabilities.CapabilityListenerHolder();
++
 +    @Override
 +    public void invalidateCapabilities(BlockPos pos) {
-+        this.capListenerHolder.invalidatePos(pos);
++        capListenerHolder.invalidatePos(pos);
 +    }
 +
 +    @Override
 +    public void invalidateCapabilities(ChunkPos pos) {
-+        this.capListenerHolder.invalidateChunk(pos);
++        capListenerHolder.invalidateChunk(pos);
 +    }
 +
-+    /// Register a listener for capability invalidation.
-+    ///
-+    /// @see net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener
++    /**
++     * Register a listener for capability invalidation.
++     * @see net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener
++     */
 +    public void registerCapabilityListener(BlockPos pos, net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener listener) {
-+        this.capListenerHolder.addListener(pos, listener);
++        capListenerHolder.addListener(pos, listener);
 +    }
 +
-+    /// Internal method, used to clean capability listeners that are not referenced.
-+    /// Do not call.
++    /**
++     * Internal method, used to clean capability listeners that are not referenced.
++     * Do not call.
++     */
 +    @org.jetbrains.annotations.ApiStatus.Internal
 +    public void cleanCapabilityListenerReferences() {
-+        this.capListenerHolder.clean();
++        capListenerHolder.clean();
 +    }
 +
-+    /// Neo: {@return the override for the seed, specified in the [LevelStem] this level was constructed from}, if any
-+    public java.util.OptionalLong getSeedOverride() {
-+        return this.seedOverride;
-     }
++    // Neo: Variable day time code
++
++    @org.jetbrains.annotations.ApiStatus.Internal
++    public void setDayTimeFraction(float dayTimeFraction) {
++        serverLevelData.setDayTimeFraction(dayTimeFraction);
++    }
++
++    @org.jetbrains.annotations.ApiStatus.Internal
++    public float getDayTimeFraction() {
++        return serverLevelData.getDayTimeFraction();
++    }
++
++    /**
++     * Returns the current ratio between game ticks and clock ticks. If this value is negative, no
++     * speed has been set and those two are coupled 1:1 (i.e. vanilla mode).
++     */
++    public float getDayTimePerTick() {
++        return serverLevelData.getDayTimePerTick();
++    }
++
++    /**
++     * This allows mods to set the rate time flows in a level. By default, each game tick the clock time
++     * also advances by one tick, with {@link Level#TICKS_PER_DAY} clock ticks (or 20 real-life minutes)
++     * forming a Minecraft day.
++     * <p>
++     * This can be sped up for shorter days by giving a higher number, or slowed down for longer days
++     * with a smaller number. A negative value will reset it back to vanilla logic.
++     * <p>
++     * This value can also be changed with the command <code>/neoforge day</code>, where you can set
++     * either the speed or a day length in minutes.
++     * <p>
++     * This has no effect when time progression is stopped.
++     * <p>
++     * While this still technically works when vanilla clients are connected, those will desync and
++     * experience a time jump once per second.
++     */
++    @Override
++    public void setDayTimePerTick(float dayTimePerTick) {
++        if (dayTimePerTick != getDayTimePerTick() && dayTimePerTick != 0f) {
++            serverLevelData.setDayTimePerTick(dayTimePerTick);
++            server.forceTimeSynchronization();
++        }
++    }
++
  }

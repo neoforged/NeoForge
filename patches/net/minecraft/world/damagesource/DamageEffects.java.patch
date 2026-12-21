@@ -1,49 +1,51 @@
 --- a/net/minecraft/world/damagesource/DamageEffects.java
 +++ b/net/minecraft/world/damagesource/DamageEffects.java
-@@ -7,6 +_,8 @@
- 
- import net.neoforged.fml.common.asm.enumextension.IExtensibleEnum;
+@@ -5,6 +_,8 @@
+ import net.minecraft.sounds.SoundEvents;
+ import net.minecraft.util.StringRepresentable;
  
 +@net.neoforged.fml.common.asm.enumextension.NamedEnum
 +@net.neoforged.fml.common.asm.enumextension.NetworkedEnum(net.neoforged.fml.common.asm.enumextension.NetworkedEnum.NetworkCheck.CLIENTBOUND)
- public enum DamageEffects implements StringRepresentable, IExtensibleEnum {
+ public enum DamageEffects implements StringRepresentable, net.neoforged.fml.common.asm.enumextension.IExtensibleEnum {
      HURT("hurt", SoundEvents.PLAYER_HURT),
-     THORNS("thorns", SoundEvents.PLAYER_HURT),
-@@ -17,11 +_,32 @@
+     THORNS("thorns", SoundEvents.THORNS_HIT),
+@@ -15,11 +_,33 @@
  
      public static final Codec<DamageEffects> CODEC = StringRepresentable.fromEnum(DamageEffects::values);
      private final String id;
-+    /// @deprecated Neo: Always set to null. Use the getter.
-+    @Deprecated
++    @Deprecated // Neo: Always set to null. Use the getter.
      private final SoundEvent sound;
 +    private final java.util.function.Supplier<SoundEvent> soundSupplier;
  
 +    @net.neoforged.fml.common.asm.enumextension.ReservedConstructor
-     DamageEffects(String id, SoundEvent sound) {
-+        this(id, () -> sound);
+     private DamageEffects(String p_270875_, SoundEvent p_270383_) {
+-        this.id = p_270875_;
+-        this.sound = p_270383_;
++        this(p_270875_, () -> p_270383_);
 +    }
 +
-+    /// Creates a new DamageEffects with the specified ID and sound. Store the created enum in a static final field.
-+    ///
-+    /// Use an enumextender.json to link to your [net.neoforged.fml.common.asm.enumextension.EnumProxy] in order to create new entries for this enum.
-+    ///
-+    /// Example usage:
-+    /// ```java
-+    /// public static final EnumProxy<DamageEffects> ELECTRIFYING = new EnumProxy<>(DamageEffects.class, "mymod:electrifying", MySounds.ELECTRIFYING::value);
-+    ///
-+    /// ```
-+    ///
-+    /// @param id    The [serialized name][StringRepresentable#getSerializedName()]. Prefix this with your modid and `:`
-+    /// @param sound The sound event that will play when a damage type with this effect deals damage to a player.
-+    DamageEffects(String id, java.util.function.Supplier<SoundEvent> sound) {
-         this.id = id;
--        this.sound = sound;
++    /**
++     * Creates a new DamageEffects with the specified ID and sound. Store the created enum in a static final field.<p>
++     * Use an enumextender.json to link to your {@link net.neoforged.fml.common.asm.enumextension.EnumProxy} in order to create new entries for this enum.<p>
++     * Example usage:
++     * {@snippet :
++     * public static final EnumProxy<DamageEffects> ELECTRIFYING = new EnumProxy<>(
++     *             DamageEffects.class,
++     *             "mymod:electrifying",
++     *             MySounds.ELECTRIFYING::value);
++     * }
++     * @param id The {@linkplain StringRepresentable#getSerializedName() serialized name}. Prefix this with your modid and `:`
++     * @param sound The sound event that will play when a damage type with this effect deals damage to a player.
++     * @apiNote This method must be called as early as possible, as if {@link #CODEC} is resolved before this is called, it will be unusable.
++     */
++    private DamageEffects(String id, java.util.function.Supplier<SoundEvent> sound) {
++        this.id = id;
 +        this.soundSupplier = sound;
 +        this.sound = null;
      }
  
      @Override
-@@ -30,6 +_,10 @@
+@@ -28,6 +_,10 @@
      }
  
      public SoundEvent sound() {

@@ -1,18 +1,17 @@
 --- a/net/minecraft/core/component/PatchedDataComponentMap.java
 +++ b/net/minecraft/core/component/PatchedDataComponentMap.java
 @@ -64,6 +_,7 @@
-     }
  
-     public <T> @Nullable T set(DataComponentType<T> type, @Nullable T value) {
-+        net.neoforged.neoforge.common.CommonHooks.validateComponent(value);
+     @Nullable
+     public <T> T set(DataComponentType<? super T> p_330791_, @Nullable T p_330369_) {
++        net.neoforged.neoforge.common.CommonHooks.validateComponent(p_330369_);
          this.ensureMapOwnership();
-         T defaultValue = this.prototype.get(type);
-         Object lastValue;
-@@ -199,6 +_,11 @@
-         return size;
+         T t = this.prototype.get((DataComponentType<? extends T>)p_330791_);
+         Optional<T> optional;
+@@ -194,6 +_,10 @@
+         return i;
      }
  
-+    /// Neo: {@return whether the patch backing this component map is empty}
 +    public boolean isPatchEmpty() {
 +        return this.patch.isEmpty();
 +    }
@@ -20,19 +19,7 @@
      public DataComponentPatch asPatch() {
          if (this.patch.isEmpty()) {
              return DataComponentPatch.EMPTY;
-@@ -217,6 +_,11 @@
-         return this.patch.isEmpty() ? this.prototype : this.copy();
-     }
- 
-+    /// Neo: {@return whether the contained patch equals the given patch}
-+    public boolean patchEquals(DataComponentPatch patch) {
-+        return this.patch.equals(patch.map);
-+    }
-+
-     @Override
-     public boolean equals(@Nullable Object obj) {
-         return this == obj
-@@ -226,7 +_,31 @@
+@@ -225,7 +_,23 @@
  
      @Override
      public int hashCode() {
@@ -40,25 +27,17 @@
 +        return this.prototype.hashCode() + hashPatch(this.patch) * 31;
 +    }
 +
-+    /// Neo: compute the hash of the given patch with the identity hash code of the component types
-+    private static int hashPatch(Reference2ObjectMap<DataComponentType<?>, Object> patch) {
-+        return hashPatch(patch, System::identityHashCode);
-+    }
-+
 +    // Neo: Change implementation of hashCode to reduce collisions.
 +    // For a map, hashCode is specified as the sum of the hash codes of its entries.
-+    // We do that, but change the entry hash code to 8191^<key hash> * <value hash>,
++    // We do that, but change the entry hash code to 31^<key hash> * <value hash>,
 +    // where <key hash> is the lower bits of the identity hash code of the key.
-+    @org.jetbrains.annotations.VisibleForTesting
-+    @org.jetbrains.annotations.ApiStatus.Internal
-+    public static int hashPatch(Reference2ObjectMap<DataComponentType<?>, Object> patch, java.util.function.ToIntFunction<DataComponentType<?>> hashCode) {
++    private static int hashPatch(Reference2ObjectMap<DataComponentType<?>, Optional<?>> patch) {
 +        int h = 0, n = patch.size();
 +        var iterator = it.unimi.dsi.fastutil.objects.Reference2ObjectMaps.fastIterator(patch);
 +        while (n-- != 0) {
 +            var entry = iterator.next();
-+            int exponent = hashCode.applyAsInt(entry.getKey()) & 0xff;
-+            // Use 8191 instead of the usual 31, as 31 can produce many collisions with typical integer component ranges (0-255) if the exponent difference is only 1
-+            int entryHash = com.google.common.math.IntMath.pow(8191, exponent) * entry.getValue().hashCode();
++            int exponent = System.identityHashCode(entry.getKey()) & 0xff;
++            int entryHash = com.google.common.math.IntMath.pow(31, exponent) * entry.getValue().hashCode();
 +            h += entryHash;
 +        }
 +        return h;

@@ -1,75 +1,54 @@
 --- a/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
 +++ b/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
-@@ -315,21 +_,39 @@
+@@ -441,14 +_,15 @@
+ 
+         public SectionRenderDispatcher.RenderSection.CompileTask createCompileTask(RenderRegionCache p_295324_) {
+             boolean flag = this.cancelTasks();
+-            RenderChunkRegion renderchunkregion = p_295324_.createRegion(SectionRenderDispatcher.this.level, SectionPos.of(this.origin));
++            var additionalRenderers = net.neoforged.neoforge.client.ClientHooks.gatherAdditionalRenderers(this.origin, SectionRenderDispatcher.this.level);
++            RenderChunkRegion renderchunkregion = p_295324_.createRegion(SectionRenderDispatcher.this.level, SectionPos.of(this.origin), additionalRenderers.isEmpty());
+             boolean flag1 = this.compiled.get() == SectionRenderDispatcher.CompiledSection.UNCOMPILED;
+             if (flag1 && flag) {
+                 this.initialCompilationCancelCount.incrementAndGet();
              }
+ 
+             this.lastRebuildTask = new SectionRenderDispatcher.RenderSection.RebuildTask(
+-                this.getDistToPlayerSqr(), renderchunkregion, !flag1 || this.initialCompilationCancelCount.get() > 2
++                this.getDistToPlayerSqr(), renderchunkregion, !flag1 || this.initialCompilationCancelCount.get() > 2, additionalRenderers
+             );
+             return this.lastRebuildTask;
          }
+@@ -523,10 +_,17 @@
+         class RebuildTask extends SectionRenderDispatcher.RenderSection.CompileTask {
+             @Nullable
+             protected RenderChunkRegion region;
++            private final List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers;
  
-+        /// @deprecated Neo: use [#createCompileTask(RenderSectionRegion, java.util.List)] instead
-+        @Deprecated
-         private SectionRenderDispatcher.RenderSection.SectionTask createCompileTask(RenderSectionRegion region) {
-+            return this.createCompileTask(region, java.util.List.of());
-+        }
-+
-+        private SectionRenderDispatcher.RenderSection.SectionTask createCompileTask(RenderSectionRegion region, java.util.List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers) {
-             this.cancelTasks();
-             boolean isRecompile = this.sectionMesh.get() != CompiledSectionMesh.UNCOMPILED;
--            SectionRenderDispatcher.RenderSection.CompileTask task = new SectionRenderDispatcher.RenderSection.CompileTask(region, isRecompile);
-+            SectionRenderDispatcher.RenderSection.CompileTask task = new SectionRenderDispatcher.RenderSection.CompileTask(region, isRecompile, additionalRenderers);
-             this.currentCompileTask.set(task);
-             return task;
-         }
- 
-+        /// @deprecated Neo: use [#compileAsync(RenderSectionRegion, java.util.List)] instead
-+        @Deprecated
-         public void compileAsync(RenderSectionRegion region) {
--            SectionRenderDispatcher.RenderSection.SectionTask task = this.createCompileTask(region);
-+            this.compileAsync(region, java.util.List.of());
-+        }
-+
-+        public void compileAsync(RenderSectionRegion region, java.util.List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers) {
-+            SectionRenderDispatcher.RenderSection.SectionTask task = this.createCompileTask(region, additionalRenderers);
-             SectionRenderDispatcher.this.schedule(task);
-         }
- 
-+        /// @deprecated Neo: use [#compileSync(RenderSectionRegion, java.util.List)] instead
-+        @Deprecated
-         public void compileSync(RenderSectionRegion region) {
--            SectionRenderDispatcher.RenderSection.SectionTask task = this.createCompileTask(region);
-+            this.compileSync(region, java.util.List.of());
-+        }
-+
-+        public void compileSync(RenderSectionRegion region, java.util.List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers) {
-+            SectionRenderDispatcher.RenderSection.SectionTask task = this.createCompileTask(region, additionalRenderers);
-             task.runTask(SectionRenderDispatcher.this.fixedBuffers);
-         }
- 
-@@ -428,11 +_,19 @@
-         private class CompileTask extends SectionRenderDispatcher.RenderSection.SectionTask {
-             private final RenderSectionRegion region;
-             private final long startTimeNs;
-+            private final java.util.List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers;
- 
-+            /// @deprecated Neo: use [#CompileTask(RenderSectionRegion, boolean, java.util.List)] instead
 +            @Deprecated
-             public CompileTask(RenderSectionRegion region, boolean isRecompile) {
-+                this(region, isRecompile, java.util.List.of());
+             public RebuildTask(double p_294400_, @Nullable RenderChunkRegion p_294382_, boolean p_295207_) {
++                this(p_294400_, p_294382_, p_295207_, List.of());
 +            }
 +
-+            public CompileTask(RenderSectionRegion region, boolean isRecompile, java.util.List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers) {
-                 super(isRecompile);
-                 this.region = region;
-                 this.startTimeNs = Util.getNanos();
++            public RebuildTask(double p_294400_, @Nullable RenderChunkRegion p_294382_, boolean p_295207_, List<net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer> additionalRenderers) {
+                 super(p_294400_, p_295207_);
+                 this.region = p_294382_;
 +                this.additionalRenderers = additionalRenderers;
              }
  
              @Override
-@@ -452,7 +_,8 @@
-                 SectionCompiler.Results results;
-                 try (Zone ignored = Profiler.get().zone("Compile Section")) {
-                     results = SectionRenderDispatcher.this.sectionCompiler
--                        .compile(sectionPos, this.region, RenderSection.this.createVertexSorting(sectionPos, cameraPos), buffers);
-+                        // Neo: pass additional section geometry renderers to the section compiler
-+                        .compile(sectionPos, this.region, RenderSection.this.createVertexSorting(sectionPos, cameraPos), buffers, this.additionalRenderers);
-                 }
- 
-                 TranslucencyPointOfView translucencyPointOfView = TranslucencyPointOfView.of(cameraPos, sectionNode);
+@@ -547,12 +_,14 @@
+                     RenderChunkRegion renderchunkregion = this.region;
+                     this.region = null;
+                     if (renderchunkregion == null) {
++                        // Neo: Fix MC-279596 (global block entities not being updated for empty sections)
++                        RenderSection.this.updateGlobalBlockEntities(Set.of());
+                         RenderSection.this.setCompiled(SectionRenderDispatcher.CompiledSection.EMPTY);
+                         return CompletableFuture.completedFuture(SectionRenderDispatcher.SectionTaskResult.SUCCESSFUL);
+                     } else {
+                         SectionPos sectionpos = SectionPos.of(RenderSection.this.origin);
+                         SectionCompiler.Results sectioncompiler$results = SectionRenderDispatcher.this.sectionCompiler
+-                            .compile(sectionpos, renderchunkregion, RenderSection.this.createVertexSorting(), p_296138_);
++                            .compile(sectionpos, renderchunkregion, RenderSection.this.createVertexSorting(), p_296138_, this.additionalRenderers);
+                         RenderSection.this.updateGlobalBlockEntities(sectioncompiler$results.globalBlockEntities);
+                         if (this.isCancelled.get()) {
+                             sectioncompiler$results.release();

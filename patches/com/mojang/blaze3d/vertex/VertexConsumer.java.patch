@@ -1,18 +1,19 @@
 --- a/com/mojang/blaze3d/vertex/VertexConsumer.java
 +++ b/com/mojang/blaze3d/vertex/VertexConsumer.java
-@@ -67,11 +_,14 @@
-             long packedUv = quad.packedUV(vertex);
-             short brightness = instance.getBrightness(vertex);
-             int tint = instance.getColor();
--            int vertexColor = ARGB.scaleRGB(tint, brightness);
-+            // Neo: apply baked color from the quad
-+            int vertexColor = ARGB.scaleRGB(ARGB.multiply(tint, quad.bakedColors().color(vertex)), brightness);
-             int light = instance.getLightCoordsWithEmission(vertex, lightEmission);
-             Vector3f pos = matrix.transformPosition(position, new Vector3f());
-             float u = UVPair.unpackU(packedUv);
-             float v = UVPair.unpackV(packedUv);
-+            // Neo: apply baked normals from the quad
-+            applyBakedNormals(normal, quad.bakedNormals(), vertex, pose.normal());
-             this.addVertex(pos.x(), pos.y(), pos.z(), vertexColor, u, v, instance.overlayCoords(), light, normal.x(), normal.y(), normal.z());
+@@ -131,11 +_,14 @@
+                     f5 = p_331397_[l] * p_85992_ * 255.0F;
+                 }
+ 
+-                int i1 = FastColor.ARGB32.color(k, (int)f3, (int)f4, (int)f5);
+-                int j1 = p_331378_[l];
++                // Neo: also apply alpha that's coming from the baked quad
++                int vertexAlpha = p_331268_ ? (int)((p_331416_ * (float) (bytebuffer.get(15) & 255) / 255.0F) * 255) : k;
++                int i1 = FastColor.ARGB32.color(vertexAlpha, (int)f3, (int)f4, (int)f5);
++                int j1 = applyBakedLighting(p_331378_[l], bytebuffer);
+                 float f10 = bytebuffer.getFloat(16);
+                 float f9 = bytebuffer.getFloat(20);
+                 Vector3f vector3f1 = matrix4f.transformPosition(f, f1, f2, new Vector3f());
++                applyBakedNormals(vector3f, bytebuffer, p_85988_.normal());
+                 this.addVertex(vector3f1.x(), vector3f1.y(), vector3f1.z(), i1, f10, f9, p_85993_, j1, vector3f.x(), vector3f.y(), vector3f.z());
+             }
          }
-     }

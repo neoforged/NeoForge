@@ -1,162 +1,234 @@
 --- a/net/minecraft/world/item/Item.java
 +++ b/net/minecraft/world/item/Item.java
-@@ -125,7 +_,7 @@
-             : DataResult.success(item)
-     );
+@@ -58,7 +_,7 @@
+ 
+ public class Item implements FeatureElement, ItemLike, net.neoforged.neoforge.common.extensions.IItemExtension {
      private static final Logger LOGGER = LogUtils.getLogger();
--    public static final Map<Block, Item> BY_BLOCK = new HashMap<>();
-+    public static final Map<Block, Item> BY_BLOCK = net.neoforged.neoforge.registries.RegistryManager.getBlockItemMap();
-     public static final Identifier BASE_ATTACK_DAMAGE_ID = Identifier.withDefaultNamespace("base_attack_damage");
-     public static final Identifier BASE_ATTACK_SPEED_ID = Identifier.withDefaultNamespace("base_attack_speed");
+-    public static final Map<Block, Item> BY_BLOCK = Maps.newHashMap();
++    public static final Map<Block, Item> BY_BLOCK = net.neoforged.neoforge.registries.GameData.getBlockItemMap();
+     public static final ResourceLocation BASE_ATTACK_DAMAGE_ID = ResourceLocation.withDefaultNamespace("base_attack_damage");
+     public static final ResourceLocation BASE_ATTACK_SPEED_ID = ResourceLocation.withDefaultNamespace("base_attack_speed");
      public static final int DEFAULT_MAX_STACK_SIZE = 64;
-@@ -136,6 +_,9 @@
-     private final @Nullable ItemStackTemplate craftingRemainingItem;
-     protected final String descriptionId;
-     private final FeatureFlagSet requiredFeatures;
-+    /// Neo: indicates whether this item can be repaired in a grindstone or `RepairItemRecipe`
-+    protected final boolean canCombineRepair;
-+    private net.neoforged.neoforge.transfer.item.@Nullable ItemResource defaultResource;
- 
-     public static int getId(Item item) {
-         return item == null ? 0 : BuiltInRegistries.ITEM.getId(item);
-@@ -156,7 +_,9 @@
-         BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.add(properties.itemIdOrThrow(), componentInitializer);
-         this.craftingRemainingItem = properties.craftingRemainingItem;
-         this.requiredFeatures = properties.requiredFeatures;
--        if (DevUtil.IS_RUNNING_IN_IDE) {
-+        this.canCombineRepair = properties.canCombineRepair;
-+        // Neo: disable item class name check
-+        if (DevUtil.IS_RUNNING_IN_IDE && false) {
-             String className = this.getClass().getSimpleName();
-             if (!className.endsWith("Item")) {
-                 LOGGER.error("Item classes should end with Item and {} doesn't.", className);
-@@ -180,6 +_,8 @@
-     public void onUseTick(Level level, LivingEntity livingEntity, ItemStack itemStack, int ticksRemaining) {
+@@ -89,12 +_,13 @@
+         this.components = p_41383_.buildAndValidateComponents();
+         this.craftingRemainingItem = p_41383_.craftingRemainingItem;
+         this.requiredFeatures = p_41383_.requiredFeatures;
+-        if (SharedConstants.IS_RUNNING_IN_IDE) {
++        if (SharedConstants.IS_RUNNING_IN_IDE && false) {
+             String s = this.getClass().getSimpleName();
+             if (!s.endsWith("Item")) {
+                 LOGGER.error("Item classes should end with Item and {} doesn't.", s);
+             }
+         }
++        this.canRepair = p_41383_.canRepair;
      }
  
-+    /// @deprecated Neo: use [#onDestroyed(ItemEntity, DamageSource)] instead
+     @Deprecated
+@@ -106,6 +_,15 @@
+         return this.components;
+     }
+ 
++    /** @deprecated Neo: do not use, use {@link net.neoforged.neoforge.event.ModifyDefaultComponentsEvent the event} instead */
++    @org.jetbrains.annotations.ApiStatus.Internal @Deprecated
++    public void modifyDefaultComponentsFrom(net.minecraft.core.component.DataComponentPatch patch) {
++        if (!net.neoforged.neoforge.internal.RegistrationEvents.canModifyComponents()) throw new IllegalStateException("Default components cannot be modified now!");
++        var builder = DataComponentMap.builder().addAll(components);
++        patch.entrySet().forEach(entry -> builder.set((DataComponentType)entry.getKey(), entry.getValue().orElse(null)));
++        components = Properties.COMPONENT_INTERNER.intern(Properties.validateComponents(builder.build()));
++    }
++
+     public int getDefaultMaxStackSize() {
+         return this.components.getOrDefault(DataComponents.MAX_STACK_SIZE, 1);
+     }
+@@ -113,6 +_,8 @@
+     public void onUseTick(Level p_41428_, LivingEntity p_41429_, ItemStack p_41430_, int p_41431_) {
+     }
+ 
++    /** @deprecated Forge: {@link net.neoforged.neoforge.common.extensions.IItemExtension#onDestroyed(ItemEntity, DamageSource) Use damage source sensitive version} */
 +    @Deprecated
-     public void onDestroyed(ItemEntity itemEntity) {
+     public void onDestroyed(ItemEntity p_150887_) {
      }
  
-@@ -298,6 +_,8 @@
-         return BuiltInRegistries.ITEM.wrapAsHolder(this).getRegisteredName();
+@@ -139,7 +_,7 @@
+ 
+     public InteractionResultHolder<ItemStack> use(Level p_41432_, Player p_41433_, InteractionHand p_41434_) {
+         ItemStack itemstack = p_41433_.getItemInHand(p_41434_);
+-        FoodProperties foodproperties = itemstack.get(DataComponents.FOOD);
++        FoodProperties foodproperties = itemstack.getFoodProperties(p_41433_);
+         if (foodproperties != null) {
+             if (p_41433_.canEat(foodproperties.canAlwaysEat())) {
+                 p_41433_.startUsingItem(p_41434_);
+@@ -153,7 +_,7 @@
      }
  
-+    /// @deprecated use [#getCraftingRemainder(ItemInstance)] instead
-+    @Deprecated
-     public final @Nullable ItemStackTemplate getCraftingRemainder() {
+     public ItemStack finishUsingItem(ItemStack p_41409_, Level p_41410_, LivingEntity p_41411_) {
+-        FoodProperties foodproperties = p_41409_.get(DataComponents.FOOD);
++        FoodProperties foodproperties = p_41409_.getFoodProperties(p_41411_);
+         return foodproperties != null ? p_41411_.eat(p_41410_, p_41409_, foodproperties) : p_41409_;
+     }
+ 
+@@ -162,12 +_,13 @@
+     }
+ 
+     public int getBarWidth(ItemStack p_150900_) {
+-        return Mth.clamp(Math.round(13.0F - (float)p_150900_.getDamageValue() * 13.0F / (float)p_150900_.getMaxDamage()), 0, 13);
++        return Math.round(13.0F - (float)p_150900_.getDamageValue() * 13.0F / (float)this.getMaxDamage(p_150900_));
+     }
+ 
+     public int getBarColor(ItemStack p_150901_) {
+         int i = p_150901_.getMaxDamage();
+-        float f = Math.max(0.0F, ((float)i - (float)p_150901_.getDamageValue()) / (float)i);
++        float stackMaxDamage = this.getMaxDamage(p_150901_);
++        float f = Math.max(0.0F, (stackMaxDamage - (float)p_150901_.getDamageValue()) / stackMaxDamage);
+         return Mth.hsvToRgb(f / 3.0F, 1.0F, 1.0F);
+     }
+ 
+@@ -240,10 +_,12 @@
+     }
+ 
+     @Nullable
++    @Deprecated // Use ItemStack sensitive version.
+     public final Item getCraftingRemainingItem() {
          return this.craftingRemainingItem;
      }
-@@ -371,6 +_,10 @@
-         return new ItemStack(this);
+ 
++    @Deprecated // Use ItemStack sensitive version.
+     public boolean hasCraftingRemainingItem() {
+         return this.craftingRemainingItem != null;
+     }
+@@ -267,7 +_,7 @@
      }
  
-+    /// @deprecated Neo: call [net.neoforged.neoforge.common.extensions.IItemStackExtension#canFitInsideContainerItems()] instead,
-+    ///             prefer overriding [net.neoforged.neoforge.common.extensions.IItemExtension#canFitInsideContainerItems(ItemStack)]
-+    /// @implNote It is recommended to still override this to ensure mods calling this instead of the extension still behave safely.
+     public int getUseDuration(ItemStack p_41454_, LivingEntity p_344979_) {
+-        FoodProperties foodproperties = p_41454_.get(DataComponents.FOOD);
++        FoodProperties foodproperties = p_41454_.getFoodProperties(null);
+         return foodproperties != null ? foodproperties.eatDurationTicks() : 0;
+     }
+ 
+@@ -299,6 +_,8 @@
+         return p_41436_.clip(new ClipContext(vec3, vec31, ClipContext.Block.OUTLINE, p_41438_, p_41437_));
+     }
+ 
++    /** @deprecated Neo: Use ItemStack sensitive version. */
++    @Deprecated
+     public int getEnchantmentValue() {
+         return 0;
+     }
+@@ -307,13 +_,23 @@
+         return false;
+     }
+ 
++    /**
++     * @deprecated Neo: Use {@link Item#getDefaultAttributeModifiers(ItemStack)}
++     */
+     @Deprecated
+     public ItemAttributeModifiers getDefaultAttributeModifiers() {
+         return ItemAttributeModifiers.EMPTY;
+     }
+ 
++    protected final boolean canRepair;
++
++    @Override
++    public boolean isRepairable(ItemStack stack) {
++        return canRepair && isDamageable(stack);
++    }
++
+     public boolean useOnRelease(ItemStack p_41464_) {
+-        return false;
++        return p_41464_.getItem() == Items.CROSSBOW;
+     }
+ 
+     public ItemStack getDefaultInstance() {
+@@ -332,6 +_,12 @@
+         return SoundEvents.ITEM_BREAK;
+     }
+ 
++    /**
++     * @deprecated Neo: call {@link net.neoforged.neoforge.common.extensions.IItemStackExtension#canFitInsideContainerItems()} instead,
++     * prefer overriding {@link net.neoforged.neoforge.common.extensions.IItemExtension#canFitInsideContainerItems(ItemStack)}
++     * @implNote It is recommended to still override this to ensure mods calling this instead of the extension still behave safely.
++     */
 +    @Deprecated
      public boolean canFitInsideContainerItems() {
          return true;
      }
-@@ -384,6 +_,27 @@
-         return false;
+@@ -341,6 +_,14 @@
+         return this.requiredFeatures;
      }
  
-+    /// /// Neo: {@return whether this item can be repaired in a grindstone or `RepairItemRecipe`}
-+    @Override
-+    public boolean isCombineRepairable(ItemStack stack) {
-+        return this.canCombineRepair && this.isDamageable(stack);
++    /**
++     * Neo: Allowing mods to define client behavior for their Items
++     * @deprecated Use {@link net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent} instead
++     */
++    @Deprecated(forRemoval = true, since = "1.21")
++    public void initializeClient(java.util.function.Consumer<net.neoforged.neoforge.client.extensions.common.IClientItemExtensions> consumer) {
 +    }
 +
-+    /// Neo: do not use, use [net.neoforged.neoforge.transfer.item.ItemResource#of] instead.
-+    @org.jetbrains.annotations.ApiStatus.Internal
-+    public void resetDefaultResource() {
-+        this.defaultResource = null;
-+    }
-+
-+    /// Neo: do not use, use [net.neoforged.neoforge.transfer.item.ItemResource#of] instead.
-+    @org.jetbrains.annotations.ApiStatus.Internal
-+    public net.neoforged.neoforge.transfer.item.ItemResource computeDefaultResource(java.util.function.Function<Item, net.neoforged.neoforge.transfer.item.ItemResource> resourceConstructor) {
-+        if (this.defaultResource == null) {
-+            this.defaultResource = resourceConstructor.apply(this);
-+        }
-+        return this.defaultResource;
-+    }
-+
-     public static class Properties implements IItemPropertiesExtensions {
-         private static final DependantName<Item, String> BLOCK_DESCRIPTION_ID = id -> Util.makeDescriptionId("block", id.identifier());
-         private static final DependantName<Item, String> ITEM_DESCRIPTION_ID = id -> Util.makeDescriptionId("item", id.identifier());
-@@ -393,6 +_,14 @@
-         private @Nullable ResourceKey<Item> id;
-         private DependantName<Item, String> descriptionId = ITEM_DESCRIPTION_ID;
-         private final DependantName<Item, Identifier> model = ResourceKey::identifier;
-+        /// Neo: indicates whether this item can be repaired in a grindstone or `RepairItemRecipe`
-+        private boolean canCombineRepair = true;
-+
-+        /// Neo: mark this item as not being repairable by combining two in a grindstone or `RepairItemRecipe`
-+        public Item.Properties setNoCombineRepair() {
-+            this.canCombineRepair = false;
-+            return this;
-+        }
+     public static class Properties implements net.neoforged.neoforge.common.extensions.IItemPropertiesExtensions {
+         private static final Interner<DataComponentMap> COMPONENT_INTERNER = Interners.newStrongInterner();
+         @Nullable
+@@ -348,6 +_,7 @@
+         @Nullable
+         Item craftingRemainingItem;
+         FeatureFlagSet requiredFeatures = FeatureFlags.VANILLA_SET;
++        private boolean canRepair = true;
  
-         private static void initDefault(DataComponentMap.Builder builder, HolderLookup.Provider context) {
-             builder.addAll(DataComponents.COMMON_ITEM_COMPONENTS);
-@@ -699,7 +_,11 @@
+         public Item.Properties food(FoodProperties p_41490_) {
+             return this.component(DataComponents.FOOD, p_41490_);
+@@ -381,12 +_,18 @@
+             return this.component(DataComponents.JUKEBOX_PLAYABLE, new JukeboxPlayable(new EitherHolder<>(p_350862_), true));
          }
  
-         public <T> Item.Properties delayedHolderComponent(DataComponentType<Holder<T>> type, ResourceKey<T> valueKey) {
--            this.componentInitializer = this.componentInitializer.andThen((components, context, var4) -> components.set(type, context.getOrThrow(valueKey)));
-+            this.componentInitializer = this.componentInitializer.andThen((components, context, var4) -> {
-+                var value = context.getOrThrow(valueKey);
-+                net.neoforged.neoforge.common.CommonHooks.validateComponent(value);
-+                components.set(type, value);
-+            });
++        public Item.Properties setNoRepair() {
++            canRepair = false;
++            return this;
++        }
++
+         public Item.Properties requiredFeatures(FeatureFlag... p_250948_) {
+             this.requiredFeatures = FeatureFlags.REGISTRY.subset(p_250948_);
              return this;
          }
  
-@@ -769,7 +_,24 @@
+         public <T> Item.Properties component(DataComponentType<T> p_330871_, T p_330323_) {
++            net.neoforged.neoforge.common.CommonHooks.validateComponent(p_330323_);
+             if (this.components == null) {
+                 this.components = DataComponentMap.builder().addAll(DataComponents.COMMON_ITEM_COMPONENTS);
+             }
+@@ -401,6 +_,10 @@
  
-         boolean isPeaceful();
+         DataComponentMap buildAndValidateComponents() {
+             DataComponentMap datacomponentmap = this.buildComponents();
++            return validateComponents(datacomponentmap);
++        }
++
++        public static DataComponentMap validateComponents(DataComponentMap datacomponentmap) {
+             if (datacomponentmap.has(DataComponents.DAMAGE) && datacomponentmap.getOrDefault(DataComponents.MAX_STACK_SIZE, 1) > 1) {
+                 throw new IllegalStateException("Item cannot have both durability and be stackable");
+             } else {
+@@ -441,6 +_,14 @@
+         @Nullable
+         MapItemSavedData mapData(MapId p_339670_);
  
-+        /// Neo: {@return the level, if available}
++        /**
++         * Neo: Returns the level if it's available.
++         */
 +        @Nullable
 +        default Level level() {
 +            return null;
 +        }
 +
-+        /// Neo: {@return the player for whom tooltips are being generated, if known}
-+        @Nullable
-+        default Player player() {
-+            return null;
-+        }
-+
-         static Item.TooltipContext of(@Nullable Level level) {
-+            return of(level, null);
-+        }
-+
-+        static Item.TooltipContext of(@Nullable Level pLevel, @Nullable Player player) {
-+            Level level = pLevel == null && player != null ? player.level() : pLevel;
-             return level == null ? EMPTY : new Item.TooltipContext() {
+         static Item.TooltipContext of(@Nullable final Level p_339599_) {
+             return p_339599_ == null ? EMPTY : new Item.TooltipContext() {
                  @Override
-                 public HolderLookup.Provider registries() {
-@@ -789,6 +_,19 @@
+@@ -456,6 +_,11 @@
                  @Override
-                 public boolean isPeaceful() {
-                     return level.getDifficulty() == Difficulty.PEACEFUL;
+                 public MapItemSavedData mapData(MapId p_339628_) {
+                     return p_339599_.getMapData(p_339628_);
 +                }
 +
-+                /// Neo: {@return the level, if available}
 +                @Override
 +                public Level level() {
-+                    return level;
-+                }
-+
-+                /// Neo: {@return the player for whom tooltips are being generated, if known}
-+                @Nullable
-+                @Override
-+                public Player player() {
-+                    return player;
++                    return p_339599_;
                  }
              };
          }

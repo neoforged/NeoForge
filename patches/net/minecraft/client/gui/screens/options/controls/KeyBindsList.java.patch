@@ -1,50 +1,35 @@
 --- a/net/minecraft/client/gui/screens/options/controls/KeyBindsList.java
 +++ b/net/minecraft/client/gui/screens/options/controls/KeyBindsList.java
-@@ -39,7 +_,8 @@
-                 this.addEntry(new KeyBindsList.CategoryEntry(category));
+@@ -45,7 +_,7 @@
+                 this.addEntry(new KeyBindsList.CategoryEntry(Component.translatable(s1)));
              }
  
--            Component name = Component.translatable(key.getName());
-+            // Neo: defer display name creation to the KeyMapping
-+            Component name = key.getDisplayName();
-             int width = minecraft.font.width(name);
-             if (width > this.maxNameWidth) {
-                 this.maxNameWidth = width;
-@@ -124,8 +_,19 @@
-                         ? Component.translatable("narrator.controls.unbound", name)
-                         : Component.translatable("narrator.controls.bound", name, defaultNarrationSupplier.get())
+-            Component component = Component.translatable(keymapping.getName());
++            Component component = keymapping.getDisplayName();
+             int i = p_346132_.font.width(component);
+             if (i > this.maxNameWidth) {
+                 this.maxNameWidth = i;
+@@ -158,6 +_,7 @@
                  )
--                .build();
-+                .build(builder -> new Button.Plain(builder) {
-+                    @Override
-+                    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-+                        // Neo: Mark the key which triggered this button, so its release doesn't trigger the logic to set the key mapping
-+                        boolean pressed = super.keyPressed(event);
-+                        if (pressed) {
-+                            KeyBindsList.this.keyBindsScreen.ignoreNextRelease = true;
-+                        }
-+                        return pressed;
-+                    }
-+                });
-             this.resetButton = Button.builder(RESET_BUTTON_TITLE, button -> {
-+                key.setToDefault(); // Neo: reset to default, including the key modifier
-                 key.setKey(key.getDefaultKey());
+                 .build();
+             this.resetButton = Button.builder(RESET_BUTTON_TITLE, p_346334_ -> {
++                this.key.setToDefault();
+                 KeyBindsList.this.minecraft.options.setKey(p_345998_, p_345998_.getDefaultKey());
                  KeyBindsList.this.resetMappingAndUpdateButtons();
-             }).bounds(0, 0, 50, 20).createNarration(defaultNarrationSupplier -> Component.translatable("narrator.controls.reset", name)).build();
-@@ -167,13 +_,14 @@
-             MutableComponent tooltip = Component.empty();
+             }).bounds(0, 0, 50, 20).createNarration(p_344899_ -> Component.translatable("narrator.controls.reset", p_345196_)).build();
+@@ -210,13 +_,13 @@
+             MutableComponent mutablecomponent = Component.empty();
              if (!this.key.isUnbound()) {
-                 for (KeyMapping otherKey : KeyBindsList.this.minecraft.options.keyMappings) {
--                    if (otherKey != this.key && this.key.same(otherKey) && (!otherKey.isDefault() || !this.key.isDefault())) {
-+                    if ((otherKey != this.key && this.key.same(otherKey)) || otherKey.hasKeyModifierConflict(this.key)) { // Neo: gracefully handle conflicts like SHIFT vs SHIFT+G
+                 for (KeyMapping keymapping : KeyBindsList.this.minecraft.options.keyMappings) {
+-                    if (keymapping != this.key && this.key.same(keymapping)) {
++                    if ((keymapping != this.key && this.key.same(keymapping)) || keymapping.hasKeyModifierConflict(this.key)) { // Neo: gracefully handle conflicts like SHIFT vs SHIFT+G
                          if (this.hasCollision) {
-                             tooltip.append(", ");
+                             mutablecomponent.append(", ");
                          }
  
                          this.hasCollision = true;
--                        tooltip.append(Component.translatable(otherKey.getName()));
-+                        // Neo: defer display name creation to the KeyMapping
-+                        tooltip.append(otherKey.getDisplayName());
+-                        mutablecomponent.append(Component.translatable(keymapping.getName()));
++                        mutablecomponent.append(keymapping.getDisplayName());
                      }
                  }
              }

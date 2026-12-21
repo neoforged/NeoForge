@@ -1,214 +1,299 @@
 --- a/net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen.java
 +++ b/net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen.java
-@@ -117,10 +_,11 @@
-     private final SlotWidget.TooltipProvider tooltipProvider = (slot, item) -> {
-         boolean isCreativeSlot = slot instanceof CreativeModeInventoryScreen.CustomCreativeSlot;
-         boolean isSingleCategoryTab = selectedTab.getType() == CreativeModeTab.Type.CATEGORY;
--        boolean isSearchTab = selectedTab.getType() == CreativeModeTab.Type.SEARCH;
-+        // Neo: add support for search bars in "standard" creative tabs
-+        boolean isSearchTab = selectedTab.hasSearchBar();
-         TooltipFlag.Default originalTooltipStyle = this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
-         TooltipFlag tooltipStyle = isCreativeSlot ? originalTooltipStyle.asCreative() : originalTooltipStyle;
--        List<Component> originalLines = item.getTooltipLines(Item.TooltipContext.of(this.minecraft.level), this.minecraft.player, tooltipStyle);
-+        List<Component> originalLines = item.getTooltipLines(Item.TooltipContext.of(this.minecraft.level, this.minecraft.player), this.minecraft.player, net.neoforged.neoforge.client.ClientTooltipFlag.of(tooltipStyle));
-         if (!originalLines.isEmpty() && (!isSingleCategoryTab || !isCreativeSlot)) {
-             List<Component> linesToDisplay = new ArrayList<>(originalLines);
-             if (isSearchTab && isCreativeSlot) {
-@@ -134,7 +_,8 @@
-             int i = 1;
+@@ -112,6 +_,8 @@
+     private boolean hasClickedOutside;
+     private final Set<TagKey<Item>> visibleTags = new HashSet<>();
+     private final boolean displayOperatorCreativeTab;
++    private final List<net.neoforged.neoforge.client.gui.CreativeTabsScreenPage> pages = new java.util.ArrayList<>();
++    private net.neoforged.neoforge.client.gui.CreativeTabsScreenPage currentPage = new net.neoforged.neoforge.client.gui.CreativeTabsScreenPage(new java.util.ArrayList<>());
  
-             for (CreativeModeTab tab : CreativeModeTabs.tabs()) {
--                if (tab.getType() != CreativeModeTab.Type.SEARCH && tab.contains(item)) {
-+                // Neo: add support for search bars in "standard" creative tabs
-+                if (!tab.hasSearchBar() && tab.contains(item)) {
-                     linesToDisplay.add(i++, tab.getDisplayName().copy().withStyle(ChatFormatting.BLUE));
-                 }
+     public CreativeModeInventoryScreen(LocalPlayer p_346290_, FeatureFlagSet p_260074_, boolean p_259569_) {
+         super(new CreativeModeInventoryScreen.ItemPickerMenu(p_346290_), p_346290_.getInventory(), CommonComponents.EMPTY);
+@@ -147,9 +_,11 @@
+             return false;
+         } else {
+             if (p_345591_ != null) {
+-                List<ItemStack> list = List.copyOf(CreativeModeTabs.searchTab().getDisplayItems());
+-                p_345591_.updateCreativeTooltips(p_344784_, list);
+-                p_345591_.updateCreativeTags(list);
++                CreativeModeTabs.allTabs().stream().filter(net.minecraft.world.item.CreativeModeTab::hasSearchBar).forEach(tab -> {
++                    List<ItemStack> list = List.copyOf(tab.getDisplayItems());
++                    p_345591_.updateCreativeTooltips(p_344784_, list, net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getNameSearchKey(tab));
++                    p_345591_.updateCreativeTags(list, net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getTagSearchKey(tab));
++                });
              }
-@@ -144,6 +_,7 @@
-             return Tooltip.createForItem(originalLines, item);
-         }
-     };
-+    private final net.neoforged.neoforge.client.gui.CreativeModeTabPageManager pages = new net.neoforged.neoforge.client.gui.CreativeModeTabPageManager(this, this::rebuildWidgets);
  
-     public CreativeModeInventoryScreen(LocalPlayer player, FeatureFlagSet enabledFeatures, boolean displayOperatorCreativeTab) {
-         super(new CreativeModeInventoryScreen.ItemPickerMenu(player), player.getInventory(), TITLE, 195, 136);
-@@ -151,6 +_,8 @@
-         this.displayOperatorCreativeTab = displayOperatorCreativeTab;
-         this.tryRebuildTabContents(player.connection.searchTrees(), enabledFeatures, this.hasPermissions(player), player.level().registryAccess());
-         this.effects = new EffectsInInventory(this);
-+        // Neo: update tab pages
-+        this.pages.update(selectedTab, true);
-     }
- 
-     @Override
-@@ -170,9 +_,12 @@
-                 .spacing(1)
-                 .name(BOTTOM_TAB_BAR_NAME);
- 
--            for (CreativeModeTab tab : CreativeModeTabs.tabs()) {
--                boolean isTop = tab.row() == CreativeModeTab.Row.TOP;
--                int index = Math.clamp(tab.column(), 0, 6) + 1;
-+            // Neo: add page navigation buttons if needed
-+            this.pages.addNavButtons(this::addRenderableWidget);
-+            // Neo: filter for tabs of the active page and ensure correct positioning
-+            for (CreativeModeTab tab : this.pages.getCurrentTabs()) {
-+                boolean isTop = this.pages.isTop(tab);
-+                int index = Math.clamp(this.pages.getColumn(tab), 0, 6) + 1;
-                 String row = isTop ? "top" : "bottom";
-                 WidgetSprites tabSprite = new WidgetSprites(
-                     Identifier.withDefaultNamespace("container/creative_inventory/tab_" + row + "_unselected_" + index),
-@@ -199,7 +_,8 @@
-             this.searchBox.setTextColor(-1);
-             this.searchBox.setInvertHighlightedTextColor(false);
-             this.searchBox.setResponder(value -> {
--                if (selectedTab.getType() == CreativeModeTab.Type.SEARCH) {
-+                // Neo: add support for search bars in "standard" creative tabs
-+                if (selectedTab.hasSearchBar()) {
-                     this.refreshSearchResults();
-                 }
-             });
-@@ -243,18 +_,26 @@
-         }
- 
-         if (searchTrees != null) {
--            List<ItemStack> creativeSearchItems = List.copyOf(CreativeModeTabs.searchTab().getDisplayItems());
--            searchTrees.updateCreativeTooltips(holders, creativeSearchItems);
--            searchTrees.updateCreativeTags(creativeSearchItems);
-+            // Neo: add support for search bars in "standard" creative tabs
-+            CreativeModeTabs.allTabs().stream().filter(net.minecraft.world.item.CreativeModeTab::hasSearchBar).forEach(tab -> {
-+                List<ItemStack> list = List.copyOf(tab.getDisplayItems());
-+                searchTrees.updateCreativeTooltips(holders, list, net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getNameSearchKey(tab));
-+                searchTrees.updateCreativeTags(list, net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getTagSearchKey(tab));
-+            });
-         }
- 
-+        // Neo: update tab pages
-+        if (this.isInitialized()) {
-+            this.pages.update(selectedTab, false);
-+        }
-         return true;
-     }
- 
-     private void refreshCurrentTabContents(Collection<ItemStack> displayList) {
-         int oldRowIndex = this.menu.getRowIndexForScroll(this.scrollOffs);
+             return true;
+@@ -159,7 +_,7 @@
+     private void refreshCurrentTabContents(Collection<ItemStack> p_261591_) {
+         int i = this.menu.getRowIndexForScroll(this.scrollOffs);
          this.menu.items.clear();
 -        if (selectedTab.getType() == CreativeModeTab.Type.SEARCH) {
-+        // Neo: add support for search bars in "standard" creative tabs
 +        if (selectedTab.hasSearchBar()) {
              this.refreshSearchResults();
          } else {
-             this.menu.items.addAll(displayList);
-@@ -448,7 +_,8 @@
+             this.menu.items.addAll(p_261591_);
+@@ -326,6 +_,34 @@
+     protected void init() {
+         if (this.minecraft.gameMode.hasInfiniteItems()) {
+             super.init();
++            this.pages.clear();
++            int tabIndex = 0;
++            List<CreativeModeTab> currentPage = new java.util.ArrayList<>();
++            for (CreativeModeTab sortedCreativeModeTab : net.neoforged.neoforge.common.CreativeModeTabRegistry.getSortedCreativeModeTabs().stream().filter(CreativeModeTab::hasAnyItems).toList()) {
++                currentPage.add(sortedCreativeModeTab);
++                tabIndex++;
++                if (tabIndex == 10) {
++                    this.pages.add(new net.neoforged.neoforge.client.gui.CreativeTabsScreenPage(currentPage));
++                    currentPage = new java.util.ArrayList<>();
++                    tabIndex = 0;
++                }
++            }
++            if (tabIndex != 0) {
++                this.pages.add(new net.neoforged.neoforge.client.gui.CreativeTabsScreenPage(currentPage));
++            }
++            if (this.pages.isEmpty()) {
++                this.currentPage = new net.neoforged.neoforge.client.gui.CreativeTabsScreenPage(new java.util.ArrayList<>());
++            } else {
++                this.currentPage = this.pages.get(0);
++            }
++            if (this.pages.size() > 1) {
++                addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("<"), b -> setCurrentPage(this.pages.get(Math.max(this.pages.indexOf(this.currentPage) - 1, 0)))).pos(leftPos,  topPos - 50).size(20, 20).build());
++                addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal(">"), b -> setCurrentPage(this.pages.get(Math.min(this.pages.indexOf(this.currentPage) + 1, this.pages.size() - 1)))).pos(leftPos + imageWidth - 20, topPos - 50).size(20, 20).build());
++            }
++            this.currentPage = this.pages.stream().filter(page -> page.getVisibleTabs().contains(selectedTab)).findFirst().orElse(this.currentPage);
++            if (!this.currentPage.getVisibleTabs().contains(selectedTab)) {
++                selectedTab = this.currentPage.getVisibleTabs().get(0);
++            }
+             this.searchBox = new EditBox(this.font, this.leftPos + 82, this.topPos + 6, 80, 9, Component.translatable("itemGroup.search"));
+             this.searchBox.setMaxLength(50);
+             this.searchBox.setBordered(false);
+@@ -372,7 +_,7 @@
+     public boolean charTyped(char p_98521_, int p_98522_) {
          if (this.ignoreTextInput) {
              return false;
-         } else {
--            return selectedTab.getType() != CreativeModeTab.Type.SEARCH ? false : super.charTyped(event);
-+            // Neo: add support for search bars in "standard" creative tabs
-+            return !selectedTab.hasSearchBar() ? false : super.charTyped(event);
-         }
-     }
- 
-@@ -457,7 +_,8 @@
-         if (this.ignoreTextInput) {
+-        } else if (selectedTab.getType() != CreativeModeTab.Type.SEARCH) {
++        } else if (!selectedTab.hasSearchBar()) {
              return false;
          } else {
--            return selectedTab.getType() != CreativeModeTab.Type.SEARCH ? false : super.preeditUpdated(event);
-+            // Neo: add support for search bars in "standard" creative tabs
-+            return !selectedTab.hasSearchBar() ? false : super.preeditUpdated(event);
-         }
-     }
- 
-@@ -468,7 +_,8 @@
-             return true;
-         }
- 
+             String s = this.searchBox.getValue();
+@@ -391,7 +_,7 @@
+     @Override
+     public boolean keyPressed(int p_98547_, int p_98548_, int p_98549_) {
+         this.ignoreTextInput = false;
 -        if (selectedTab.getType() != CreativeModeTab.Type.SEARCH) {
-+        // Neo: add support for search bars in "standard" creative tabs
 +        if (!selectedTab.hasSearchBar()) {
-             if (this.minecraft.options.keyChat.matches(event)) {
+             if (this.minecraft.options.keyChat.matches(p_98547_, p_98548_)) {
                  this.ignoreTextInput = true;
                  this.selectTab(CreativeModeTabs.searchTab());
-@@ -535,10 +_,12 @@
-                 SearchTree<ItemStack> tree;
-                 if (searchTerm.startsWith("#")) {
-                     searchTerm = searchTerm.substring(1);
--                    tree = searchTrees.creativeTagSearch();
-+                    // Neo: add support for search bars in "standard" creative tabs
-+                    tree = searchTrees.creativeTagSearch(net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getTagSearchKey(selectedTab));
-                     this.updateVisibleTags(searchTerm);
+@@ -427,6 +_,7 @@
+     }
+ 
+     private void refreshSearchResults() {
++        if (!selectedTab.hasSearchBar()) return;
+         this.menu.items.clear();
+         this.visibleTags.clear();
+         String s = this.searchBox.getValue();
+@@ -439,10 +_,10 @@
+                 SearchTree<ItemStack> searchtree;
+                 if (s.startsWith("#")) {
+                     s = s.substring(1);
+-                    searchtree = sessionsearchtrees.creativeTagSearch();
++                    searchtree = sessionsearchtrees.creativeTagSearch(net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getTagSearchKey(selectedTab));
+                     this.updateVisibleTags(s);
                  } else {
--                    tree = searchTrees.creativeNameSearch();
-+                    // Neo: add support for search bars in "standard" creative tabs
-+                    tree = searchTrees.creativeNameSearch(net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getNameSearchKey(selectedTab));
+-                    searchtree = sessionsearchtrees.creativeNameSearch();
++                    searchtree = sessionsearchtrees.creativeNameSearch(net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getNameSearchKey(selectedTab));
                  }
  
-                 this.menu.items.addAll(tree.search(searchTerm));
-@@ -566,7 +_,8 @@
+                 this.menu.items.addAll(searchtree.search(s.toLowerCase(Locale.ROOT)));
+@@ -470,7 +_,8 @@
      @Override
-     protected void extractLabels(GuiGraphicsExtractor graphics) {
+     protected void renderLabels(GuiGraphics p_283168_, int p_281774_, int p_281466_) {
          if (selectedTab.showTitle()) {
--            graphics.text(this.font, selectedTab.getDisplayName(), 8, 6, -12566464, false);
-+            // Neo: add support for custom tab title color
-+            graphics.text(this.font, selectedTab.getDisplayName(), 8, 6, selectedTab.getLabelColor(), false);
+-            p_283168_.drawString(this.font, selectedTab.getDisplayName(), 8, 6, 4210752, false);
++            com.mojang.blaze3d.systems.RenderSystem.disableBlend();
++            p_283168_.drawString(this.font, selectedTab.getDisplayName(), 8, 6, selectedTab.getLabelColor(), false);
          }
      }
  
-@@ -666,7 +_,11 @@
-             this.menu.slots.add(this.destroyItemSlot);
+@@ -480,7 +_,7 @@
+             double d0 = p_98531_ - (double)this.leftPos;
+             double d1 = p_98532_ - (double)this.topPos;
+ 
+-            for (CreativeModeTab creativemodetab : CreativeModeTabs.tabs()) {
++            for(CreativeModeTab creativemodetab : currentPage.getVisibleTabs()) {
+                 if (this.checkTabClicked(creativemodetab, d0, d1)) {
+                     return true;
+                 }
+@@ -502,7 +_,7 @@
+             double d1 = p_98623_ - (double)this.topPos;
+             this.scrolling = false;
+ 
+-            for (CreativeModeTab creativemodetab : CreativeModeTabs.tabs()) {
++            for(CreativeModeTab creativemodetab : currentPage.getVisibleTabs()) {
+                 if (this.checkTabClicked(creativemodetab, d0, d1)) {
+                     this.selectTab(creativemodetab);
+                     return true;
+@@ -520,6 +_,7 @@
+     private void selectTab(CreativeModeTab p_98561_) {
+         CreativeModeTab creativemodetab = selectedTab;
+         selectedTab = p_98561_;
++        slotColor = p_98561_.getSlotColor();
+         this.quickCraftSlots.clear();
+         this.menu.items.clear();
+         this.clearDraggingState();
+@@ -596,13 +_,15 @@
+             this.originalSlots = null;
          }
  
 -        if (selectedTab.getType() == CreativeModeTab.Type.SEARCH) {
-+        // Neo: add support for search bars in "standard" creative tabs
 +        if (selectedTab.hasSearchBar()) {
-+            // Neo: make the search bar width configurable by the tab
-+            this.searchBox.setWidth(selectedTab.getSearchBarWidth());
-+            this.searchBox.setX(this.leftPos + (82 /*default left*/ + 80 /*default width*/) - this.searchBox.getWidth());
              this.searchBox.setVisible(true);
-             this.searchBox.setValue("");
-         } else {
-@@ -716,7 +_,8 @@
+             this.searchBox.setCanLoseFocus(false);
+             this.searchBox.setFocused(true);
+             if (creativemodetab != p_98561_) {
+                 this.searchBox.setValue("");
+             }
++            this.searchBox.setWidth(selectedTab.getSearchBarWidth());
++            this.searchBox.setX(this.leftPos + (82 /*default left*/ + 89 /*default width*/) - this.searchBox.getWidth());
  
-     @Override
-     protected void setInitialFocus() {
--        if (selectedTab.getType() == CreativeModeTab.Type.SEARCH) {
-+        // Neo: add support for search bars in "standard" creative tabs
-+        if (selectedTab.hasSearchBar()) {
-             this.setInitialFocus(this.searchBox);
+             this.refreshSearchResults();
          } else {
-             super.setInitialFocus();
-@@ -772,6 +_,12 @@
-     public void extractRenderState(GuiGraphicsExtractor graphics) {
-         this.effects.extractRenderState(graphics);
-         super.extractRenderState(graphics);
-+
-+        // Neo: render page indicator if more than one page is present
-+        if (this.pages.hasMultiplePages()) {
-+            Component page = this.pages.getPageIndicator();
-+            graphics.text(this.font, page, this.leftPos + (this.imageWidth / 2) - (this.font.width(page) / 2), this.topPos - 44, -1);
+@@ -665,18 +_,27 @@
+     public void render(GuiGraphics p_283000_, int p_281317_, int p_282770_, float p_281295_) {
+         super.render(p_283000_, p_281317_, p_282770_, p_281295_);
+ 
+-        for (CreativeModeTab creativemodetab : CreativeModeTabs.tabs()) {
+-            if (this.checkTabHovering(p_283000_, creativemodetab, p_281317_, p_282770_)) {
+-                break;
+-            }
+-        }
+-
+         if (this.destroyItemSlot != null
+             && selectedTab.getType() == CreativeModeTab.Type.INVENTORY
+             && this.isHovering(this.destroyItemSlot.x, this.destroyItemSlot.y, 16, 16, (double)p_281317_, (double)p_282770_)) {
+             p_283000_.renderTooltip(this.font, TRASH_SLOT_TOOLTIP, p_281317_, p_282770_);
+         }
+ 
++        if (this.pages.size() != 1) {
++            Component page = Component.literal(String.format("%d / %d", this.pages.indexOf(this.currentPage) + 1, this.pages.size()));
++            p_283000_.pose().pushPose();
++            p_283000_.pose().translate(0F, 0F, 300F);
++            p_283000_.drawString(font, page.getVisualOrderText(), leftPos + (imageWidth / 2) - (font.width(page) / 2), topPos - 44, -1);
++            p_283000_.pose().popPose();
 +        }
++
++        for (CreativeModeTab creativemodetab : currentPage.getVisibleTabs()) {
++            if (this.checkTabHovering(p_283000_, creativemodetab, p_281317_, p_282770_)) {
++                break;
++            }
++        }
++
++        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+         this.renderTooltip(p_283000_, p_281317_, p_282770_);
      }
  
+@@ -684,10 +_,10 @@
+     public List<Component> getTooltipFromContainerItem(ItemStack p_281769_) {
+         boolean flag = this.hoveredSlot != null && this.hoveredSlot instanceof CreativeModeInventoryScreen.CustomCreativeSlot;
+         boolean flag1 = selectedTab.getType() == CreativeModeTab.Type.CATEGORY;
+-        boolean flag2 = selectedTab.getType() == CreativeModeTab.Type.SEARCH;
++        boolean flag2 = selectedTab.hasSearchBar();
+         TooltipFlag.Default tooltipflag$default = this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
+         TooltipFlag tooltipflag = flag ? tooltipflag$default.asCreative() : tooltipflag$default;
+-        List<Component> list = p_281769_.getTooltipLines(Item.TooltipContext.of(this.minecraft.level), this.minecraft.player, tooltipflag);
++        List<Component> list = p_281769_.getTooltipLines(Item.TooltipContext.of(this.minecraft.level), this.minecraft.player, net.neoforged.neoforge.client.ClientTooltipFlag.of(tooltipflag));
+         if (flag1 && flag) {
+             return list;
+         } else {
+@@ -703,7 +_,7 @@
+             int i = 1;
+ 
+             for (CreativeModeTab creativemodetab : CreativeModeTabs.tabs()) {
+-                if (creativemodetab.getType() != CreativeModeTab.Type.SEARCH && creativemodetab.contains(p_281769_)) {
++                if (!creativemodetab.hasSearchBar() && creativemodetab.contains(p_281769_)) {
+                     list1.add(i++, creativemodetab.getDisplayName().copy().withStyle(ChatFormatting.BLUE));
+                 }
+             }
+@@ -714,7 +_,7 @@
+ 
      @Override
-@@ -798,11 +_,13 @@
-         int yscr = this.topPos + 18;
-         int yscr2 = yscr + 112;
+     protected void renderBg(GuiGraphics p_282663_, float p_282504_, int p_282089_, int p_282249_) {
+-        for (CreativeModeTab creativemodetab : CreativeModeTabs.tabs()) {
++        for (CreativeModeTab creativemodetab : currentPage.getVisibleTabs()) {
+             if (creativemodetab != selectedTab) {
+                 this.renderTabButton(p_282663_, creativemodetab);
+             }
+@@ -726,10 +_,11 @@
+         int k = this.topPos + 18;
+         int i = k + 112;
          if (selectedTab.canScroll()) {
--            Identifier sprite = this.canScroll() ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE;
-+            // Neo: allow the tab to control the scroller sprite
-+            Identifier sprite = selectedTab.getScrollerSprite(); // this.canScroll() ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE;
-             graphics.blitSprite(GuiPipeline.TEXTURED, sprite, xscr, yscr + (int)((yscr2 - yscr - 17) * this.scrollOffs), 12, 15);
+-            ResourceLocation resourcelocation = this.canScroll() ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE;
++            ResourceLocation resourcelocation = selectedTab.getScrollerSprite(); // this.canScroll() ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE;
+             p_282663_.blitSprite(resourcelocation, j, k + (int)((float)(i - k - 17) * this.scrollOffs), 12, 15);
          }
  
--        TabButton selectedTabButton = (selectedTab.row() == CreativeModeTab.Row.TOP ? this.tabBarTop : this.tabBarBottom).currentTabButton();
-+        // Neo: determine tab row from active page
-+        TabButton selectedTabButton = (this.pages.isTop(selectedTab) ? this.tabBarTop : this.tabBarBottom).currentTabButton();
-         if (selectedTabButton != null) {
-             selectedTabButton.extractRenderState(graphics);
++        if (currentPage.getVisibleTabs().contains(selectedTab)) //Forge: only display tab selection when the selected tab is on the current page
+         this.renderTabButton(p_282663_, selectedTab);
+         if (selectedTab.getType() == CreativeModeTab.Type.INVENTORY) {
+             InventoryScreen.renderEntityInInventoryFollowsMouse(
+@@ -748,7 +_,7 @@
+     }
+ 
+     private int getTabX(CreativeModeTab p_260136_) {
+-        int i = p_260136_.column();
++        int i = currentPage.getColumn(p_260136_);
+         int j = 27;
+         int k = 27 * i;
+         if (p_260136_.isAlignedRight()) {
+@@ -760,7 +_,7 @@
+ 
+     private int getTabY(CreativeModeTab p_260181_) {
+         int i = 0;
+-        if (p_260181_.row() == CreativeModeTab.Row.TOP) {
++        if (currentPage.isTop(p_260181_)) {
+             i -= 32;
+         } else {
+             i += this.imageHeight;
+@@ -788,8 +_,8 @@
+ 
+     protected void renderTabButton(GuiGraphics p_283590_, CreativeModeTab p_283489_) {
+         boolean flag = p_283489_ == selectedTab;
+-        boolean flag1 = p_283489_.row() == CreativeModeTab.Row.TOP;
+-        int i = p_283489_.column();
++        boolean flag1 = currentPage.isTop(p_283489_);
++        int i = currentPage.getColumn(p_283489_);
+         int j = this.leftPos + this.getTabX(p_283489_);
+         int k = this.topPos - (flag1 ? 28 : -(this.imageHeight - 4));
+         ResourceLocation[] aresourcelocation;
+@@ -799,6 +_,7 @@
+             aresourcelocation = flag ? SELECTED_BOTTOM_TABS : UNSELECTED_BOTTOM_TABS;
          }
-@@ -1133,6 +_,22 @@
+ 
++        //PATCH 1.20.2: Deal with custom tab backgrounds, and deal with transparency.
+         p_283590_.blitSprite(aresourcelocation[Mth.clamp(i, 0, aresourcelocation.length)], j, k, 26, 32);
+         p_283590_.pose().pushPose();
+         p_283590_.pose().translate(0.0F, 0.0F, 100.0F);
+@@ -840,6 +_,14 @@
+         }
+     }
+ 
++    public net.neoforged.neoforge.client.gui.CreativeTabsScreenPage getCurrentPage() {
++        return currentPage;
++    }
++
++    public void setCurrentPage(net.neoforged.neoforge.client.gui.CreativeTabsScreenPage currentPage) {
++        this.currentPage = currentPage;
++    }
++
+     @OnlyIn(Dist.CLIENT)
+     static class CustomCreativeSlot extends Slot {
+         public CustomCreativeSlot(Container p_98633_, int p_98634_, int p_98635_, int p_98636_) {
+@@ -1024,6 +_,22 @@
          @Override
-         public boolean mayPickup(Player player) {
-             return this.target.mayPickup(player);
+         public boolean mayPickup(Player p_98665_) {
+             return this.target.mayPickup(p_98665_);
 +        }
 +
 +        @Override
@@ -222,8 +307,8 @@
 +        }
 +
 +        @Override
-+        public Slot setBackground(Identifier sprite) {
-+            this.target.setBackground(sprite);
++        public Slot setBackground(ResourceLocation atlas, ResourceLocation sprite) {
++            this.target.setBackground(atlas, sprite);
 +            return this;
          }
      }

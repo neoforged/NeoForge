@@ -5,23 +5,33 @@
 
 package net.neoforged.neoforge.internal;
 
-import net.minecraft.core.cauldron.CauldronInteractions;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.capabilities.CapabilityHooks;
 import net.neoforged.neoforge.common.world.chunk.ForcedChunkManager;
 import net.neoforged.neoforge.common.world.poi.PoiTypeExtender;
+import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.fluids.CauldronFluidContent;
 import net.neoforged.neoforge.registries.RegistryManager;
 
 public class RegistrationEvents {
     static void init() {
         CauldronFluidContent.init(); // must be before capability event
-        CauldronInteractions.registerCustomInteractions();
         CapabilityHooks.init(); // must be after cauldron event
         ForcedChunkManager.init();
         RegistryManager.initDataMaps();
-        DataComponentModifiers.init();
+        modifyComponents();
         PoiTypeExtender.extendPoiTypes();
-        ((AllParamsKeySet) LootContextParamSets.ALL_PARAMS).init();
+    }
+
+    private static boolean canModifyComponents;
+
+    public static void modifyComponents() {
+        canModifyComponents = true;
+        ModLoader.postEvent(new ModifyDefaultComponentsEvent());
+        canModifyComponents = false;
+    }
+
+    public static boolean canModifyComponents() {
+        return canModifyComponents;
     }
 }

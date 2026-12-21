@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemInstance;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
@@ -18,7 +18,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.BonusLevelTableCondition;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.ApiStatus;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired on the server when a block's loot table queries the level of an enchantment to determine what the block will drop.
@@ -29,13 +29,13 @@ import org.jspecify.annotations.Nullable;
  * If you do not need the additional context of this event, prefer {@link GetEnchantmentLevelEvent} for managing enchantment levels.
  */
 public class EnchantedBlockLootEvent extends BlockEvent {
-    private final ItemInstance tool;
+    private final ItemStack tool;
     private final Holder<Enchantment> enchantment;
     private int enchantmentLevel;
     private final @Nullable Entity entity;
 
     @ApiStatus.Internal
-    public EnchantedBlockLootEvent(ServerLevel level, BlockPos pos, BlockState state, ItemInstance tool, Holder<Enchantment> enchantment, int enchantmentLevel, @Nullable Entity entity) {
+    public EnchantedBlockLootEvent(ServerLevel level, BlockPos pos, BlockState state, ItemStack tool, Holder<Enchantment> enchantment, int enchantmentLevel, @Nullable Entity entity) {
         super(level, pos, state);
         this.tool = tool;
         this.enchantment = enchantment;
@@ -46,7 +46,7 @@ public class EnchantedBlockLootEvent extends BlockEvent {
     /**
      * {@return the tool used to break the block, from {@link LootContextParams#TOOL}}
      */
-    public ItemInstance getTool() {
+    public ItemStack getTool() {
         return tool;
     }
 
@@ -60,7 +60,7 @@ public class EnchantedBlockLootEvent extends BlockEvent {
 
     /**
      * Sets the new enchantment level.
-     * 
+     *
      * @throws IllegalArgumentException if the enchantment level is negative.
      */
     public void setEnchantmentLevel(int enchantmentLevel) {
@@ -68,12 +68,16 @@ public class EnchantedBlockLootEvent extends BlockEvent {
         this.enchantmentLevel = enchantmentLevel;
     }
 
-    /// Gets the entity that broke the block from [LootContextParams#THIS_ENTITY].
-    /// * Might be the player when blocks are mined using tools.
-    /// * For explosions will be the direct cause such as TNT.
-    /// * Might be null if the block was broken without an entity, such as neighbor change.
-    ///
-    /// @return the entity that broke the block.
+    /**
+     * Gets the entity that broke the block from {@link LootContextParams#THIS_ENTITY}.
+     * <ul>
+     * <li>Might be the player when blocks are mined using tools.</li>
+     * <li>For explosions will be the direct cause such as TNT.</li>
+     * <li>Might be null if the block was broken without an entity, such as neighbor change.</li>
+     * </ul>
+     * 
+     * @return the entity that broke the block.
+     */
     @Nullable
     public Entity getEntity() {
         return entity;

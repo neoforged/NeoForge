@@ -6,17 +6,18 @@
 package net.neoforged.neoforge.debug.enchantment;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.LootTableProvider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,9 +40,8 @@ import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.EmptyTemplate;
-import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.registration.RegistrationHelper;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 @ForEachTest(groups = "enchantment_loot")
 public class EnchantedLootEventTests {
@@ -65,17 +65,21 @@ public class EnchantedLootEventTests {
     @EmptyTemplate
     @TestHolder(description = "Tests whether EnchantedBlockLootEvent can use the entity context to increase fortune level.")
     static void enchantedBlockLootEvent(DynamicTest test, RegistrationHelper reg) {
-        ResourceKey<LootTable> conditionLootTable = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(test.createModId(), "flat_chance"));
+        ResourceKey<LootTable> conditionLootTable = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(test.createModId(), "flat_chance"));
 
-        reg.registriesForTest(registries -> registries.lootTable(
-                new LootTableProvider.SubProviderEntry(context -> () -> {
-                    context.accept(
-                            conditionLootTable,
-                            LootTable.lootTable().withPool(LootPool.lootPool()
-                                    .add(LootItem.lootTableItem(Items.DIAMOND)
-                                            // 0% chance at level 0, 100% at level 1
-                                            .when(BonusLevelTableCondition.bonusLevelFlatChance(context.lookup(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), 0, 1)))));
-                }, LootContextParamSets.BLOCK)));
+        reg.addProvider(event -> new LootTableProvider(
+                event.getGenerator().getPackOutput(),
+                Set.of(),
+                List.of(
+                        new LootTableProvider.SubProviderEntry(provider -> (consumer) -> {
+                            consumer.accept(
+                                    conditionLootTable,
+                                    LootTable.lootTable().withPool(LootPool.lootPool()
+                                            .add(LootItem.lootTableItem(Items.DIAMOND)
+                                                    // 0% chance at level 0, 100% at level 1
+                                                    .when(BonusLevelTableCondition.bonusLevelFlatChance(provider.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), 0, 1)))));
+                        }, LootContextParamSets.BLOCK)),
+                event.getLookupProvider()));
 
         test.eventListeners().forge().addListener((EnchantedBlockLootEvent e) -> {
             if (e.getEnchantment().is(Enchantments.FORTUNE) && e.getEntity() instanceof LivingEntity living && living.getOffhandItem().is(Items.LAPIS_LAZULI)) {
@@ -91,8 +95,7 @@ public class EnchantedLootEventTests {
 
             // lapis has a very obvious fortune impact
             Block block = Blocks.LAPIS_ORE;
-            Optional<ResourceKey<LootTable>> functionLootTable = block.getLootTable();
-            helper.assertTrue(functionLootTable.isPresent(), "Missing loot table for lapis lazuli");
+            ResourceKey<LootTable> functionLootTable = block.getLootTable();
 
             // build context, we can reuse it for all calls
             LootParams params = new LootParams.Builder(helper.getLevel())
@@ -112,7 +115,7 @@ public class EnchantedLootEventTests {
             helper.assertTrue(count == 0, "Received " + count + " diamonds without fortune from event, expected 0.");
 
             // lapis drops at most 9 items without fortune, verify we get drops in that range
-            drops = getLootTableItems(functionLootTable.get(), params, functionSeed);
+            drops = getLootTableItems(functionLootTable, params, functionSeed);
             count = countDrops(drops, Items.LAPIS_LAZULI);
             helper.assertTrue(count > 0, "Found no lapis lazuli in drops, this likely means the wrong loot table was queried.");
             helper.assertTrue(count <= 9, "Received " + count + " lapis lazuli, which is higher than the maximum 9 the lapis ore loot table produces without fortune.");
@@ -126,7 +129,7 @@ public class EnchantedLootEventTests {
             helper.assertTrue(count == 1, "Received " + count + " diamonds with fortune from event, expected 1.");
 
             // will get some number larger than the max without fortune for lapis drops
-            drops = getLootTableItems(functionLootTable.get(), params, functionSeed);
+            drops = getLootTableItems(functionLootTable, params, functionSeed);
             count = countDrops(drops, Items.LAPIS_LAZULI);
             helper.assertTrue(count > 9, "Received " + count + " lapis lazuli, despite the fact Fortune 25 should drop way more.");
 
@@ -138,17 +141,21 @@ public class EnchantedLootEventTests {
     @EmptyTemplate(floor = true)
     @TestHolder(description = "Tests whether EnchantedEntityLootEvent can use the attacker entity and target entity context to increase looting level.")
     static void enchantedEntityLootEvent(DynamicTest test, RegistrationHelper reg) {
-        ResourceKey<LootTable> conditionLootTable = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(test.createModId(), "flat_chance"));
+        ResourceKey<LootTable> conditionLootTable = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(test.createModId(), "flat_chance"));
 
-        reg.registriesForTest(registries -> registries.lootTable(
-                new LootTableProvider.SubProviderEntry(context -> () -> {
-                    context.accept(
-                            conditionLootTable,
-                            LootTable.lootTable().withPool(LootPool.lootPool()
-                                    .add(LootItem.lootTableItem(Items.DIAMOND)
-                                            // 0% chance at level 0, 100% at level 1
-                                            .when(LootItemRandomChanceWithEnchantedBonusCondition.randomChanceAndLootingBoost(context.lookup(Registries.ENCHANTMENT), 0, 1)))));
-                }, LootContextParamSets.ENTITY)));
+        reg.addProvider(event -> new LootTableProvider(
+                event.getGenerator().getPackOutput(),
+                Set.of(),
+                List.of(
+                        new LootTableProvider.SubProviderEntry(provider -> (consumer) -> {
+                            consumer.accept(
+                                    conditionLootTable,
+                                    LootTable.lootTable().withPool(LootPool.lootPool()
+                                            .add(LootItem.lootTableItem(Items.DIAMOND)
+                                                    // 0% chance at level 0, 100% at level 1
+                                                    .when(LootItemRandomChanceWithEnchantedBonusCondition.randomChanceAndLootingBoost(provider, 0, 1)))));
+                        }, LootContextParamSets.ENTITY)),
+                event.getLookupProvider()));
 
         test.eventListeners().forge().addListener((EnchantedEntityLootEvent e) -> {
             if (e.getEnchantment().is(Enchantments.LOOTING)) {
@@ -167,9 +174,8 @@ public class EnchantedLootEventTests {
             long functionSeed = 1337;
             Player player = helper.makeMockPlayer();
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-            Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 1, 1, 1);
-            Optional<ResourceKey<LootTable>> functionLootTable = zombie.getLootTable();
-            helper.assertTrue(functionLootTable.isPresent(), "Missing loot table for zombie");
+            Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 1, 1, 1);
+            ResourceKey<LootTable> functionLootTable = zombie.getLootTable();
 
             // run for both a player attacker and a null attacker ot make sure the event fires without a living attacker
             for (Player attacker : new @Nullable Player[] { player, null }) {
@@ -202,7 +208,7 @@ public class EnchantedLootEventTests {
                 count = countDrops(drops, Items.DIAMOND);
                 helper.assertTrue(count == 1, "Received " + count + " diamonds with looting from target " + variant + ", expected 1.");
                 // will get some number larger than the max without fortune for lapis drops
-                drops = getLootTableItems(functionLootTable.get(), params, functionSeed);
+                drops = getLootTableItems(functionLootTable, params, functionSeed);
                 count = countDrops(drops, Items.ROTTEN_FLESH);
                 helper.assertTrue(count > 2, "Received " + count + " rotten flesh with looting from target " + variant + ", despite the fact Looting 25 should drop way more.");
 
@@ -213,7 +219,7 @@ public class EnchantedLootEventTests {
                     drops = getLootTableItems(conditionLootTable, params, 0);
                     count = countDrops(drops, Items.DIAMOND);
                     helper.assertTrue(count == 1, "Received " + count + " diamonds with looting from attacker, expected 1.");
-                    drops = getLootTableItems(functionLootTable.get(), params, functionSeed);
+                    drops = getLootTableItems(functionLootTable, params, functionSeed);
                     count = countDrops(drops, Items.ROTTEN_FLESH);
                     helper.assertTrue(count > 2, "Received " + count + " rotten flesh with looting from attacker, despite the fact Looting 25 should drop way more.");
                 }

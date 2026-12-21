@@ -1,10 +1,9 @@
 --- a/net/minecraft/world/level/block/BucketPickup.java
 +++ b/net/minecraft/world/level/block/BucketPickup.java
-@@ -14,5 +_,7 @@
- public interface BucketPickup extends IBucketPickupExtension {
-     ItemStack pickupBlock(@Nullable LivingEntity user, LevelAccessor level, BlockPos pos, BlockState state);
+@@ -12,5 +_,6 @@
+ public interface BucketPickup extends net.neoforged.neoforge.common.extensions.IBucketPickupExtension {
+     ItemStack pickupBlock(@Nullable Player p_294682_, LevelAccessor p_152719_, BlockPos p_152720_, BlockState p_152721_);
  
-+    /// @deprecated Neo: use [#getPickupSound(BlockState)] instead
-+    @Deprecated
++    @Deprecated//Forge: Use state sensitive variant instead
      Optional<SoundEvent> getPickupSound();
  }

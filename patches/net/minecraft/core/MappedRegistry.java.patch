@@ -1,196 +1,200 @@
 --- a/net/minecraft/core/MappedRegistry.java
 +++ b/net/minecraft/core/MappedRegistry.java
 @@ -31,7 +_,7 @@
- import net.minecraft.util.Util;
- import org.jspecify.annotations.Nullable;
+ import net.minecraft.util.RandomSource;
+ import org.slf4j.Logger;
  
 -public class MappedRegistry<T> implements WritableRegistry<T> {
 +public class MappedRegistry<T> extends net.neoforged.neoforge.registries.BaseMappedRegistry<T> implements WritableRegistry<T> {
-     private final ResourceKey<? extends Registry<T>> key;
+     private static final Logger LOGGER = LogUtils.getLogger();
+     final ResourceKey<? extends Registry<T>> key;
      private final ObjectList<Holder.Reference<T>> byId = new ObjectArrayList<>(256);
-     private final Reference2IntMap<T> toId = Util.make(new Reference2IntOpenHashMap<>(), t -> t.defaultReturnValue(-1));
-@@ -90,6 +_,9 @@
-         this.validateWrite(key);
-         Objects.requireNonNull(key);
-         Objects.requireNonNull(value);
-+        // Neo: validate ID limit specified by the registry builder
-+        this.validateIdInRange(this.byId.size());
+@@ -75,6 +_,12 @@
+         public Stream<HolderSet.Named<T>> listTags() {
+             return MappedRegistry.this.getTags().map(Pair::getSecond);
+         }
 +
-         if (this.byLocation.containsKey(key.identifier())) {
-             throw (IllegalStateException)DevUtil.pauseInIde(new IllegalStateException("Adding duplicate key '" + key + "' to registry"));
-         }
-@@ -108,6 +_,8 @@
-             holder.bindKey(key);
-         } else {
-             holder = this.byKey.computeIfAbsent(key, k -> Holder.Reference.createStandAlone(this, (ResourceKey<T>)k));
-+            // Neo: Bind the value immediately so it can be queried while the registry is not frozen
-+            holder.bindValue(value);
-         }
- 
-         this.byKey.put(key, holder);
-@@ -118,6 +_,8 @@
-         this.toId.put(value, newId);
-         this.registrationInfos.put(key, registrationInfo);
-         this.registryLifecycle = this.registryLifecycle.add(registrationInfo.lifecycle());
-+        // Neo: invoked add callbacks
-+        this.addCallbacks.forEach(addCallback -> addCallback.onAdd(this, newId, key, value));
-         return holder;
-     }
- 
-@@ -139,6 +_,10 @@
- 
-     @Override
-     public @Nullable T getValue(@Nullable ResourceKey<T> key) {
-+        // Neo: resolve registry aliases
-+        if (key != null) {
-+            key = this.resolve(key);
++        @Override
++        @org.jetbrains.annotations.Nullable
++        public <A> A getData(net.neoforged.neoforge.registries.datamaps.DataMapType<T, A> type, ResourceKey<T> key) {
++            return MappedRegistry.this.getData(type, key);
 +        }
-         return getValueFromNullable(this.byKey.get(key));
-     }
+     };
+     private final Object tagAdditionLock = new Object();
  
-@@ -154,11 +_,15 @@
- 
-     @Override
-     public Optional<Holder.Reference<T>> get(Identifier id) {
-+        // Neo: resolve registry aliases
-+        id = this.resolve(id);
-         return Optional.ofNullable(this.byLocation.get(id));
-     }
+@@ -114,15 +_,25 @@
  
      @Override
-     public Optional<Holder.Reference<T>> get(ResourceKey<T> id) {
-+        // Neo: resolve registry aliases
-+        id = this.resolve(id);
-         return Optional.ofNullable(this.byKey.get(id));
+     public Holder.Reference<T> register(ResourceKey<T> p_256252_, T p_256591_, RegistrationInfo p_326235_) {
++        return register(this.byId.size(), p_256252_, p_256591_, p_326235_);
++    }
++
++    public Holder.Reference<T> register(int id, ResourceKey<T> p_256252_, T p_256591_, RegistrationInfo p_326235_) {
+         this.validateWrite(p_256252_);
+         Objects.requireNonNull(p_256252_);
+         Objects.requireNonNull(p_256591_);
++        int i = id;
++        if (i > this.getMaxId())
++            throw new IllegalStateException(String.format(java.util.Locale.ENGLISH, "Invalid id %d - maximum id range of %d exceeded.", i, this.getMaxId()));
++
+         if (this.byLocation.containsKey(p_256252_.location())) {
+-            Util.pauseInIde(new IllegalStateException("Adding duplicate key '" + p_256252_ + "' to registry"));
++            // Neo: Add missing 'throw' clause (fixed in 1.21.2/24w33a)
++            throw Util.pauseInIde(new IllegalStateException("Adding duplicate key '" + p_256252_ + "' to registry"));
+         }
+ 
+         if (this.byValue.containsKey(p_256591_)) {
+-            Util.pauseInIde(new IllegalStateException("Adding duplicate value '" + p_256591_ + "' to registry"));
++            // Neo: Add missing 'throw' clause (fixed in 1.21.2/24w33a)
++            throw Util.pauseInIde(new IllegalStateException("Adding duplicate value '" + p_256591_ + "' to registry"));
+         }
+ 
+         Holder.Reference<T> reference;
+@@ -135,16 +_,18 @@
+             reference.bindKey(p_256252_);
+         } else {
+             reference = this.byKey.computeIfAbsent(p_256252_, p_258168_ -> Holder.Reference.createStandAlone(this.holderOwner(), (ResourceKey<T>)p_258168_));
++            // Forge: Bind the value immediately so it can be queried while the registry is not frozen
++            reference.bindValue(p_256591_);
+         }
+ 
+         this.byKey.put(p_256252_, reference);
+         this.byLocation.put(p_256252_.location(), reference);
+         this.byValue.put(p_256591_, reference);
+-        int i = this.byId.size();
+         this.byId.add(reference);
+         this.toId.put(p_256591_, i);
+         this.registrationInfos.put(p_256252_, p_326235_);
+         this.registryLifecycle = this.registryLifecycle.add(p_326235_.lifecycle());
++        this.addCallbacks.forEach(addCallback -> addCallback.onAdd(this, i, p_256252_, p_256591_));
+         return reference;
      }
  
-@@ -174,6 +_,8 @@
+@@ -168,7 +_,7 @@
+     @Nullable
+     @Override
+     public T get(@Nullable ResourceKey<T> p_122714_) {
+-        return getValueFromNullable(this.byKey.get(p_122714_));
++        return getValueFromNullable(this.byKey.get(resolve(p_122714_)));
      }
  
-     private Holder.Reference<T> getOrCreateHolderOrThrow(ResourceKey<T> key) {
-+        // Neo: resolve registry aliases
-+        key = this.resolve(key);
-         return this.byKey.computeIfAbsent(key, id -> {
+     @Nullable
+@@ -184,12 +_,12 @@
+ 
+     @Override
+     public Optional<Holder.Reference<T>> getHolder(ResourceLocation p_316743_) {
+-        return Optional.ofNullable(this.byLocation.get(p_316743_));
++        return Optional.ofNullable(this.byLocation.get(resolve(p_316743_)));
+     }
+ 
+     @Override
+     public Optional<Holder.Reference<T>> getHolder(ResourceKey<T> p_205905_) {
+-        return Optional.ofNullable(this.byKey.get(p_205905_));
++        return Optional.ofNullable(this.byKey.get(resolve(p_205905_)));
+     }
+ 
+     @Override
+@@ -204,7 +_,7 @@
+     }
+ 
+     Holder.Reference<T> getOrCreateHolderOrThrow(ResourceKey<T> p_248831_) {
+-        return this.byKey.computeIfAbsent(p_248831_, p_258169_ -> {
++        return this.byKey.computeIfAbsent(resolve(p_248831_), p_258169_ -> {
              if (this.unregisteredIntrusiveHolders != null) {
                  throw new IllegalStateException("This registry can't create new holders without value");
-@@ -206,6 +_,10 @@
- 
+             } else {
+@@ -237,7 +_,7 @@
+     @Nullable
      @Override
-     public @Nullable T getValue(@Nullable Identifier key) {
-+        // Neo: resolve registry aliases
-+        if (key != null) {
-+            key = this.resolve(key);
-+        }
-         Holder.Reference<T> result = this.byLocation.get(key);
-         return getValueFromNullable(result);
-     }
-@@ -272,6 +_,17 @@
-         return Objects.requireNonNull(this.componentLookup, "Registry not frozen yet");
+     public T get(@Nullable ResourceLocation p_122739_) {
+-        Holder.Reference<T> reference = this.byLocation.get(p_122739_);
++        Holder.Reference<T> reference = this.byLocation.get(p_122739_ != null ? resolve(p_122739_) : null);
+         return getValueFromNullable(reference);
      }
  
-+    /// Neo: For internal use only. Use [net.neoforged.neoforge.registries.DeferredRegister] or [net.neoforged.neoforge.registries.RegisterEvent] for registering values.
-+    @Override
-+    @org.jetbrains.annotations.ApiStatus.Internal
-+    protected void unfreeze(boolean clearTags) {
-+        if (clearTags) {
-+            // unbind tags which were bound by the previous freeze
-+            this.allTags = MappedRegistry.TagSet.unbound();
-+        }
+@@ -321,13 +_,18 @@
+         return this.byKey.containsKey(p_175392_);
+     }
+ 
++    /** @deprecated Forge: For internal use only. Use the Register events when registering values. */
++    @Deprecated
++    public void unfreeze() {
 +        this.frozen = false;
 +    }
 +
      @Override
      public Registry<T> freeze() {
          if (this.frozen) {
-@@ -279,7 +_,6 @@
-         }
+             return this;
+         } else {
+             this.frozen = true;
+-            this.byValue.forEach((p_247989_, p_247990_) -> p_247990_.bindValue((T)p_247989_));
+             List<ResourceLocation> list = this.byKey
+                 .entrySet()
+                 .stream()
+@@ -343,8 +_,10 @@
+                         throw new IllegalStateException("Some intrusive holders were not registered: " + this.unregisteredIntrusiveHolders.values());
+                     }
  
-         this.frozen = true;
--        this.byValue.forEach((value, holder) -> holder.bindValue((T)value));
-         List<Identifier> unboundEntries = this.byKey
-             .entrySet()
-             .stream()
-@@ -296,11 +_,16 @@
-                 throw new IllegalStateException("Some intrusive holders were not registered: " + this.unregisteredIntrusiveHolders.values());
+-                    this.unregisteredIntrusiveHolders = null;
++                    // Neo: We freeze/unfreeze vanilla registries more than once, so we need to keep the unregistered intrusive holders map around.
++                    // this.unregisteredIntrusiveHolders = null;
+                 }
++                this.bakeCallbacks.forEach(bakeCallback -> bakeCallback.onBake(this));
+ 
+                 return this;
              }
- 
--            this.unregisteredIntrusiveHolders = null;
-+            // Neo: We freeze/unfreeze vanilla registries more than once, so we need to keep the unregistered intrusive holders map around.
-+            // this.unregisteredIntrusiveHolders = null;
-         }
-+        // Neo: invoke bake callbacks
-+        this.bakeCallbacks.forEach(bakeCallback -> bakeCallback.onBake(this));
- 
-         if (this.allTags.isBound()) {
--            throw new IllegalStateException("Tags already present before freezing");
-+            // Neo: we freeze/unfreeze the registry to apply snapshots and tags need to be preserved in those cases
-+            // throw new IllegalStateException("Tags already present before freezing");
-+            return this;
-         }
- 
-         List<Identifier> unboundTags = this.frozenTags
-@@ -396,6 +_,11 @@
-             public boolean canSerialize(HolderOwner<T> owner) {
-                 return MappedRegistry.this.canSerialize(owner);
-             }
-+
-+            @Override
-+            public Optional<net.neoforged.neoforge.registries.holdersets.AnyHolderSet<T>> getCompleteHolderSet() {
-+                return MappedRegistry.this.getCompleteHolderSet();
-+            }
-         };
-     }
- 
-@@ -449,6 +_,12 @@
-                 return patchedHolder;
-             }
- 
-+            // Neo: Make the underlying staged tag contents accessible for loading condition evaluation.
-+            @Override
-+            public Map<TagKey<T>, List<Holder<T>>> contents() {
-+                return Collections.unmodifiableMap(pendingContents);
-+            }
-+
-             @Override
-             public void apply() {
-                 pendingTags.forEach((id, tag) -> {
-@@ -459,6 +_,39 @@
-                 MappedRegistry.this.refreshTagsInHolders();
-             }
-         };
+@@ -440,5 +_,53 @@
+     @Override
+     public HolderLookup.RegistryLookup<T> asLookup() {
+         return this.lookup;
 +    }
 +
-+    /// Neo: clear the registry to prepare for registry snapshot application
 +    @Override
-+    @org.jetbrains.annotations.ApiStatus.Internal
-+    protected void clear() {
++    protected void clear(boolean full) {
 +        this.validateWrite();
-+        super.clear();
++        this.clearCallbacks.forEach(clearCallback -> clearCallback.onClear(this, full));
++        super.clear(full);
 +        this.byId.clear();
 +        this.toId.clear();
++        if (full) {
++            this.byLocation.clear();
++            this.byKey.clear();
++            this.byValue.clear();
++            this.tags.clear();
++            if (unregisteredIntrusiveHolders != null) {
++                unregisteredIntrusiveHolders.clear();
++                unregisteredIntrusiveHolders = null;
++            }
++        }
 +    }
 +
-+    /// Neo: register a key <-> ID mapping from a shallow registry snapshot
 +    @Override
 +    protected void registerIdMapping(ResourceKey<T> key, int id) {
 +        this.validateWrite(key);
-+        this.validateIdInRange(id);
-+        // Don't use byId() method, it will return the default value if the entry is absent
-+        if (0 <= id && id < this.byId.size() && this.byId.get(id) != null) {
++        if (id > this.getMaxId())
++            throw new IllegalStateException(String.format(java.util.Locale.ENGLISH, "Invalid id %d - maximum id range of %d exceeded.", id, this.getMaxId()));
++        if (0 <= id && id < this.byId.size() && this.byId.get(id) != null) { // Don't use byId() method, it will return the default value if the entry is absent
 +            throw new IllegalStateException("Duplicate id " + id + " for " + key + " and " + this.getKey(this.byId.get(id).value()));
 +        }
-+        var holder = this.byKey.get(key);
-+        while (this.byId.size() < (id + 1)) {
-+            this.byId.add(null);
-+        }
++        var holder = byKey.get(key);
++        while (this.byId.size() < (id + 1)) this.byId.add(null);
 +        this.byId.set(id, holder);
 +        this.toId.put(holder.value(), id);
 +    }
 +
-+    /// Neo: {@return whether this registry contains the given value}
++    @Override
++    public int getId(ResourceLocation name) {
++        return getId(get(name));
++    }
++
++    @Override
++    public int getId(ResourceKey<T> key) {
++        return getId(get(key));
++    }
++
 +    @Override
 +    public boolean containsValue(T value) {
-+        return this.byValue.containsKey(value);
++        return byValue.containsKey(value);
      }
- 
-     private interface TagSet<T> {
+ }

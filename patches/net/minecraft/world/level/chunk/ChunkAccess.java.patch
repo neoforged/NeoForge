@@ -1,119 +1,109 @@
 --- a/net/minecraft/world/level/chunk/ChunkAccess.java
 +++ b/net/minecraft/world/level/chunk/ChunkAccess.java
-@@ -79,6 +_,8 @@
-     protected final Map<BlockPos, BlockEntity> blockEntities = new Object2ObjectOpenHashMap<>();
-     protected final LevelHeightAccessor levelHeightAccessor;
-     protected final LevelChunkSection[] sections;
-+    /// Neo: Hook in AttachmentHolder to chunks for data storage and retrieval
-+    private final net.neoforged.neoforge.attachment.AttachmentHolder.AsField attachmentHolder = new net.neoforged.neoforge.attachment.AttachmentHolder.AsField(this);
- 
-     public ChunkAccess(
-         ChunkPos chunkPos,
-@@ -323,10 +_,16 @@
+@@ -315,10 +_,19 @@
  
      @Override
-     public final void findBlockLightSources(BiConsumer<BlockPos, BlockState> consumer) {
--        this.findBlocks(state -> state.getLightEmission() != 0, consumer);
-+        // Neo: add support for modded blocks with dynamic light emission
-+        this.findBlocks(state -> state.hasDynamicLightEmission() || state.getLightEmission(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) != 0, (state, pos) -> state.getLightEmission(this, pos) != 0, consumer);
+     public final void findBlockLightSources(BiConsumer<BlockPos, BlockState> p_285269_) {
+-        this.findBlocks(p_284897_ -> p_284897_.getLightEmission() != 0, p_285269_);
++        this.findBlocks(p_284897_ -> p_284897_.hasDynamicLightEmission() || p_284897_.getLightEmission(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) != 0, (p_284897_, pos) -> p_284897_.getLightEmission(this, pos) != 0, p_285269_);
      }
  
-     public void findBlocks(Predicate<BlockState> predicate, BiConsumer<BlockPos, BlockState> consumer) {
-+        this.findBlocks(predicate, (state, _) -> predicate.test(state), consumer);
+     public void findBlocks(Predicate<BlockState> p_285343_, BiConsumer<BlockPos, BlockState> p_285030_) {
++        findBlocks(p_285343_, (state, pos) -> p_285343_.test(state), p_285030_);
 +    }
 +
-+    /// Neo: overload of [#findBlocks(Predicate, BiConsumer)] with support for a position-sensitive predicate
-+    public void findBlocks(Predicate<BlockState> predicate, java.util.function.BiPredicate<BlockState, BlockPos> fineFilter, BiConsumer<BlockPos, BlockState> consumer) {
-         BlockStateConsumer blockStateConsumer = (pos, state) -> {
-             consumer.accept(pos, state);
-             return Continuation.CONTINUE;
-@@ -337,7 +_,8 @@
-             LevelChunkSection section = this.getSection(this.getSectionIndexFromSectionY(sectionY));
-             if (section.maybeHas(predicate)) {
-                 BlockPos origin = SectionPos.of(this.chunkPos, sectionY).origin();
--                BlockScanUtils.findBlocksInSection(section, origin, 0, 0, 0, 15, 15, 15, predicate, blockStateConsumer);
-+                // Neo: forward position-sensitive predicate
-+                BlockScanUtils.findBlocksInSection(section, origin, 0, 0, 0, 15, 15, 15, predicate, fineFilter, blockStateConsumer);
-             }
-         }
-     }
-@@ -468,6 +_,79 @@
-     @Override
-     public ChunkSkyLightSources getSkyLightSources() {
-         return this.skyLightSources;
++    @Deprecated(forRemoval = true)
++    public void findBlocks(java.util.function.BiPredicate<BlockState, BlockPos> p_285343_, BiConsumer<BlockPos, BlockState> p_285030_) {
++        findBlocks(state -> p_285343_.test(state, BlockPos.ZERO), p_285343_, p_285030_);
 +    }
++
++    public void findBlocks(Predicate<BlockState> p_285343_, java.util.function.BiPredicate<BlockState, BlockPos> fineFilter, BiConsumer<BlockPos, BlockState> p_285030_) {
+         BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
+ 
+         for (int i = this.getMinSection(); i < this.getMaxSection(); i++) {
+@@ -330,8 +_,9 @@
+                     for (int k = 0; k < 16; k++) {
+                         for (int l = 0; l < 16; l++) {
+                             BlockState blockstate = levelchunksection.getBlockState(l, j, k);
+-                            if (p_285343_.test(blockstate)) {
+-                                p_285030_.accept(blockpos$mutableblockpos.setWithOffset(blockpos, l, j, k), blockstate);
++                            blockpos$mutableblockpos.setWithOffset(blockpos, l, j, k);
++                            if (fineFilter.test(blockstate, blockpos$mutableblockpos)) {
++                                p_285030_.accept(blockpos$mutableblockpos, blockstate);
+                             }
+                         }
+                     }
+@@ -476,4 +_,73 @@
+ 
+     public static record TicksToSave(SerializableTickContainer<Block> blocks, SerializableTickContainer<Fluid> fluids) {
+     }
++
++    // Neo: Hook in AttachmentHolder to chunks for data storage and retrieval
++    private final net.neoforged.neoforge.attachment.AttachmentHolder.AsField attachmentHolder = new net.neoforged.neoforge.attachment.AttachmentHolder.AsField(this);
 +
 +    @Override
 +    public boolean hasAttachments() {
-+        return this.getAttachmentHolder().hasAttachments();
++        return getAttachmentHolder().hasAttachments();
 +    }
 +
 +    @Override
 +    public boolean hasData(net.neoforged.neoforge.attachment.AttachmentType<?> type) {
-+        return this.getAttachmentHolder().hasData(type);
++        return getAttachmentHolder().hasData(type);
 +    }
 +
 +    @Override
 +    public <T> T getData(net.neoforged.neoforge.attachment.AttachmentType<T> type) {
-+        return this.getAttachmentHolder().getData(type);
++        return getAttachmentHolder().getData(type);
 +    }
 +
 +    @Override
 +    @Nullable
 +    public <T> T getExistingDataOrNull(net.neoforged.neoforge.attachment.AttachmentType<T> type) {
-+        return this.getAttachmentHolder().getExistingDataOrNull(type);
++        return getAttachmentHolder().getExistingDataOrNull(type);
 +    }
 +
 +    @Override
 +    @Nullable
 +    public <T> T setData(net.neoforged.neoforge.attachment.AttachmentType<T> type, T data) {
-+        this.markUnsaved();
-+        return this.getAttachmentHolder().setData(type, data);
++        setUnsaved(true);
++        return getAttachmentHolder().setData(type, data);
 +    }
 +
 +    @Override
 +    @Nullable
 +    public <T> T removeData(net.neoforged.neoforge.attachment.AttachmentType<T> type) {
-+        this.markUnsaved();
-+        return this.getAttachmentHolder().removeData(type);
++        setUnsaved(true);
++        return getAttachmentHolder().removeData(type);
 +    }
 +
-+    /// Neo: **FOR INTERNAL USE ONLY**
-+    ///
-+    /// Only public for use in [net.minecraft.world.level.chunk.storage.SerializableChunkData].
++    /**
++     * <strong>FOR INTERNAL USE ONLY</strong>
++     * <p>
++     * Only public for use in {@link net.minecraft.world.level.chunk.storage.ChunkSerializer}.
++     */
 +    @org.jetbrains.annotations.ApiStatus.Internal
 +    @Nullable
 +    public final CompoundTag writeAttachmentsToNBT(HolderLookup.Provider provider) {
-+        ProblemReporter.Collector reporter = new ProblemReporter.Collector();
-+        var tag = net.minecraft.world.level.storage.TagValueOutput.createWithContext(reporter, provider);
-+        this.getAttachmentHolder().serializeAttachments(tag);
-+        if (reporter.hasAnyProblems()) {
-+            throw new IllegalArgumentException("Attachments failed to serialise: " + reporter.getReport());
-+        }
-+        return tag.isEmpty() ? null : tag.buildResult();
++        return getAttachmentHolder().serializeAttachments(provider);
 +    }
 +
-+    /// Neo: **FOR INTERNAL USE ONLY**
-+    ///
-+    /// Only public for use in [net.minecraft.world.level.chunk.storage.SerializableChunkData].
++    /**
++     * <strong>FOR INTERNAL USE ONLY</strong>
++     * <p>
++     * Only public for use in {@link net.minecraft.world.level.chunk.storage.ChunkSerializer}.
++     *
++     */
 +    @org.jetbrains.annotations.ApiStatus.Internal
 +    public final void readAttachmentsFromNBT(HolderLookup.Provider provider, CompoundTag tag) {
-+        ProblemReporter.Collector reporter = new ProblemReporter.Collector();
-+        var input = net.minecraft.world.level.storage.TagValueInput.create(reporter, provider, tag);
-+        this.getAttachmentHolder().deserializeInternal(provider, input);
-+        if (reporter.hasAnyProblems()) {
-+            throw new IllegalArgumentException("Attachments failed to deserialise: " + reporter.getReport());
-+        }
++        getAttachmentHolder().deserializeInternal(provider, tag);
 +    }
 +
 +    @org.jetbrains.annotations.ApiStatus.Internal
 +    public net.neoforged.neoforge.attachment.AttachmentHolder.AsField getAttachmentHolder() {
-+        return this.attachmentHolder;
++        return attachmentHolder;
 +    }
 +
-+    /// Neo: {@return the Level a chunk is tied to if available}
-+    public net.minecraft.world.level.@Nullable Level getLevel() {
-+        return null;
-     }
- 
-     public static ProblemReporter.PathElement problemPath(ChunkPos pos) {
++    // Neo: Allow for exposing the Level a chunk is tied to if available
++    @Nullable
++    public net.minecraft.world.level.Level getLevel() { return null; }
+ }

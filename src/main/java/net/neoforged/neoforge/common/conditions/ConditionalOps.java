@@ -14,7 +14,6 @@ import com.mojang.serialization.Encoder;
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.ExtraCodecs;
 import net.neoforged.neoforge.common.util.NeoForgeExtraCodecs;
@@ -31,8 +30,8 @@ public class ConditionalOps<T> extends RegistryOps<T> {
         this.context = context;
     }
 
-    public ConditionalOps(DynamicOps<T> ops, HolderGetter.Provider getterProvider, ICondition.IContext context) {
-        super(ops, getterProvider);
+    public ConditionalOps(DynamicOps<T> ops, RegistryOps.RegistryInfoLookup lookupProvider, ICondition.IContext context) {
+        super(ops, lookupProvider);
         this.context = context;
     }
 
@@ -113,7 +112,7 @@ public class ConditionalOps<T> extends RegistryOps<T> {
     @Override
     @SuppressWarnings("unchecked")
     public <U> ConditionalOps<U> withParent(DynamicOps<U> parent) {
-        return parent == this.delegate ? (ConditionalOps<U>) this : new ConditionalOps<>(parent, this.getterProvider, this.context);
+        return parent == this.delegate ? (ConditionalOps<U>) this : new ConditionalOps<>(parent, this.lookupProvider, this.context);
     }
 
     private static final class ConditionalEncoder<A> implements Encoder<Optional<WithConditions<A>>> {
@@ -216,12 +215,7 @@ public class ConditionalOps<T> extends RegistryOps<T> {
                     return contextDataResult.flatMap(contextCarrier -> {
                         final ICondition.IContext context = contextCarrier.getFirst();
 
-                        final boolean conditionsMatch;
-                        try {
-                            conditionsMatch = conditions.stream().allMatch(c -> c.test(context));
-                        } catch (Throwable t) {
-                            return DataResult.error(t::getMessage);
-                        }
+                        final boolean conditionsMatch = conditions.stream().allMatch(c -> c.test(context));
                         if (!conditionsMatch)
                             return DataResult.success(Pair.of(Optional.empty(), input));
 

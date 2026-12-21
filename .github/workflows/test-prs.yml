@@ -19,11 +19,10 @@ jobs:
       - name: Checkout repository
         uses: neoforged/actions/checkout@main
 
-      - name: Setup JDK 25
+      - name: Setup JDK 21
         uses: neoforged/actions/setup-java@main
         with:
-          java-version: 25
-          problem-matcher: false
+          java-version: 21
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -38,9 +37,6 @@ jobs:
 
       - name: Run JUnit tests with Gradle
         run: ./gradlew :tests:runUnitTests
-
-      - name: Install software Vulkan rendering
-        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers
 
       - name: Run production client self-test
         run: xvfb-run ./gradlew :neoforge:testProductionClient

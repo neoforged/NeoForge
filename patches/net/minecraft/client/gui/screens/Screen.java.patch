@@ -1,68 +1,34 @@
 --- a/net/minecraft/client/gui/screens/Screen.java
 +++ b/net/minecraft/client/gui/screens/Screen.java
-@@ -114,8 +_,12 @@
-     public final void extractRenderStateWithTooltipAndSubtitles(GuiGraphicsExtractor graphics) {
-         graphics.nextStratum();
-         this.extractBackground(graphics);
-+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Render.Background(this, graphics));
-         graphics.nextStratum();
-         this.extractRenderState(graphics);
-+        if (!(this instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) {
-+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Render.Foreground(this, graphics));
-+        }
-         graphics.extractDeferredElements();
+@@ -116,6 +_,7 @@
+         }
      }
  
-@@ -146,10 +_,12 @@
-             default -> null;
-         };
-         if (navigationEvent != null) {
--            ComponentPath focusPath = super.nextFocusPath(navigationEvent);
-+            // Neo: Allow subclasses to override nextFocusPath (vanilla doesn't have any screens that override the default implementation so the super call is unnecessary)
-+            ComponentPath focusPath = this.nextFocusPath(navigationEvent);
-             if (focusPath == null && navigationEvent instanceof FocusNavigationEvent.TabNavigation) {
-                 this.clearFocus();
--                focusPath = super.nextFocusPath(navigationEvent);
-+                // Neo: Allow subclasses to override nextFocusPath (vanilla doesn't have any screens that override the default implementation so the super call is unnecessary)
-+                focusPath = this.nextFocusPath(navigationEvent);
-             }
- 
-             if (focusPath != null) {
-@@ -171,7 +_,8 @@
-     protected void setInitialFocus() {
-         if (this.minecraft.getLastInputType().isKeyboard()) {
-             FocusNavigationEvent.TabNavigation forwardTabEvent = new FocusNavigationEvent.TabNavigation(true);
--            ComponentPath focusPath = super.nextFocusPath(forwardTabEvent);
-+            // Neo: Allow subclasses to override nextFocusPath (vanilla doesn't have any screens that override the default implementation so the super call is unnecessary)
-+            ComponentPath focusPath = this.nextFocusPath(forwardTabEvent);
-             if (focusPath != null) {
-                 this.changeFocus(focusPath);
-             }
-@@ -208,7 +_,8 @@
++    /** Neo: mixins targeting this method won't fire for container screens as {@link net.minecraft.client.gui.screens.inventory.AbstractContainerScreen#render} replicates this method in place of a super call to insert an event */
+     @Override
+     public void render(GuiGraphics p_281549_, int p_281550_, int p_282878_, float p_282465_) {
+         this.renderBackground(p_281549_, p_281550_, p_282878_, p_282465_);
+@@ -201,7 +_,7 @@
      }
  
      public void onClose() {
--        this.minecraft.gui.setScreen(null);
-+        // Neo: pop this screen off the layer stack instead of clearing the entire layer stack
-+        this.minecraft.gui.popScreenLayer();
+-        this.minecraft.setScreen(null);
++        this.minecraft.popGuiLayer();
      }
  
-     protected <T extends GuiEventListener & Renderable & NarratableEntry> T addRenderableWidget(T widget) {
-@@ -255,9 +_,9 @@
- 
-     public static List<Component> getTooltipFromItem(Minecraft minecraft, ItemStack itemStack) {
-         return itemStack.getTooltipLines(
--            Item.TooltipContext.of(minecraft.level),
-+            Item.TooltipContext.of(minecraft.level, minecraft.player), // Neo: provide player context
-             minecraft.player,
--            minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL
-+            net.neoforged.neoforge.client.ClientTooltipFlag.of(minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL)
+     protected <T extends GuiEventListener & Renderable & NarratableEntry> T addRenderableWidget(T p_169406_) {
+@@ -242,7 +_,7 @@
+         return p_282833_.getTooltipLines(
+             Item.TooltipContext.of(p_281881_.level),
+             p_281881_.player,
+-            p_281881_.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL
++            net.neoforged.neoforge.client.ClientTooltipFlag.of(p_281881_.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL)
          );
      }
  
-@@ -347,8 +_,11 @@
-         this.width = width;
-         this.height = height;
+@@ -312,8 +_,11 @@
+         this.width = p_96608_;
+         this.height = p_96609_;
          if (!this.initialized) {
 +            if (!net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Init.Pre(this, this.children, this::addEventWidget, this::removeWidget)).isCanceled()) {
              this.init();
@@ -72,7 +38,7 @@
          } else {
              this.repositionElements();
          }
-@@ -365,8 +_,11 @@
+@@ -326,8 +_,11 @@
      protected void rebuildWidgets() {
          this.clearWidgets();
          this.clearFocus();
@@ -83,27 +49,42 @@
 +        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Init.Post(this, this.children, this::addEventWidget, this::removeWidget));
      }
  
-     protected void fadeWidgets(float widgetFade) {
-@@ -663,6 +_,22 @@
+     @Override
+@@ -354,9 +_,12 @@
  
-     public @Nullable Music getBackgroundMusic() {
-         return null;
-+    }
-+
-+    /// Neo: {@return the minecraft instance}
+         this.renderBlurredBackground(p_294317_);
+         this.renderMenuBackground(p_283688_);
++        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.BackgroundRendered(this, p_283688_));
+     }
+ 
+     protected void renderBlurredBackground(float p_330683_) {
++        // Neo: fix blur effect rendered at high z with depth test breaking subsequent rendering of screen elements (https://github.com/neoforged/NeoForge/issues/1504)
++        RenderSystem.disableDepthTest();
+         this.minecraft.gameRenderer.processBlurEffect(p_330683_);
+         this.minecraft.getMainRenderTarget().bindWrite(false);
+     }
+@@ -467,6 +_,10 @@
+     public void onFilesDrop(List<Path> p_96591_) {
+     }
+ 
 +    public Minecraft getMinecraft() {
 +        return this.minecraft;
 +    }
 +
-+    /// Neo: helper for adding widgets via screen init events
-+    private void addEventWidget(GuiEventListener listener) {
-+        if (listener instanceof Renderable renderable) {
-+            this.renderables.add(renderable);
-+        }
-+        if (listener instanceof NarratableEntry narratable) {
-+            this.narratables.add(narratable);
-+        }
-+        this.children.add(listener);
+     private void scheduleNarration(long p_169381_, boolean p_169382_) {
+         this.nextNarrationTime = Util.getMillis() + p_169381_;
+         if (p_169382_) {
+@@ -643,5 +_,13 @@
+             this.index = p_169425_;
+             this.priority = p_169426_;
+         }
++    }
++
++    private void addEventWidget(GuiEventListener b) {
++        if (b instanceof Renderable r)
++            this.renderables.add(r);
++        if (b instanceof NarratableEntry ne)
++            this.narratables.add(ne);
++        children.add(b);
      }
- 
-     public record NarratableSearchResult(NarratableEntry entry, int index, NarratableEntry.NarrationPriority priority) {
+ }

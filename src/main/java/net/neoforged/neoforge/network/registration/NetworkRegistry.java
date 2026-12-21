@@ -36,20 +36,26 @@ import net.minecraft.network.protocol.common.ClientCommonPacketListener;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerCommonPacketListener;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.BrandPayload;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.common.custom.DiscardedPayload;
+import net.minecraft.network.protocol.configuration.ClientConfigurationPacketListener;
 import net.minecraft.network.protocol.configuration.ServerConfigurationPacketListener;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.neoforged.fml.ModLoader;
-import net.neoforged.neoforge.common.NeoForgeVersion;
-import net.neoforged.neoforge.common.config.NeoForgeLocalConfig;
+import net.neoforged.fml.config.ConfigTracker;
+import net.neoforged.neoforge.common.NeoForgeConfig;
 import net.neoforged.neoforge.common.extensions.ICommonPacketListener;
+import net.neoforged.neoforge.internal.versions.neoforge.NeoForgeVersion;
+import net.neoforged.neoforge.network.configuration.CheckExtensibleEnums;
+import net.neoforged.neoforge.network.configuration.CheckFeatureFlags;
 import net.neoforged.neoforge.network.configuration.CommonRegisterTask;
 import net.neoforged.neoforge.network.configuration.CommonVersionTask;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.filters.NetworkFilters;
+import net.neoforged.neoforge.network.handling.ClientPayloadContext;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.handling.ServerPayloadContext;
@@ -65,8 +71,8 @@ import net.neoforged.neoforge.network.payload.ModdedNetworkQueryComponent;
 import net.neoforged.neoforge.network.payload.ModdedNetworkQueryPayload;
 import net.neoforged.neoforge.network.payload.ModdedNetworkSetupFailedPayload;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.VisibleForTesting;
-import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -93,7 +99,7 @@ public class NetworkRegistry {
      * Map of NeoForge payloads that may be sent before channel negotiation.
      * TODO: Separate by protocol + flow.
      */
-    protected static final Map<Identifier, StreamCodec<FriendlyByteBuf, ? extends CustomPacketPayload>> BUILTIN_PAYLOADS = ImmutableMap.of(
+    private static final Map<ResourceLocation, StreamCodec<FriendlyByteBuf, ? extends CustomPacketPayload>> BUILTIN_PAYLOADS = ImmutableMap.of(
             MinecraftRegisterPayload.ID, MinecraftRegisterPayload.STREAM_CODEC,
             MinecraftUnregisterPayload.ID, MinecraftUnregisterPayload.STREAM_CODEC,
             ModdedNetworkQueryPayload.ID, ModdedNetworkQueryPayload.STREAM_CODEC,
@@ -106,19 +112,13 @@ public class NetworkRegistry {
      * Registry of all custom payload handlers. The initial state of this map should reflect the protocols which support custom payloads.
      * TODO: Change key type to a combination of protocol + flow.
      */
-    protected static final Map<ConnectionProtocol, Map<Identifier, PayloadRegistration<?>>> PAYLOAD_REGISTRATIONS = ImmutableMap.of(
-            ConnectionProtocol.CONFIGURATION, new HashMap<>(),
-            ConnectionProtocol.PLAY, new HashMap<>());
-    protected static final Map<ConnectionProtocol, Map<Identifier, IPayloadHandler<?>>> SERVERBOUND_HANDLERS = ImmutableMap.of(
-            ConnectionProtocol.CONFIGURATION, new HashMap<>(),
-            ConnectionProtocol.PLAY, new HashMap<>());
-    protected static final Map<ConnectionProtocol, Map<Identifier, IPayloadHandler<?>>> CLIENTBOUND_HANDLERS = ImmutableMap.of(
+    private static final Map<ConnectionProtocol, Map<ResourceLocation, PayloadRegistration<?>>> PAYLOAD_REGISTRATIONS = ImmutableMap.of(
             ConnectionProtocol.CONFIGURATION, new HashMap<>(),
             ConnectionProtocol.PLAY, new HashMap<>());
 
-    protected static boolean setup = false;
+    private static boolean setup = false;
 
-    protected NetworkRegistry() {}
+    private NetworkRegistry() {}
 
     /**
      * Sets up the network registry by firing {@link RegisterPayloadHandlersEvent}, storing the resulting payload registrations in {@link #PAYLOAD_REGISTRATIONS}.
@@ -136,27 +136,19 @@ public class NetworkRegistry {
     /**
      * Registers a new payload.
      * 
-     * @param <T>           The class of the payload.
-     * @param <B>           The class of the ByteBuf. Only {@link ConnectionProtocol#PLAY play} payloads may use {@link RegistryFriendlyByteBuf}.
-     * @param type          The type of the payload.
-     * @param codec         The codec for the payload.
-     * @param serverHandler The server-side handler for the payload. This handler will be executed on the network thread.
-     * @param clientHandler The client-side handler for the payload. This handler will be executed on the network thread.
-     * @param protocols     The protocols this payload supports being sent over. Only {@link ConnectionProtocol#CONFIGURATION configuration} and {@link ConnectionProtocol#PLAY play} are supported.
-     * @param flow          The flow of this payload. Specify {@link Optional#empty()} to support sending in both directions.
-     * @param version       The version of the payload. Increase the payload version if the codec logic or handler logic changes. Neo-Neo connections with mismatched versions are denied.
-     * @param optional      If the payload is optional. Any connection with missing non-optional payloads is denied.
+     * @param <T>       The class of the payload.
+     * @param <B>       The class of the ByteBuf. Only {@link ConnectionProtocol#PLAY play} payloads may use {@link RegistryFriendlyByteBuf}.
+     * @param type      The type of the payload.
+     * @param codec     The codec for the payload.
+     * @param handler   The handler for the payload. This handler should expect to receive the payload on all declared protocols and flows. It will be executed on the network thread.
+     * @param protocols The protocols this payload supports being sent over. Only {@link ConnectionProtocol#CONFIGURATION configuration} and {@link ConnectionProtocol#PLAY play} are supported.
+     * @param flow      The flow of this payload. Specify {@link Optional#empty()} to support sending in both directions.
+     * @param version   The version of the payload. Increase the payload version if the codec logic or handler logic changes. Neo-Neo connections with mismatched versions are denied.
+     * @param optional  If the payload is optional. Any connection with missing non-optional payloads is denied.
      */
     @SuppressWarnings({ "unchecked", "rawtypes" })
-    public static <T extends CustomPacketPayload, B extends FriendlyByteBuf> void register(
-            CustomPacketPayload.Type<T> type,
-            StreamCodec<? super B, T> codec,
-            @Nullable IPayloadHandler<T> serverHandler,
-            @Nullable IPayloadHandler<T> clientHandler,
-            List<ConnectionProtocol> protocols,
-            Optional<PacketFlow> flow,
-            String version,
-            boolean optional) {
+    public static <T extends CustomPacketPayload, B extends FriendlyByteBuf> void register(CustomPacketPayload.Type<T> type, StreamCodec<? super B, T> codec, IPayloadHandler<T> handler,
+            List<ConnectionProtocol> protocols, Optional<PacketFlow> flow, String version, boolean optional) {
         if (setup) {
             throw new UnsupportedOperationException("Cannot register payload " + type.id() + " after registration phase.");
         }
@@ -173,14 +165,10 @@ public class NetworkRegistry {
             throw new UnsupportedOperationException("Cannot register payload " + type.id() + " using the domain \"minecraft\".");
         }
 
-        PayloadRegistration<T> reg = new PayloadRegistration(type, codec, protocols, flow, version.strip(), optional);
-
-        if (reg.matchesFlow(PacketFlow.SERVERBOUND) && serverHandler == null) {
-            throw new IllegalArgumentException("Cannot register serverbound payload " + type.id() + " without a server-side handler");
-        }
+        PayloadRegistration<T> reg = new PayloadRegistration(type, codec, handler, protocols, flow, version.strip(), optional);
 
         for (ConnectionProtocol protocol : protocols) {
-            Map<Identifier, PayloadRegistration<?>> byProtocol = PAYLOAD_REGISTRATIONS.get(protocol);
+            Map<ResourceLocation, PayloadRegistration<?>> byProtocol = PAYLOAD_REGISTRATIONS.get(protocol);
 
             if (byProtocol == null) {
                 throw new UnsupportedOperationException("Cannot register payload " + type.id() + " for unsupported protocol: " + protocol.name());
@@ -191,32 +179,7 @@ public class NetworkRegistry {
             }
 
             byProtocol.put(type.id(), reg);
-
-            if (serverHandler != null && reg.matchesFlow(PacketFlow.SERVERBOUND)) {
-                registerHandler(SERVERBOUND_HANDLERS, protocol, PacketFlow.SERVERBOUND, type, serverHandler);
-            }
-            if (clientHandler != null && reg.matchesFlow(PacketFlow.CLIENTBOUND)) {
-                registerHandler(CLIENTBOUND_HANDLERS, protocol, PacketFlow.CLIENTBOUND, type, clientHandler);
-            }
         }
-    }
-
-    protected static <T extends CustomPacketPayload> void registerHandler(
-            Map<ConnectionProtocol, Map<Identifier, IPayloadHandler<?>>> handlers,
-            ConnectionProtocol protocol,
-            PacketFlow flow,
-            CustomPacketPayload.Type<T> type,
-            IPayloadHandler<T> handler) {
-        Map<Identifier, IPayloadHandler<?>> byProtocol = handlers.get(protocol);
-        if (byProtocol == null) {
-            throw new UnsupportedOperationException("Cannot register handler for payload " + type.id() + " for unsupported protocol: " + protocol.name());
-        }
-
-        if (byProtocol.containsKey(type.id())) {
-            throw new UnsupportedOperationException("Duplicate " + flow.id() + " handler registration for payload " + type.id());
-        }
-
-        byProtocol.put(type.id(), handler);
     }
 
     /**
@@ -233,12 +196,12 @@ public class NetworkRegistry {
      * @param flow     The flow of the connection.
      * @return A codec for the payload, or null if the payload should be discarded on receipt.
      * 
-     * @see {@link #hasChannel(Connection, ConnectionProtocol, Identifier)} to check if a packet can be sent/received.
+     * @see {@link #hasChannel(Connection, ConnectionProtocol, ResourceLocation)} to check if a packet can be sent/received.
      * @apiNote This method must not throw exceptions, as it is called within another codec on the network thread.
      */
     @Nullable
     @SuppressWarnings("unchecked")
-    public static StreamCodec<? super FriendlyByteBuf, ? extends CustomPacketPayload> getCodec(Identifier id, ConnectionProtocol protocol, PacketFlow flow) {
+    public static StreamCodec<? super FriendlyByteBuf, ? extends CustomPacketPayload> getCodec(ResourceLocation id, ConnectionProtocol protocol, PacketFlow flow) {
         // Custom modded packets which can be sent before a payload setup is negotiated.
         if (BUILTIN_PAYLOADS.containsKey(id)) {
             if (flow == PacketFlow.SERVERBOUND
@@ -303,7 +266,7 @@ public class NetworkRegistry {
 
         ServerPayloadContext context = new ServerPayloadContext(listener, packet.payload().type().id());
 
-        if (SERVERBOUND_HANDLERS.containsKey(listener.protocol())) {
+        if (PAYLOAD_REGISTRATIONS.containsKey(listener.protocol())) {
             // Get the configuration channel for the packet.
             NetworkChannel channel = payloadSetup.getChannel(listener.protocol(), context.payloadId());
 
@@ -314,18 +277,64 @@ public class NetworkRegistry {
                 return;
             }
 
-            IPayloadHandler handler = SERVERBOUND_HANDLERS.get(listener.protocol()).get(context.payloadId());
-            if (handler == null) {
+            PayloadRegistration registration = PAYLOAD_REGISTRATIONS.get(listener.protocol()).get(context.payloadId());
+            if (registration == null) {
                 LOGGER.error("Received a modded payload {} with no registration; disconnecting.", context.payloadId());
                 listener.disconnect(Component.translatable("multiplayer.disconnect.incompatible", "NeoForge %s (No Handler for %s)".formatted(NeoForgeVersion.getVersion(), context.payloadId().toString())));
                 dumpStackToLog(); // This case is only likely when handling packets without serialization, i.e. from a compound listener, so this can help debug why.
                 return;
             }
 
-            handler.handle(packet.payload(), context);
+            registration.handler().handle(packet.payload(), context);
         } else {
             LOGGER.error("Received a modded payload {} while not in the configuration or play phase; disconnecting.", context.payloadId());
             listener.disconnect(Component.translatable("multiplayer.disconnect.incompatible", "NeoForge %s (Invalid Protocol %s)".formatted(NeoForgeVersion.getVersion(), listener.protocol().name())));
+        }
+    }
+
+    /**
+     * Handles modded payloads on the client. Invoked after built-in handling.
+     * <p>
+     * Called on the network thread.
+     * 
+     * @param listener The listener which received the packet.
+     * @param packet   The packet that was received.
+     */
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    public static void handleModdedPayload(ClientCommonPacketListener listener, ClientboundCustomPayloadPacket packet) {
+        NetworkPayloadSetup payloadSetup = ChannelAttributes.getPayloadSetup(listener.getConnection());
+        // Check if channels were negotiated.
+        if (payloadSetup == null) {
+            LOGGER.warn("Received a modded payload before channel negotiation; disconnecting.");
+            listener.getConnection().disconnect(Component.translatable("multiplayer.disconnect.incompatible", "NeoForge %s (No Payload Setup)".formatted(NeoForgeVersion.getVersion())));
+            return;
+        }
+
+        ClientPayloadContext context = new ClientPayloadContext(listener, packet.payload().type().id());
+
+        if (PAYLOAD_REGISTRATIONS.containsKey(listener.protocol())) {
+            // Get the configuration channel for the packet.
+            NetworkChannel channel = payloadSetup.getChannel(listener.protocol(), context.payloadId());
+
+            // Check if the channel should even be processed.
+            if (channel == null && !hasAdhocChannel(listener.protocol(), packet.payload().type().id(), PacketFlow.CLIENTBOUND)) {
+                LOGGER.warn("Received a modded payload with an unknown or unaccepted channel; disconnecting.");
+                listener.getConnection().disconnect(Component.translatable("multiplayer.disconnect.incompatible", "NeoForge %s (No Channel for %s)".formatted(NeoForgeVersion.getVersion(), context.payloadId().toString())));
+                return;
+            }
+
+            PayloadRegistration registration = PAYLOAD_REGISTRATIONS.get(listener.protocol()).get(context.payloadId());
+            if (registration == null) {
+                LOGGER.error("Received a modded payload with no registration; disconnecting.");
+                listener.getConnection().disconnect(Component.translatable("multiplayer.disconnect.incompatible", "NeoForge %s (No Handler for %s)".formatted(NeoForgeVersion.getVersion(), context.payloadId().toString())));
+                dumpStackToLog(); // This case is only likely when handling packets without serialization, i.e. from a compound listener, so this can help debug why.
+                return;
+            }
+
+            registration.handler().handle(packet.payload(), context);
+        } else {
+            LOGGER.error("Received a modded payload while not in the configuration or play phase. Disconnecting.");
+            listener.getConnection().disconnect(Component.translatable("multiplayer.disconnect.incompatible", "NeoForge %s (Invalid Protocol %s)".formatted(NeoForgeVersion.getVersion(), listener.protocol().name())));
         }
     }
 
@@ -341,8 +350,9 @@ public class NetworkRegistry {
      * <p>
      * Invoked on the network thread.
      *
-     * @param listener       The listener which completed the negotiation.
-     * @param clientChannels The network channels that the client has available.
+     * @param listener      The listener which completed the negotiation.
+     * @param configuration The configuration channels that the client has available.
+     * @param play          The play channels that the client has available.
      */
     public static void initializeNeoForgeConnection(ServerConfigurationPacketListener listener, Map<ConnectionProtocol, Set<ModdedNetworkQueryComponent>> clientChannels) {
         ChannelAttributes.setPayloadSetup(listener.getConnection(), NetworkPayloadSetup.empty());
@@ -373,7 +383,7 @@ public class NetworkRegistry {
         NetworkFilters.injectIfNecessary(listener.getConnection());
 
         listener.send(new ModdedNetworkPayload(setup));
-        ImmutableSet.Builder<Identifier> nowListeningOn = ImmutableSet.builder();
+        ImmutableSet.Builder<ResourceLocation> nowListeningOn = ImmutableSet.builder();
         nowListeningOn.addAll(getInitialListeningChannels(listener.flow()));
         nowListeningOn.addAll(setup.getChannels(ConnectionProtocol.CONFIGURATION).keySet());
         listener.send(new MinecraftRegisterPayload(nowListeningOn.build()));
@@ -409,7 +419,7 @@ public class NetworkRegistry {
 
         NetworkFilters.injectIfNecessary(listener.getConnection());
 
-        ImmutableSet.Builder<Identifier> nowListeningOn = ImmutableSet.builder();
+        ImmutableSet.Builder<ResourceLocation> nowListeningOn = ImmutableSet.builder();
         nowListeningOn.addAll(getInitialListeningChannels(listener.flow()));
         PAYLOAD_REGISTRATIONS.get(ConnectionProtocol.CONFIGURATION).entrySet().stream()
                 .filter(registration -> registration.getValue().matchesFlow(listener.flow()))
@@ -429,16 +439,16 @@ public class NetworkRegistry {
      */
     public static void checkPacket(Packet<?> packet, ServerCommonPacketListener listener) {
         if (packet instanceof ClientboundCustomPayloadPacket customPayloadPacket) {
-            Identifier id = customPayloadPacket.payload().type().id();
+            ResourceLocation id = customPayloadPacket.payload().type().id();
             if (BUILTIN_PAYLOADS.containsKey(id) || "minecraft".equals(id.getNamespace())) {
                 return;
             }
 
-            if (hasChannel(listener, id)) {
+            if (hasChannel(listener, customPayloadPacket.payload().type().id())) {
                 return;
             }
 
-            throw new UnsupportedOperationException("Payload %s may not be sent to the client!".formatted(id));
+            throw new UnsupportedOperationException("Payload %s may not be sent to the client!".formatted(customPayloadPacket.payload().type().id()));
         }
     }
 
@@ -451,16 +461,16 @@ public class NetworkRegistry {
      */
     public static void checkPacket(Packet<?> packet, ClientCommonPacketListener listener) {
         if (packet instanceof ServerboundCustomPayloadPacket customPayloadPacket) {
-            Identifier id = customPayloadPacket.payload().type().id();
+            ResourceLocation id = customPayloadPacket.payload().type().id();
             if (BUILTIN_PAYLOADS.containsKey(id) || "minecraft".equals(id.getNamespace())) {
                 return;
             }
 
-            if (hasChannel(listener, id)) {
+            if (hasChannel(listener, customPayloadPacket.payload().type().id())) {
                 return;
             }
 
-            throw new UnsupportedOperationException("Payload %s may not be sent to the server!".formatted(id));
+            throw new UnsupportedOperationException("Payload %s may not be sent to the server!".formatted(customPayloadPacket.payload().type().id()));
         }
     }
 
@@ -473,9 +483,101 @@ public class NetworkRegistry {
      * @param flow The flow of the packet.
      * @return True if the packet is ad-hoc readable, false otherwise.
      */
-    protected static boolean hasAdhocChannel(ConnectionProtocol protocol, Identifier id, PacketFlow flow) {
+    private static boolean hasAdhocChannel(ConnectionProtocol protocol, ResourceLocation id, PacketFlow flow) {
         PayloadRegistration<?> reg = PAYLOAD_REGISTRATIONS.getOrDefault(protocol, Collections.emptyMap()).get(id);
         return reg != null && reg.optional() && reg.matchesFlow(flow);
+    }
+
+    /**
+     * Invoked by the client when a modded server queries it for its available channels. The negotiation happens solely on the server side, and the result is later transmitted to the client.
+     * <p>
+     * Invoked on the network thread.
+     *
+     * @param listener The listener which received the query.
+     */
+    public static void onNetworkQuery(ClientConfigurationPacketListener listener) {
+        listener.send(ModdedNetworkQueryPayload.fromRegistry(PAYLOAD_REGISTRATIONS));
+    }
+
+    /**
+     * Invoked by the client to indicate that it detect a connection to a modded server, by receiving a {@link ModdedNetworkPayload}.
+     * This will configure the active connection to the server to use the channels that were negotiated.
+     * <p>
+     * Once this method completes a {@link NetworkPayloadSetup} will be present on the connection.
+     * <p>
+     * Invoked on the network thread.
+     *
+     * @param listener      The listener which received the payload.
+     * @param configuration The configuration channels that were negotiated.
+     * @param play          The play channels that were negotiated.
+     */
+    public static void initializeNeoForgeConnection(ClientConfigurationPacketListener listener, NetworkPayloadSetup setup) {
+        ChannelAttributes.setPayloadSetup(listener.getConnection(), setup);
+        ChannelAttributes.setConnectionType(listener.getConnection(), listener.getConnectionType());
+
+        // Only inject filters once the payload setup is stored, as the filters might check for available channels.
+        NetworkFilters.injectIfNecessary(listener.getConnection());
+
+        final ImmutableSet.Builder<ResourceLocation> nowListeningOn = ImmutableSet.builder();
+        nowListeningOn.addAll(getInitialListeningChannels(listener.flow()));
+        nowListeningOn.addAll(setup.getChannels(ConnectionProtocol.CONFIGURATION).keySet());
+        listener.send(new MinecraftRegisterPayload(nowListeningOn.build()));
+    }
+
+    /**
+     * Invoked by the client when no {@link ModdedNetworkQueryPayload} has been received, but instead a {@link BrandPayload} has been received as the first packet during negotiation in the configuration phase.
+     * <p>
+     * If this happens then the client will do a negotiation of its own internal channel configuration, to check if any mods are installed that require a modded connection to the server.
+     * If those are found then the connection is aborted and the client disconnects from the server.
+     * <p>
+     * This method should never be invoked on a connection where the server is {@link ConnectionType#NEOFORGE}.
+     * <p>
+     * Invoked on the network thread.
+     *
+     * @param listener The listener which received the brand payload.
+     * @return True if the vanilla connection should be handled by the client, false otherwise.
+     */
+    public static void initializeOtherConnection(ClientConfigurationPacketListener listener) {
+        // Because we are in vanilla land, no matter what we are not able to support any custom channels.
+        ChannelAttributes.setPayloadSetup(listener.getConnection(), NetworkPayloadSetup.empty());
+        ChannelAttributes.setConnectionType(listener.getConnection(), listener.getConnectionType());
+
+        for (ConnectionProtocol protocol : PAYLOAD_REGISTRATIONS.keySet()) {
+            NegotiationResult negotiationResult = NetworkComponentNegotiator.negotiate(
+                    List.of(),
+                    PAYLOAD_REGISTRATIONS.get(protocol).entrySet().stream()
+                            .map(entry -> new NegotiableNetworkComponent(entry.getKey(), entry.getValue().version(), entry.getValue().flow(), entry.getValue().optional()))
+                            .toList());
+
+            // Negotiation failed. Disconnect the client.
+            if (!negotiationResult.success()) {
+                listener.getConnection().disconnect(Component.translatableWithFallback("neoforge.network.negotiation.failure.vanilla.server.not_supported",
+                        "You are trying to connect to a server that is not running NeoForge, but you have mods that require it. A connection could not be established.", NeoForgeVersion.getVersion()));
+                return;
+            }
+        }
+
+        // We are on the client, connected to a vanilla server, make sure we don't have any extended enums that may be sent to the server
+        if (!CheckExtensibleEnums.handleVanillaServerConnection(listener)) {
+            return;
+        }
+        // We are on the client, connected to a vanilla server, make sure we don't have any modded feature flags
+        if (!CheckFeatureFlags.handleVanillaServerConnection(listener)) {
+            return;
+        }
+
+        // We are on the client, connected to a vanilla server, We have to load the default configs.
+        ConfigTracker.INSTANCE.loadDefaultServerConfigs();
+
+        NetworkFilters.injectIfNecessary(listener.getConnection());
+
+        ImmutableSet.Builder<ResourceLocation> nowListeningOn = ImmutableSet.builder();
+        nowListeningOn.addAll(getInitialListeningChannels(listener.flow()));
+        PAYLOAD_REGISTRATIONS.get(ConnectionProtocol.CONFIGURATION).entrySet().stream()
+                .filter(registration -> registration.getValue().matchesFlow(listener.flow()))
+                .filter(registration -> registration.getValue().optional())
+                .forEach(registration -> nowListeningOn.add(registration.getKey()));
+        listener.send(new MinecraftRegisterPayload(nowListeningOn.build()));
     }
 
     /**
@@ -485,7 +587,7 @@ public class NetworkRegistry {
      * @param payloadId The payload id to check.
      * @return True if the listener has a connection setup that can transmit the given payload id, false otherwise.
      */
-    public static boolean hasChannel(ICommonPacketListener listener, Identifier payloadId) {
+    public static boolean hasChannel(ICommonPacketListener listener, ResourceLocation payloadId) {
         return hasChannel(listener.getConnection(), listener.protocol(), payloadId);
     }
 
@@ -497,7 +599,7 @@ public class NetworkRegistry {
      * @param payloadId  The payload id to check.
      * @return True if the connection has a connection setup that can transmit the given payload id, false otherwise.
      */
-    public static boolean hasChannel(Connection connection, @Nullable ConnectionProtocol protocol, Identifier payloadId) {
+    public static boolean hasChannel(Connection connection, @Nullable ConnectionProtocol protocol, ResourceLocation payloadId) {
         NetworkPayloadSetup payloadSetup = ChannelAttributes.getPayloadSetup(connection);
         if (payloadSetup != null) {
             // If a protocol is specified, only check against channels for that protocol
@@ -540,16 +642,16 @@ public class NetworkRegistry {
                 return;
             }
 
-            Identifier id = customPayloadPacket.payload().type().id();
+            ResourceLocation id = customPayloadPacket.payload().type().id();
             if (BUILTIN_PAYLOADS.containsKey(id) || "minecraft".equals(id.getNamespace())) {
                 toSend.add(packet);
                 return;
             }
 
-            NetworkChannel channel = payloadSetup.getChannel(ConnectionProtocol.PLAY, id);
+            NetworkChannel channel = payloadSetup.getChannel(ConnectionProtocol.PLAY, customPayloadPacket.payload().type().id());
 
             if (channel == null) {
-                LOGGER.trace("Somebody tried to send: {} to a client which cannot accept it. Not sending packet.", id);
+                LOGGER.trace("Somebody tried to send: {} to a client which cannot accept it. Not sending packet.", customPayloadPacket.payload().type().id());
                 return;
             }
 
@@ -588,9 +690,9 @@ public class NetworkRegistry {
      * @param connection        The connection to add the channels to.
      * @param resourceLocations The resource locations to add.
      */
-    public static void onMinecraftRegister(Connection connection, Set<Identifier> resourceLocations) {
+    public static void onMinecraftRegister(Connection connection, Set<ResourceLocation> resourceLocations) {
         var channels = ChannelAttributes.getOrCreateAdHocChannels(connection);
-        if ((channels.size() + resourceLocations.size()) > NeoForgeLocalConfig.INSTANCE.maxAdhocChannelLimit.getAsInt()) {
+        if ((channels.size() + resourceLocations.size()) > NeoForgeConfig.COMMON.maxAdhocChannelLimit.getAsInt()) {
             if (connection.getPacketListener() instanceof ICommonPacketListener listener) {
                 listener.disconnect(Component.translatable("neoforge.network.adhoc_channels.too_many"));
                 return;
@@ -608,24 +710,24 @@ public class NetworkRegistry {
      * @param connection        The connection to remove the channels from.
      * @param resourceLocations The resource locations to remove.
      */
-    public static void onMinecraftUnregister(Connection connection, Set<Identifier> resourceLocations) {
+    public static void onMinecraftUnregister(Connection connection, Set<ResourceLocation> resourceLocations) {
         ChannelAttributes.getOrCreateAdHocChannels(connection).removeAll(resourceLocations);
     }
 
     /**
      * {@return the initial channels for the configuration phase.}
      */
-    public static Set<Identifier> getInitialListeningChannels(PacketFlow flow) {
+    public static Set<ResourceLocation> getInitialListeningChannels(PacketFlow flow) {
         // TODO: Separate builtins by flow and return them appropriately here.
         return BUILTIN_PAYLOADS.keySet();
     }
 
-    public static Set<Identifier> getInitialServerUnregisterChannels() {
-        final ImmutableSet.Builder<Identifier> nowForgottenChannels = ImmutableSet.builder();
+    public static Set<ResourceLocation> getInitialServerUnregisterChannels() {
+        final ImmutableSet.Builder<ResourceLocation> nowForgottenChannels = ImmutableSet.builder();
         nowForgottenChannels.add(MinecraftRegisterPayload.ID);
         nowForgottenChannels.add(MinecraftUnregisterPayload.ID);
         PAYLOAD_REGISTRATIONS.get(ConnectionProtocol.PLAY).entrySet().stream()
-                .filter(registration -> registration.getValue().matchesFlow(PacketFlow.SERVERBOUND))
+                .filter(registration -> registration.getValue().flow().isEmpty() || registration.getValue().flow().get() == PacketFlow.SERVERBOUND)
                 .filter(registration -> registration.getValue().optional())
                 .forEach(registration -> nowForgottenChannels.add(registration.getKey()));
         return nowForgottenChannels.build();
@@ -666,7 +768,7 @@ public class NetworkRegistry {
      * @param payload  The incoming register payload.
      */
     public static void onCommonRegister(ICommonPacketListener listener, CommonRegisterPayload payload) {
-        Set<Identifier> channels = ChannelAttributes.getOrCreateCommonChannels(listener.getConnection(), payload.protocol());
+        Set<ResourceLocation> channels = ChannelAttributes.getOrCreateCommonChannels(listener.getConnection(), payload.protocol());
         channels.clear();
         channels.addAll(payload.channels());
 
@@ -679,7 +781,7 @@ public class NetworkRegistry {
         }
     }
 
-    public static Set<Identifier> getCommonPlayChannels(PacketFlow flow) {
+    public static Set<ResourceLocation> getCommonPlayChannels(PacketFlow flow) {
         return PAYLOAD_REGISTRATIONS.get(ConnectionProtocol.PLAY)
                 .entrySet().stream()
                 .filter(registration -> registration.getValue().matchesFlow(flow))
@@ -693,7 +795,7 @@ public class NetworkRegistry {
      * <p>
      * Updates the ad-hoc channels to prepare for the game phase by removing the initial channels and building a new list based on the connection type.
      * 
-     * @param listener The packet listener finishing the configuration phase
+     * @param listener
      */
     public static void onConfigurationFinished(ICommonPacketListener listener) {
         NetworkPayloadSetup setup = ChannelAttributes.getPayloadSetup(listener.getConnection());
@@ -702,12 +804,12 @@ public class NetworkRegistry {
             return;
         }
 
-        final ImmutableSet.Builder<Identifier> notListeningAnymoreOn = ImmutableSet.builder();
+        final ImmutableSet.Builder<ResourceLocation> notListeningAnymoreOn = ImmutableSet.builder();
         notListeningAnymoreOn.addAll(getInitialListeningChannels(listener.flow()));
         notListeningAnymoreOn.addAll(setup.getChannels(ConnectionProtocol.CONFIGURATION).keySet());
         listener.send(new MinecraftUnregisterPayload(notListeningAnymoreOn.build()));
 
-        final ImmutableSet.Builder<Identifier> nowListeningOn = ImmutableSet.builder();
+        final ImmutableSet.Builder<ResourceLocation> nowListeningOn = ImmutableSet.builder();
         nowListeningOn.add(MinecraftRegisterPayload.ID);
         nowListeningOn.add(MinecraftUnregisterPayload.ID);
         if (listener.getConnectionType().isNeoForge()) {
@@ -726,7 +828,7 @@ public class NetworkRegistry {
     /**
      * Helper to guard futures generated by {@link IPayloadContext} against exceptions.
      */
-    public static <T> CompletableFuture<T> guard(CompletableFuture<T> future, Identifier payloadId) {
+    public static <T> CompletableFuture<T> guard(CompletableFuture<T> future, ResourceLocation payloadId) {
         return future.exceptionally(
                 ex -> {
                     NetworkRegistry.LOGGER.error("Failed to process a synchronized task of the payload: %s".formatted(payloadId), ex);

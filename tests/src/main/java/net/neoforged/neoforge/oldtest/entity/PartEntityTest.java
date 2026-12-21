@@ -6,30 +6,27 @@
 package net.neoforged.neoforge.oldtest.entity;
 
 import net.minecraft.client.renderer.entity.PigRenderer;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerEntity;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -40,8 +37,8 @@ public class PartEntityTest {
     static final String MOD_ID = "part_entity_test";
     static final boolean ENABLED = true;
 
-    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
-    private static final DeferredHolder<EntityType<?>, EntityType<TestEntity>> TEST_ENTITY = ENTITIES.register("test_entity", () -> EntityType.Builder.of(TestEntity::new, MobCategory.CREATURE).sized(16.0F, 8.0F).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "test_entity"))));
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, MOD_ID);
+    private static final DeferredHolder<EntityType<?>, EntityType<TestEntity>> TEST_ENTITY = ENTITIES.register("test_entity", () -> EntityType.Builder.of(TestEntity::new, MobCategory.CREATURE).sized(16.0F, 8.0F).clientTrackingRange(10).build("test_entity"));
 
     public PartEntityTest(IEventBus modEventBus) {
         if (ENABLED) {
@@ -55,17 +52,13 @@ public class PartEntityTest {
         event.put(TEST_ENTITY.get(), Pig.createAttributes().build());
     }
 
-    @Mod(value = MOD_ID, dist = Dist.CLIENT)
-    public static class ClientEvents {
-        private static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS = DependentDeferredRegister.createEntityRenderers(MOD_ID);
+    @EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+    private static class ClientEvents {
+        @SubscribeEvent
+        public static void onRegisterRenderers(final EntityRenderersEvent.RegisterRenderers event) {
+            if (!ENABLED) return;
 
-        public ClientEvents(IEventBus modBus) {
-            if (!ENABLED) {
-                return;
-            }
-
-            ENTITY_RENDERERS.register(modBus);
-            ENTITY_RENDERERS.registerRenderer(TEST_ENTITY, PigRenderer::new);
+            event.registerEntityRenderer(TEST_ENTITY.get(), PigRenderer::new);
         }
     }
 
@@ -149,13 +142,13 @@ public class PartEntityTest {
         }
 
         @Override
-        protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder entityData) {}
+        protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder p_326003_) {}
 
         @Override
-        protected void readAdditionalSaveData(ValueInput valueInput) {}
+        protected void readAdditionalSaveData(CompoundTag nbt) {}
 
         @Override
-        protected void addAdditionalSaveData(ValueOutput valueOutput) {}
+        protected void addAdditionalSaveData(CompoundTag nbt) {}
 
         @Override
         public boolean isPickable() {
@@ -163,13 +156,13 @@ public class PartEntityTest {
         }
 
         @Override
-        public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-            return !this.isInvulnerableToBase(source) && this.parent.hurtServer(level, source, amount);
+        public boolean hurt(DamageSource source, float amount) {
+            return !this.isInvulnerableTo(source) && this.parent.hurt(source, amount);
         }
 
         @Override
-        public Entity getGraphRoot() {
-            return this.parent.getGraphRoot();
+        public boolean is(Entity entity) {
+            return this == entity || this.parent == entity;
         }
 
         @Override

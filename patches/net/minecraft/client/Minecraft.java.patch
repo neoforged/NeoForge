@@ -1,425 +1,399 @@
 --- a/net/minecraft/client/Minecraft.java
 +++ b/net/minecraft/client/Minecraft.java
-@@ -293,6 +_,8 @@
-     public final LevelExtractor levelExtractor;
-     public final LevelRenderer levelRenderer;
-     private final EntityRenderDispatcher entityRenderDispatcher;
-+    /// Neo: holds the [BlockModelResolver] for use outside of BE and entity rendering
-+    private final BlockModelResolver blockModelResolver;
-     private final ItemModelResolver itemModelResolver;
-     private final MapRenderer mapRenderer;
-     public final ParticleEngine particleEngine;
-@@ -428,7 +_,6 @@
+@@ -435,7 +_,6 @@
              }
          }, Util.nonCriticalIoPool());
          LOGGER.info("Setting user: {}", this.user.getName());
 -        LOGGER.debug("(Session ID is {})", this.user.getSessionId());
-         this.demo = gameConfig.game.demo;
-         this.allowsMultiplayer = !gameConfig.game.disableMultiplayer;
-         this.allowsChat = !gameConfig.game.disableChat;
-@@ -477,6 +_,8 @@
-         PreferredGraphicsApi preferredGraphicsBackend = forcedGraphicsApi == null ? this.options.preferredGraphicsBackend().get() : forcedGraphicsApi;
-         GpuBackend[] backendsToTry = preferredGraphicsBackend.getBackendsToTry();
-         String initialWindowTitle = this.createTitle();
-+        // Neo: Enable GL debug labels and synchronous GL debug output via FML config
-+        boolean enableGlDebug = net.neoforged.fml.loading.FMLConfig.getBoolConfigValue(net.neoforged.fml.loading.FMLConfig.ConfigValue.DEBUG_OPENGL);
+         this.demo = p_91084_.game.demo;
+         this.allowsMultiplayer = !p_91084_.game.disableMultiplayer;
+         this.allowsChat = !p_91084_.game.disableChat;
+@@ -476,15 +_,15 @@
+         }
  
-         for (GpuBackend backendToTry : backendsToTry) {
-             boolean libraryLoaded = false;
-@@ -489,10 +_,11 @@
-                     SharedConstants.getCurrentVersion().dataVersion().version(),
-                     new GpuDebugOptions(
-                         this.options.glDebugVerbosity,
--                        SharedConstants.DEBUG_SYNCHRONOUS_GL_LOGS,
-+                        SharedConstants.DEBUG_SYNCHRONOUS_GL_LOGS || enableGlDebug,
-                         gameConfig.game.vulkanValidation,
-                         SharedConstants.IS_RENDERDOC_ATTACHED,
--                        DevUtil.IS_RUNNING_IN_IDE
-+                        // Neo: add ability to disable strict validation without disabling other features bound to DevUtil.IS_RUNNING_IN_IDE
-+                        DevUtil.IS_RUNNING_IN_IDE && !Boolean.getBoolean("neoforge.disableRenderPearlValidation")
-                     )
-                 );
-                 backend = backendToTry;
-@@ -523,6 +_,7 @@
-         LOGGER.info("Using graphics backend {}, using drivers: {}", deviceInfo.backendName(), deviceInfo.driverInfo());
-         LOGGER.info("Using graphics device: {} ({})", deviceInfo.name(), deviceInfo.vendorName());
-         LOGGER.info("Using graphics device extensions: {}", String.join(", ", deviceInfo.underlyingExtensions()));
-+        net.neoforged.neoforge.client.loading.earlydisplay.EarlyWindowHandoff.startWindowHandoff();
-         int maxSize = deviceInfo.limits().maxTextureSizeForFormat(GpuFormat.RGBA8_UNORM);
-         this.window = new Window(
-             this,
-@@ -546,6 +_,7 @@
-         );
-         this.window.setNeedsBorderlessFullscreenPadding(Util.getPlatform() == Util.OS.WINDOWS && !this.windowSurface.isDXGI());
-         this.sdlEventHandler = new SDLEventHandler(this, this.window);
-+        net.neoforged.neoforge.client.loading.earlydisplay.EarlyWindowHandoff.completeWindowHandoff(this.window);
-         this.textInputManager = new TextInputManager(this.window);
-         this.sdlEventHandler.flushInputEvents();
-         this.window
-@@ -569,6 +_,7 @@
+         this.window.setFramerateLimit(this.options.framerateLimit().get());
++        // FORGE: Move mouse and keyboard handler setup further below
+         this.mouseHandler = new MouseHandler(this);
+-        this.mouseHandler.setup(this.window.getWindow());
          this.keyboardHandler = new KeyboardHandler(this);
-         this.options.applyGraphicsPreset(this.options.graphicsPreset().get());
+-        this.keyboardHandler.setup(this.window.getWindow());
+         RenderSystem.initRenderer(this.options.glDebugVerbosity, false);
+         this.mainRenderTarget = new MainTarget(this.window.getWidth(), this.window.getHeight());
+         this.mainRenderTarget.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+         this.mainRenderTarget.clear(ON_OSX);
          this.resourceManager = new ReloadableResourceManager(PackType.CLIENT_RESOURCES);
-+        net.neoforged.neoforge.client.loading.ClientModLoader.setupModResourcePacks(this.resourcePackRepository);
++        net.neoforged.neoforge.client.loading.ClientModLoader.begin(this, this.resourcePackRepository, this.resourceManager);
          this.resourcePackRepository.reload();
          this.options.loadSelectedResourcePacks(this.resourcePackRepository);
-         this.languageManager = new LanguageManager(this, this.options.languageCode, var1 -> {
-@@ -607,6 +_,8 @@
-         EquipmentAssetManager equipmentAssets = new EquipmentAssetManager();
-         this.resourceManager.registerReloadListener(equipmentAssets);
-         BlockModelResolver blockModelResolver = new BlockModelResolver(this.modelManager);
-+        // Neo: store the BlockModelResolver for use outside of BE and entity rendering
-+        this.blockModelResolver = blockModelResolver;
-         this.itemModelResolver = new ItemModelResolver(this.modelManager);
-         this.palettedTextureManager = new PalettedTextureManager(this.resourceManager, this.textureManager);
-         this.resourceManager.registerReloadListener(this.palettedTextureManager);
-@@ -695,6 +_,7 @@
-             MessageBox.error(message.toString());
+         this.languageManager = new LanguageManager(this.options.languageCode, p_344151_ -> {
+@@ -554,6 +_,7 @@
+         );
+         this.resourceManager.registerReloadListener(this.entityRenderDispatcher);
+         this.particleEngine = new ParticleEngine(this.level, this.textureManager);
++        net.neoforged.neoforge.client.ClientHooks.onRegisterParticleProviders(this.particleEngine);
+         this.resourceManager.registerReloadListener(this.particleEngine);
+         this.paintingTextures = new PaintingTextureManager(this.textureManager);
+         this.resourceManager.registerReloadListener(this.paintingTextures);
+@@ -566,10 +_,14 @@
+         this.gameRenderer = new GameRenderer(this, this.entityRenderDispatcher.getItemInHandRenderer(), this.resourceManager, this.renderBuffers);
+         this.resourceManager.registerReloadListener(this.gameRenderer.createReloadListener());
+         this.levelRenderer = new LevelRenderer(this, this.entityRenderDispatcher, this.blockEntityRenderDispatcher, this.renderBuffers);
++        net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.client.event.RenderLevelStageEvent.RegisterStageEvent());
+         this.resourceManager.registerReloadListener(this.levelRenderer);
+         this.gpuWarnlistManager = new GpuWarnlistManager();
+         this.resourceManager.registerReloadListener(this.gpuWarnlistManager);
+         this.resourceManager.registerReloadListener(this.regionalCompliancies);
++        // FORGE: Moved keyboard and mouse handler setup below ingame gui creation to prevent NPEs in them.
++        this.mouseHandler.setup(this.window.getWindow());
++        this.keyboardHandler.setup(this.window.getWindow());
+         this.gui = new Gui(this);
+         this.debugRenderer = new DebugRenderer(this);
+         RealmsClient realmsclient = RealmsClient.create(this);
+@@ -594,6 +_,7 @@
+             this.options.fullscreen().set(this.window.isFullscreen());
          }
  
 +        net.neoforged.neoforge.client.ClientHooks.initClientHooks(this, this.resourceManager);
-         this.window.setAllowCursorChanges(this.options.allowCursorChanges().get());
-         this.window.setQuitShortcuts(this.options.quitShortcuts().get());
-         if (InputQuirks.EMULATE_RIGHT_CLICK_WITH_CTRL_KEY) {
-@@ -714,6 +_,7 @@
-         TitleScreen.registerTextures(this.textureManager);
-         LoadingOverlay.registerTextures(this.textureManager);
-         this.gameRenderer.registerPanoramaTextures(this.textureManager);
-+        net.neoforged.neoforge.client.loading.ClientModLoader.finish();
-         this.timerQuery = new TimerQuery();
-         this.gui.setScreen(new GenericMessageScreen(Component.translatable("gui.loadingMinecraft")));
-         List<PackResources> packs = this.resourcePackRepository.openAllSelected();
-@@ -723,7 +_,7 @@
+         this.window.updateVsync(this.options.enableVsync().get());
+         this.window.updateRawMouseInput(this.options.rawMouseInput().get());
+         this.window.setDefaultErrorCallback();
+@@ -614,16 +_,18 @@
          GameLoadTimesEvent.INSTANCE.beginStep(TelemetryProperty.LOAD_TIME_LOADING_OVERLAY_MS);
-         GameLoadCookie loadCookie = new GameLoadCookie(realmsClient, gameConfig.quickPlay);
-         this.gui.setOverlay(new LoadingOverlay(this, reloadInstance, maybeT -> Util.ifElse(maybeT, t -> this.rollbackResourcePacks(t, loadCookie), () -> {
--            if (DevUtil.IS_RUNNING_IN_IDE) {
-+            if (DevUtil.IS_RUNNING_IN_IDE && false /* Neo: Disable self-test */) {
-                 this.selfTest();
-             }
+         Minecraft.GameLoadCookie minecraft$gameloadcookie = new Minecraft.GameLoadCookie(realmsclient, p_91084_.quickPlay);
+         this.setOverlay(
+-            new LoadingOverlay(
+-                this, reloadinstance, p_299779_ -> Util.ifElse(p_299779_, p_299772_ -> this.rollbackResourcePacks(p_299772_, minecraft$gameloadcookie), () -> {
+-                        if (SharedConstants.IS_RUNNING_IN_IDE) {
++            net.neoforged.fml.loading.ImmediateWindowHandler.<LoadingOverlay>loadingOverlay(
++                () -> this, () -> reloadinstance, p_299779_ -> Util.ifElse(p_299779_, p_299772_ -> this.rollbackResourcePacks(p_299772_, minecraft$gameloadcookie), () -> {
++                        if (SharedConstants.IS_RUNNING_IN_IDE && false) {
+                             this.selfTest();
+                         }
  
-@@ -790,6 +_,7 @@
+                         this.reloadStateTracker.finishReload();
+                         this.onResourceLoadFinished(minecraft$gameloadcookie);
++
++
+                     }), false
+-            )
++            ).get()
+         );
+         this.quickPlayLog = QuickPlayLog.of(p_91084_.quickPlay.path());
      }
- 
-     private void onResourceLoadFinished(@Nullable GameLoadCookie loadCookie) {
-+        net.neoforged.neoforge.client.ClientHooks.fireResourceLoadFinishedEvent(!this.gameLoadFinished);
-         if (!this.gameLoadFinished) {
-             this.gameLoadFinished = true;
-             this.onGameLoadFinished(loadCookie);
-@@ -825,6 +_,7 @@
-     private String createTitle() {
-         StringBuilder builder = new StringBuilder("Minecraft");
-         if (checkModStatus().shouldReportAsModified()) {
-+            builder.append(' ').append(net.neoforged.neoforge.internal.BrandingControl.BRANDING_NAME);
-             builder.append("*");
+@@ -663,6 +_,8 @@
+             runnable = () -> this.setScreen(screen);
          }
  
-@@ -865,7 +_,8 @@
++        runnable = net.neoforged.neoforge.client.loading.ClientModLoader.completeModLoading(runnable);
++
+         return runnable;
      }
  
-     private void rollbackResourcePacks(Throwable t, @Nullable GameLoadCookie loadCookie) {
+@@ -711,7 +_,7 @@
+     private String createTitle() {
+         StringBuilder stringbuilder = new StringBuilder("Minecraft");
+         if (checkModStatus().shouldReportAsModified()) {
+-            stringbuilder.append("*");
++            stringbuilder.append(' ').append(net.neoforged.neoforge.forge.snapshots.ForgeSnapshotsMod.BRANDING_NAME).append('*');
+         }
+ 
+         stringbuilder.append(" ");
+@@ -743,7 +_,7 @@
+     }
+ 
+     private void rollbackResourcePacks(Throwable p_91240_, @Nullable Minecraft.GameLoadCookie p_299846_) {
 -        if (this.resourcePackRepository.getSelectedIds().size() > 1) {
-+        // Neo: This caused infinite loop if any resource packs are forced. Such as mod resources. So check if we can disable any.
-+        if (this.resourcePackRepository.getSelectedPacks().stream().anyMatch(e -> !e.isRequired())) {
-             this.clearResourcePacksOnError(t, null, loadCookie);
++        if (this.resourcePackRepository.getSelectedPacks().stream().anyMatch(e -> !e.isRequired())) { //Forge: This caused infinite loop if any resource packs are forced. Such as mod resources. So check if we can disable any.
+             this.clearResourcePacksOnError(p_91240_, null, p_299846_);
          } else {
-             Util.throwAsRuntime(t);
-@@ -921,6 +_,8 @@
-         DiscontinuousFrame tickFrame = TracyClient.createDiscontinuousFrame("Client Tick");
+             Util.throwAsRuntime(p_91240_);
+@@ -871,13 +_,13 @@
  
-         try {
-+            net.neoforged.neoforge.client.ClientLifecycleHooks.handleClientStarted(this);
-+
-             boolean oomRecovery = false;
- 
-             while (this.running) {
-@@ -977,7 +_,7 @@
-         CrashReport finalReport = this.fillReport(partialReport);
-         int exitCode = saveReportAndShutdownSoundManager(this, this.gameDirectory, finalReport, -1);
-         this.emergencySave();
--        System.exit(exitCode);
-+        net.neoforged.neoforge.server.ServerLifecycleHooks.handleExit(exitCode);
+         if (p_91333_.getSaveFile() != null) {
+             Bootstrap.realStdoutPrintln("#@!@# Game crashed! Crash report saved to: #@!@# " + p_91333_.getSaveFile().toAbsolutePath());
+-            System.exit(-1);
++            net.neoforged.neoforge.server.ServerLifecycleHooks.handleExit(-1);
+         } else if (p_91333_.saveToFile(path1, ReportType.CRASH)) {
+             Bootstrap.realStdoutPrintln("#@!@# Game crashed! Crash report saved to: #@!@# " + path1.toAbsolutePath());
+-            System.exit(-1);
++            net.neoforged.neoforge.server.ServerLifecycleHooks.handleExit(-1);
+         } else {
+             Bootstrap.realStdoutPrintln("#@?@# Game crashed! Crash report could not be saved. #@?@#");
+-            System.exit(-2);
++            net.neoforged.neoforge.server.ServerLifecycleHooks.handleExit(-2);
+         }
      }
  
-     public static void saveReport(File gameDirectory, CrashReport crash) {
-@@ -1014,7 +_,7 @@
+@@ -1006,9 +_,7 @@
+             LOGGER.error("setScreen called from non-game thread");
+         }
  
-     public static void crash(@Nullable Minecraft minecraft, File gameDirectory, CrashReport crash, int exitCode) {
-         int actualExitCode = saveReportAndShutdownSoundManager(minecraft, gameDirectory, crash, exitCode);
--        System.exit(actualExitCode);
-+        net.neoforged.neoforge.server.ServerLifecycleHooks.handleExit(actualExitCode);
-     }
+-        if (this.screen != null) {
+-            this.screen.removed();
+-        } else {
++        if (this.screen == null) {
+             this.setLastInputType(InputType.NONE);
+         }
  
-     public static int saveReportAndShutdownSoundManager(@Nullable Minecraft minecraft, File gameDirectory, CrashReport crash, int exitCode) {
-@@ -1118,6 +_,7 @@
+@@ -1025,6 +_,19 @@
+                 }
+             }
  
-     public void exitWorldAndClose() {
-         try {
-+            net.neoforged.neoforge.client.ClientLifecycleHooks.handleClientStopping(this);
-             LOGGER.info("Stopping!");
-             if (this.level != null) {
-                 this.level.disconnect(ClientLevel.DEFAULT_QUIT_MESSAGE);
-@@ -1165,6 +_,8 @@
-             FreeTypeUtil.destroy();
-             this.windowSurface.close();
-             RenderSystem.shutdownRenderer();
++        net.neoforged.neoforge.client.ClientHooks.clearGuiLayers(this);
++        Screen old = this.screen;
++        if (p_91153_ != null) {
++            var event = new net.neoforged.neoforge.client.event.ScreenEvent.Opening(old, p_91153_);
++            if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) return;
++            p_91153_ = event.getNewScreen();
++        }
 +
-+            net.neoforged.neoforge.client.ClientLifecycleHooks.handleClientStopped(this);
-         } catch (Throwable t) {
-             LOGGER.error("Shutdown failure!", t);
-             throw t;
-@@ -1246,7 +_,11 @@
++        if (old != null && p_91153_ != old) {
++            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.Closing(old));
++            old.removed();
++        }
++
+             this.screen = p_91153_;
+             if (this.screen != null) {
+                 this.screen.added();
+@@ -1170,9 +_,11 @@
+         this.mouseHandler.handleAccumulatedMovement();
+         this.profiler.pop();
+         if (!this.noRender) {
++            net.neoforged.neoforge.client.ClientHooks.fireRenderFramePre(this.timer);
+             this.profiler.popPush("gameRenderer");
+             this.gameRenderer.render(this.timer, p_91384_);
+             this.profiler.pop();
++            net.neoforged.neoforge.client.ClientHooks.fireRenderFramePost(this.timer);
+         }
  
+         if (this.fpsPieResults != null) {
+@@ -1203,9 +_,13 @@
+         this.profiler.pop();
          this.window.setErrorSection("Post render");
-         boolean var28 = this.pause;
--        this.pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished();
-+        boolean pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished();
+         this.frames++;
+-        this.pause = this.hasSingleplayerServer()
++        boolean pause = this.hasSingleplayerServer()
+             && (this.screen != null && this.screen.isPauseScreen() || this.overlay != null && this.overlay.isPauseScreen())
+             && !this.singleplayerServer.isPublished();
 +        if (pause != this.pause && !net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePre(pause)) {
 +            this.pause = pause;
 +            net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePost(pause);
 +        }
-         if (!var28 && this.pause) {
-             this.soundManager.pauseAllExcept(SoundSource.MUSIC, SoundSource.UI);
-         }
-@@ -1324,7 +_,9 @@
-                 profiler.popPush("gpuAsync");
-                 RenderSystem.executePendingTasks();
-                 profiler.pop();
-+                net.neoforged.neoforge.client.ClientHooks.fireRenderFramePre(this.deltaTracker);
-                 this.gameRenderer.render();
-+                net.neoforged.neoforge.client.ClientHooks.fireRenderFramePost(this.deltaTracker);
-             }
- 
-             profiler.push("swapchainBlit");
-@@ -1362,6 +_,7 @@
- 
-             RenderSystem.getDynamicUniforms().reset();
-             this.levelRenderer.endFrame();
-+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.FlipFrameEvent());
-             profiler.popPush("frameLimiter");
-             int framerateLimit = this.gameRenderer.gameRenderState().framerateLimit;
-             if (framerateLimit < 260) {
-@@ -1449,12 +_,18 @@
-     public void resizeGui() {
-         int guiScale = this.window.calculateScale(this.options.guiScale().get(), this.isEnforceUnicode());
-         this.window.setGuiScale(guiScale);
-+        if (this.gui != null) { // Neo: prevent crash during ELS handover
-+        net.neoforged.neoforge.client.ClientHooks.fireWindowResize(this.window);
-         if (this.gui.screen() != null) {
-             this.gui.screen().resize(this.window.getGuiScaledWidth(), this.window.getGuiScaledHeight());
-+            this.gui.resizeScreenLayers(this.window.getGuiScaledWidth(), this.window.getGuiScaledHeight());
-+        }
+         this.timer.updatePauseState(this.pause);
+         this.timer.updateFrozenState(!this.isLevelRunningNormally());
+         long k = Util.getNanos();
+@@ -1298,10 +_,12 @@
+         this.window.setGuiScale((double)i);
+         if (this.screen != null) {
+             this.screen.resize(this, this.window.getGuiScaledWidth(), this.window.getGuiScaledHeight());
++            net.neoforged.neoforge.client.ClientHooks.resizeGuiLayers(this, this.window.getGuiScaledWidth(), this.window.getGuiScaledHeight());
          }
  
-+        if (this.mouseHandler != null) { // Neo: prevent crash during ELS handover
-         this.mouseHandler.resyncMousePosition();
+         RenderTarget rendertarget = this.getMainRenderTarget();
+         rendertarget.resize(this.window.getWidth(), this.window.getHeight(), ON_OSX);
++        if (this.gameRenderer != null)
+         this.gameRenderer.resize(this.window.getWidth(), this.window.getHeight());
          this.mouseHandler.setIgnoreFirstMove();
-+        }
      }
- 
-     @Override
-@@ -1618,6 +_,9 @@
+@@ -1569,6 +_,7 @@
      }
  
      public void stop() {
-+        if (this.isRunning()) {
-+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.GameShuttingDownEvent());
-+        }
++        if (this.isRunning()) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.GameShuttingDownEvent());
          this.running = false;
      }
  
-@@ -1647,7 +_,8 @@
-                     BlockPos pos = blockHit.getBlockPos();
-                     if (!this.level.getBlockState(pos).isAir()) {
-                         Direction direction = blockHit.getDirection();
--                        if (this.gameMode.continueDestroyBlock(pos, direction)) {
-+                        var inputEvent = net.neoforged.neoforge.client.ClientHooks.onClickInput(0, this.options.keyAttack, InteractionHand.MAIN_HAND);
-+                        if ((inputEvent.isCanceled() || this.gameMode.continueDestroyBlock(pos, direction)) && inputEvent.shouldSwingHand()) {
-                             this.player.swing(InteractionHand.MAIN_HAND, swingAnimation, false);
-                             this.player.connection.send(ServerboundPunchPacket.INSTANCE);
-                         }
-@@ -1696,8 +_,16 @@
- 
-                 SwingAnimation attackAnimation = heldItem.getAttackAnimation();
-                 boolean endAttack = false;
-+                var inputEvent = net.neoforged.neoforge.client.ClientHooks.onClickInput(0, this.options.keyAttack, InteractionHand.MAIN_HAND);
-+                if (inputEvent.isCanceled()) {
-+                    if (inputEvent.shouldSwingHand()) {
-+                        this.player.swing(InteractionHand.MAIN_HAND, attackAnimation, false);
+@@ -1598,9 +_,17 @@
+                 BlockHitResult blockhitresult = (BlockHitResult)this.hitResult;
+                 BlockPos blockpos = blockhitresult.getBlockPos();
+                 if (!this.level.getBlockState(blockpos).isAir()) {
++                    var inputEvent = net.neoforged.neoforge.client.ClientHooks.onClickInput(0, this.options.keyAttack, InteractionHand.MAIN_HAND);
++                    if (inputEvent.isCanceled()) {
++                        if (inputEvent.shouldSwingHand()) {
++                            this.particleEngine.addBlockHitEffects(blockpos, blockhitresult);
++                            this.player.swing(InteractionHand.MAIN_HAND);
++                        }
++                        return;
 +                    }
-+                    return endAttack;
-+                }
-                 PiercingWeapon piercingWeapon = heldItem.get(DataComponents.PIERCING_WEAPON);
-                 if (piercingWeapon != null) {
-+                    if (inputEvent.shouldSwingHand())
-                     this.gameMode.piercingAttack(attackAnimation, piercingWeapon);
-                     return true;
+                     Direction direction = blockhitresult.getDirection();
+-                    if (this.gameMode.continueDestroyBlock(blockpos, direction)) {
+-                        this.particleEngine.crack(blockpos, direction);
++                    if (this.gameMode.continueDestroyBlock(blockpos, direction) && inputEvent.shouldSwingHand()) {
++                        this.particleEngine.addBlockHitEffects(blockpos, blockhitresult);
+                         this.player.swing(InteractionHand.MAIN_HAND);
+                     }
                  }
-@@ -1725,10 +_,13 @@
+@@ -1628,6 +_,8 @@
+                 return false;
+             } else {
+                 boolean flag = false;
++                var inputEvent = net.neoforged.neoforge.client.ClientHooks.onClickInput(0, this.options.keyAttack, InteractionHand.MAIN_HAND);
++                if (!inputEvent.isCanceled())
+                 switch (this.hitResult.getType()) {
+                     case ENTITY:
+                         this.gameMode.attack(this.player, ((EntityHitResult)this.hitResult).getEntity());
+@@ -1648,8 +_,10 @@
                          }
  
                          this.player.resetAttackStrengthTicker();
 +                        net.neoforged.neoforge.common.CommonHooks.onEmptyLeftClick(this.player);
                  }
  
-+                if (inputEvent.shouldSwingHand()) {
-                 this.player.swing(InteractionHand.MAIN_HAND, attackAnimation, false);
-                 this.player.connection.send(ServerboundPunchPacket.INSTANCE);
-+                }
-                 return endAttack;
++                if (inputEvent.shouldSwingHand())
+                 this.player.swing(InteractionHand.MAIN_HAND);
+                 return flag;
              }
-         }
-@@ -1749,6 +_,13 @@
-                     }
+@@ -1665,6 +_,11 @@
+                 }
  
-                     SwingAnimation swingAnimation = heldItem.getInteractAnimation();
-+                    var inputEvent = net.neoforged.neoforge.client.ClientHooks.onClickInput(1, this.options.keyUse, hand);
+                 for (InteractionHand interactionhand : InteractionHand.values()) {
++                    var inputEvent = net.neoforged.neoforge.client.ClientHooks.onClickInput(1, this.options.keyUse, interactionhand);
 +                    if (inputEvent.isCanceled()) {
-+                        if (inputEvent.shouldSwingHand()) {
-+                            this.player.swing(hand, swingAnimation, false);
-+                        }
++                        if (inputEvent.shouldSwingHand()) this.player.swing(interactionhand);
 +                        return;
 +                    }
-                     if (this.hitResult != null) {
-                         switch (this.hitResult.getType()) {
-                             case ENTITY:
-@@ -1760,7 +_,7 @@
+                     ItemStack itemstack = this.player.getItemInHand(interactionhand);
+                     if (!itemstack.isItemEnabled(this.level.enabledFeatures())) {
+                         return;
+@@ -1685,7 +_,7 @@
+                                 }
  
-                                 if (this.player.isWithinEntityInteractionRange(entity, 0.0)
-                                     && this.gameMode.interact(this.player, entity, entityHit, hand) instanceof InteractionResult.Success success) {
--                                    if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-+                                    if (success.swingSource() == InteractionResult.SwingSource.PREDICTED && inputEvent.shouldSwingHand()) {
-                                         this.player.swing(hand, swingAnimation, false);
+                                 if (interactionresult.consumesAction()) {
+-                                    if (interactionresult.shouldSwing()) {
++                                    if (interactionresult.shouldSwing() && inputEvent.shouldSwingHand()) {
+                                         this.player.swing(interactionhand);
                                      }
  
-@@ -1772,7 +_,7 @@
-                                 int oldCount = heldItem.getCount();
-                                 InteractionResult useResult = this.gameMode.useItemOn(this.player, hand, blockHit);
-                                 if (useResult instanceof InteractionResult.Success success) {
--                                    if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-+                                    if (success.swingSource() == InteractionResult.SwingSource.PREDICTED && inputEvent.shouldSwingHand()) {
-                                         this.player.swing(hand, swingAnimation, false);
-                                         if (!heldItem.isEmpty() && (heldItem.getCount() != oldCount || this.player.hasInfiniteMaterials())) {
-                                             this.player.itemUsed(hand);
-@@ -1788,8 +_,12 @@
+@@ -1697,7 +_,7 @@
+                                 int i = itemstack.getCount();
+                                 InteractionResult interactionresult1 = this.gameMode.useItemOn(this.player, interactionhand, blockhitresult);
+                                 if (interactionresult1.consumesAction()) {
+-                                    if (interactionresult1.shouldSwing()) {
++                                    if (interactionresult1.shouldSwing() && inputEvent.shouldSwingHand()) {
+                                         this.player.swing(interactionhand);
+                                         if (!itemstack.isEmpty() && (itemstack.getCount() != i || this.gameMode.hasInfiniteItems())) {
+                                             this.gameRenderer.itemInHandRenderer.itemUsed(interactionhand);
+@@ -1713,6 +_,9 @@
                          }
                      }
  
-+                    if (heldItem.isEmpty() && (this.hitResult == null || this.hitResult.getType() == HitResult.Type.MISS)) {
-+                        net.neoforged.neoforge.common.CommonHooks.onEmptyClick(this.player, hand);
-+                    }
++                    if (itemstack.isEmpty() && (this.hitResult == null || this.hitResult.getType() == HitResult.Type.MISS))
++                        net.neoforged.neoforge.common.CommonHooks.onEmptyClick(this.player, interactionhand);
 +
-                     if (!heldItem.isEmpty() && this.gameMode.useItem(this.player, hand) instanceof InteractionResult.Success success) {
--                        if (success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-+                        if (success.swingSource() == InteractionResult.SwingSource.PREDICTED && inputEvent.shouldSwingHand()) {
-                             this.player.swing(hand, swingAnimation, false);
-                         }
- 
-@@ -1807,6 +_,10 @@
+                     if (!itemstack.isEmpty()) {
+                         InteractionResult interactionresult2 = this.gameMode.useItem(this.player, interactionhand);
+                         if (interactionresult2.consumesAction()) {
+@@ -1735,6 +_,8 @@
  
      public void tick() {
          this.clientTickCount++;
-+        if (this.gameLoadFinished) {
-+            net.neoforged.neoforge.client.ClientHooks.fireClientTickPre();
-+        }
++        net.neoforged.neoforge.client.ClientHooks.fireClientTickPre();
 +
          if (this.level != null && !this.pause) {
              this.level.tickRateManager().tick();
          }
-@@ -1868,6 +_,7 @@
+@@ -1826,6 +_,7 @@
  
                  this.tutorial.tick();
  
 +                net.neoforged.neoforge.event.EventHooks.fireLevelTickPre(this.level, () -> true);
                  try {
                      this.level.tick(() -> true);
-                 } catch (Throwable t) {
-@@ -1881,6 +_,7 @@
+                 } catch (Throwable throwable) {
+@@ -1839,6 +_,7 @@
  
-                     throw new ReportedException(report);
+                     throw new ReportedException(crashreport);
                  }
 +                net.neoforged.neoforge.event.EventHooks.fireLevelTickPost(this.level, () -> true);
              }
  
-             profiler.popPush("animateTick");
-@@ -1905,6 +_,10 @@
-         profiler.popPush("keyboard");
+             this.profiler.popPush("animateTick");
+@@ -1858,6 +_,8 @@
+         this.profiler.popPush("keyboard");
          this.keyboardHandler.tick();
-         profiler.pop();
+         this.profiler.pop();
 +
-+        if (this.gameLoadFinished) {
-+            net.neoforged.neoforge.client.ClientHooks.fireClientTickPost();
-+        }
++        net.neoforged.neoforge.client.ClientHooks.fireClientTickPost();
      }
  
      private boolean isLevelRunningNormally() {
-@@ -2116,6 +_,9 @@
+@@ -2056,7 +_,8 @@
      }
  
-     public void setLevel(ClientLevel level) {
-+        if (this.level != null) {
-+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Unload(this.level));
-+        }
-         this.level = level;
-         this.updateLevelInEngines(level);
-     }
-@@ -2177,13 +_,16 @@
-         IntegratedServer server = this.singleplayerServer;
+     public void setLevel(ClientLevel p_91157_, ReceivingLevelScreen.Reason p_341652_) {
+-        this.updateScreenAndTick(new ReceivingLevelScreen(() -> false, p_341652_));
++        if (this.level != null) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Unload(this.level));
++        this.updateScreenAndTick(net.neoforged.neoforge.client.DimensionTransitionScreenManager.getScreenFromLevel(p_91157_, this.level).create(() -> false, p_341652_));
+         this.level = p_91157_;
+         this.updateLevelInEngines(p_91157_);
+         if (!this.isLocalServer) {
+@@ -2093,13 +_,16 @@
+         IntegratedServer integratedserver = this.singleplayerServer;
          this.singleplayerServer = null;
          this.gameRenderer.resetData();
 +        net.neoforged.neoforge.client.ClientHooks.firePlayerLogout(this.gameMode, this.player);
          this.gameMode = null;
          this.narrator.clear();
-         this.gui.setClientLevelTeardownInProgress(true);
+         this.clientLevelTeardownInProgress = true;
  
 +        var shouldRevertRegistriesToFrozen = this.getConnection() != null && this.getConnection().getConnection() != null; // Neo: Track whether to revert registries after disconnect
          try {
+             this.updateScreenAndTick(p_320248_);
              if (this.level != null) {
-                 this.gui.hud.onDisconnected();
 +                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Unload(this.level));
-             }
+                 if (integratedserver != null) {
+                     this.profiler.push("waitForServer");
  
-             this.level = null;
-@@ -2208,6 +_,10 @@
-         } finally {
-             this.gui.setClientLevelTeardownInProgress(false);
+@@ -2122,6 +_,7 @@
          }
-+        if (shouldRevertRegistriesToFrozen) {
-+            // Neo: Revert registries to frozen on disconnect
-+            net.neoforged.neoforge.registries.RegistryManager.revertToFrozen();
-+        }
+ 
+         SkullBlockEntity.clear();
++        if(shouldRevertRegistriesToFrozen) net.neoforged.neoforge.registries.RegistryManager.revertToFrozen(); // Neo: Revert registries to frozen on disconnect
      }
  
      public void clearDownloadedResourcePacks() {
-@@ -2233,6 +_,9 @@
+@@ -2145,6 +_,7 @@
+         this.clientLevelTeardownInProgress = true;
+ 
          try {
-             this.setScreenAndShow(screen);
-             this.gui.hud.onDisconnected();
-+            if (this.level != null) {
-+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Unload(this.level));
-+            }
++            if (this.level != null) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Unload(this.level));
+             this.updateScreenAndTick(p_294558_);
+             this.gui.onDisconnected();
              this.level = null;
-             this.updateLevelInEngines(null);
-             this.player = null;
-@@ -2435,6 +_,9 @@
+@@ -2258,6 +_,7 @@
  
-     private void pickBlockOrEntity() {
+     private void pickBlock() {
          if (this.hitResult != null && this.hitResult.getType() != HitResult.Type.MISS) {
-+            if (net.neoforged.neoforge.client.ClientHooks.onClickInput(InputConstants.MOUSE_BUTTON_MIDDLE, this.options.keyPickItem, InteractionHand.MAIN_HAND).isCanceled()) {
-+                return;
-+            }
-             boolean includeData = this.hasControlDown();
-             switch (this.hitResult) {
-                 case BlockHitResult blockHitResult:
-@@ -2998,6 +_,11 @@
-         }
++            if (net.neoforged.neoforge.client.ClientHooks.onClickInput(2, this.options.keyPickItem, InteractionHand.MAIN_HAND).isCanceled()) return;
+             boolean flag = this.player.getAbilities().instabuild;
+             BlockEntity blockentity = null;
+             HitResult.Type hitresult$type = this.hitResult.getType();
+@@ -2270,7 +_,7 @@
+                 }
  
-         return defaultTickTargetMillis;
+                 Block block = blockstate.getBlock();
+-                itemstack = block.getCloneItemStack(this.level, blockpos, blockstate);
++                itemstack = blockstate.getCloneItemStack(this.hitResult, this.level, blockpos, this.player);
+                 if (itemstack.isEmpty()) {
+                     return;
+                 }
+@@ -2284,7 +_,7 @@
+                 }
+ 
+                 Entity entity = ((EntityHitResult)this.hitResult).getEntity();
+-                itemstack = entity.getPickResult();
++                itemstack = entity.getPickedResult(this.hitResult);
+                 if (itemstack == null) {
+                     return;
+                 }
+@@ -2794,6 +_,10 @@
+ 
+     public void updateMaxMipLevel(int p_91313_) {
+         this.modelManager.updateMaxMipLevel(p_91313_);
 +    }
 +
-+    /// Neo: {@return the BlockModelResolver for use outside of BE and entity rendering}
-+    public BlockModelResolver getBlockModelResolver() {
-+        return this.blockModelResolver;
++    public ItemColors getItemColors() {
++        return this.itemColors;
      }
  
-     public ItemModelResolver getItemModelResolver() {
+     public EntityModelSet getEntityModels() {
