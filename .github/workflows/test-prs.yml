@@ -15,6 +15,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Mesa's software GL stack (llvmpipe): the runners have no GPU. Set at job level so the
+      # Gradle daemon started by an earlier step passes it on to the client JVM it forks.
+      LIBGL_ALWAYS_SOFTWARE: 1
     steps:
       - name: Checkout repository
         uses: neoforged/actions/checkout@main
@@ -39,28 +43,27 @@ jobs:
       - name: Install software rendering
         run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri mesa-utils
 
-      # The graphics backend is selected through the run's game directory options.txt, which the
-      # runner's exit path never rewrites. Both software backends are exercised: lavapipe for
-      # Vulkan, and Mesa's llvmpipe for OpenGL via LIBGL_ALWAYS_SOFTWARE=1 (the runners have no
-      # GPU). The OpenGL step asserts the backend log line, because a failing GL stack falls back
-      # to Vulkan silently instead of erroring. The steps carry a timeout because a failing
-      # backend leaves the client idling instead of exiting.
+      # The backend is forced per run through the vanilla --graphicsBackend launch argument
+      # (-PgraphicsBackend), not through options.txt: a file without a version line is reset to
+      # the option defaults by the options datafixer before the client reads it. Both software
+      # backends are exercised: lavapipe for Vulkan, Mesa's llvmpipe for OpenGL. Each step
+      # asserts the selected backend in the log, because a failing backend falls through to the
+      # next one silently. The timeouts bound a failing backend's idle hang.
       - name: Run client game tests with Vulkan
         timeout-minutes: 25
         run: |
-          mkdir -p tests/runs/gameTestClient
-          echo 'preferredGraphicsBackend:"vulkan"' > tests/runs/gameTestClient/options.txt
-          xvfb-run ./gradlew :tests:runGameTestClient
+          set -o pipefail
+          xvfb-run ./gradlew :tests:runGameTestClient -PgraphicsBackend=VULKAN | tee client-vulkan.log
+          grep -q 'Using graphics backend Vulkan' client-vulkan.log
 
       - name: Verify software OpenGL stack
-        run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a glxinfo -B
+        run: xvfb-run -a glxinfo -B
 
       - name: Run client game tests with OpenGL
         timeout-minutes: 25
         run: |
           set -o pipefail
-          echo 'preferredGraphicsBackend:"opengl"' > tests/runs/gameTestClient/options.txt
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run ./gradlew :tests:runGameTestClient | tee client-opengl.log
+          xvfb-run ./gradlew :tests:runGameTestClient -PgraphicsBackend=OPENGL | tee client-opengl.log
           grep -q 'Using graphics backend OpenGL' client-opengl.log
 
       - name: Run JUnit tests with Gradle
