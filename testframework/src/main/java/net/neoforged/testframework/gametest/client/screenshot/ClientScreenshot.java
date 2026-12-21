@@ -66,11 +66,26 @@ import org.slf4j.Logger;
 public final class ClientScreenshot {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** How long to wait for an asynchronous screenshot capture to finish, in game ticks (15 s). */
-    private static final int CAPTURE_TIMEOUT_TICKS = 300;
+    /**
+     * How long to wait for an asynchronous screenshot capture to finish, in game ticks (75 s).
+     * <p>
+     * The capture itself may defer while the toast HUD is busy for up to
+     * {@link #TOAST_QUIET_TIMEOUT_MILLIS} of wall time; the game server ticks at 20 ticks per
+     * second regardless of render fps, so that window is at most 1200 ticks and this outer bound
+     * has to outlast it.
+     */
+    private static final int CAPTURE_TIMEOUT_TICKS = 1500;
 
-    /** How long the capture waits for the toast HUD to settle before giving up, in game ticks. */
-    private static final int TOAST_QUIET_TIMEOUT_TICKS = 250;
+    /**
+     * How long the capture waits for the toast HUD to settle before giving up, in wall time.
+     * <p>
+     * Toasts display and queue in wall time, so the window has to outlast the toast residue of a
+     * queued chain: toasts queued by a test that just finished (advancement and recipe unlocks
+     * chain several toasts of several seconds each) can still be displaying when the next test
+     * starts capturing. 60 s covers such a chain; the capture still waits for quiet, it just
+     * waits long enough for residue from neighbouring tests to decay.
+     */
+    private static final long TOAST_QUIET_TIMEOUT_MILLIS = 60_000L;
 
     private ClientScreenshot() {}
 
@@ -201,7 +216,7 @@ public final class ClientScreenshot {
         CompletableFuture<NativeImage> future = new CompletableFuture<>();
         ClientGameTestHooks.computeOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
-            captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, new int[1]);
+            captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, new long[1]);
             return null;
         });
 
@@ -220,21 +235,24 @@ public final class ClientScreenshot {
 
     /**
      * Captures on the render thread once the toast HUD is quiet, or gives up after
-     * {@link #TOAST_QUIET_TIMEOUT_TICKS} ticks with a message pointing at the toast opt-out.
+     * {@link #TOAST_QUIET_TIMEOUT_MILLIS} of wall time with a message pointing at the toast opt-out.
      * Deferring re-queues the capture for the next render pass instead of blocking the render
      * thread, so a toast displaying for its full duration does not stall the game.
      */
     private static void captureWhenHudQuiet(Minecraft minecraft, int downscaleFactor, boolean includeToasts,
-            CompletableFuture<NativeImage> future, int[] attempts) {
+            CompletableFuture<NativeImage> future, long[] firstBusyAt) {
         if (!includeToasts && minecraft.gui.toastManager().isToastHudBusy()) {
-            if (++attempts[0] >= TOAST_QUIET_TIMEOUT_TICKS) {
+            if (firstBusyAt[0] == 0L) {
+                firstBusyAt[0] = System.currentTimeMillis();
+            }
+            if (System.currentTimeMillis() - firstBusyAt[0] >= TOAST_QUIET_TIMEOUT_MILLIS) {
                 future.completeExceptionally(new IllegalStateException(
-                        ("The toast HUD stayed busy for %d ticks; a test is spamming toasts. "
+                        ("The toast HUD stayed busy for %d seconds; a test is spamming toasts. "
                                 + "Capture with toasts included to screenshot them deliberately.")
-                                        .formatted(TOAST_QUIET_TIMEOUT_TICKS)));
+                                        .formatted(TOAST_QUIET_TIMEOUT_MILLIS / 1000L)));
                 return;
             }
-            minecraft.execute(() -> captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, attempts));
+            minecraft.execute(() -> captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, firstBusyAt));
             return;
         }
         Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), downscaleFactor, future::complete);

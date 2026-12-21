@@ -68,7 +68,9 @@ public final class ClientGametestTests {
         // world to advance before measuring. The spawn facing is not fixed, so measure the
         // displacement along z rather than a direction.
         helper.getInput().holdKey(InputConstants.KEY_W);
-        helper.waitTicks(20);
+        // 60 ticks, not 20: the walk has to outlast transient client tick stalls (GC pauses,
+        // display-server jitter), while a broken input simulation never walks at all.
+        helper.waitTicks(60);
         double endZ = helper.computeOnClient(() -> Minecraft.getInstance().player.position().z());
         helper.getInput().releaseKey(InputConstants.KEY_W);
         if (Math.abs(endZ - startZ) < 0.5) {
