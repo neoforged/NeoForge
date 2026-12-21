@@ -41,7 +41,6 @@ public final class NeoForgeItemTagsProvider extends ItemTagsProvider {
         addToVanillaTags(lookupProvider);
 
         tag(Tags.Items.BONES).add(Items.BONE);
-        copy(Tags.Blocks.BOOKSHELVES, Tags.Items.BOOKSHELVES);
         tag(Tags.Items.BOWLS).add(Items.BOWL);
         tag(Tags.Items.BRICKS).addTags(Tags.Items.BRICKS_NORMAL, Tags.Items.BRICKS_NETHER, Tags.Items.BRICKS_RESIN);
         tag(Tags.Items.BRICKS_NORMAL).add(Items.BRICK);
