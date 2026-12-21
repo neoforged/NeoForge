@@ -112,12 +112,12 @@ public class Tags {
         public static final BlockItemTagId BARS_IRON = tag("bars/iron");
         public static final BlockItemTagId BOOKSHELVES = tag("bookshelves");
         /// Budding blocks where buds and clusters are produced from (similar to amethyst).
-        /// 
+        ///
         /// @see #BUDS
         /// @see #CLUSTERS
         public static final BlockItemTagId BUDDING_BLOCKS = tag("budding_blocks");
         /// Bud blocks formed from budding blocks (similar to amethyst).
-        /// 
+        ///
         /// @see #BUDDING_BLOCKS
         public static final BlockItemTagId BUDS = tag("buds");
         public static final BlockItemTagId CHAINS = tag("chains");
@@ -126,7 +126,7 @@ public class Tags {
         public static final BlockItemTagId CHESTS_TRAPPED = tag("chests/trapped");
         public static final BlockItemTagId CHESTS_WOODEN = tag("chests/wooden");
         /// Cluster blocks forming from budding blocks (similar to amethyst).
-        /// 
+        ///
         /// @see #BUDDING_BLOCKS
         public static final BlockItemTagId CLUSTERS = tag("clusters");
         public static final BlockItemTagId COBBLESTONES = tag("cobblestones");
@@ -388,6 +388,8 @@ public class Tags {
 
         // `c` tags for common conventions
         public static final TagKey<Item> BONES = tag("bones");
+        public static final TagKey<Item> BOOKSHELVES = tag("bookshelves");
+        public static final TagKey<Item> BOWLS = tag("bowls");
         public static final TagKey<Item> BRICKS = tag("bricks");
         public static final TagKey<Item> BRICKS_NORMAL = tag("bricks/normal");
         public static final TagKey<Item> BRICKS_NETHER = tag("bricks/nether");
