@@ -11,7 +11,6 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.loading.FMLConfig;
 import net.neoforged.neoforge.event.ModConfigEvent;
 import org.jspecify.annotations.Nullable;
@@ -21,18 +20,18 @@ public final class ModConfig {
     private final Type type;
     private final ConfigSpec spec;
     private final String fileName;
-    final ModContainer container;
+    final ConfigTracker.ModWrapper wrapper;
     @Nullable
     LoadedConfig loadedConfig;
     // NightConfig's config objects are threadsafe, but mod code may not be. This lock prevents multiple concurrent
     // config reloads or event dispatches
     final Lock lock;
 
-    ModConfig(Type type, ConfigSpec spec, ModContainer container, String fileName, ReentrantLock lock) {
+    ModConfig(Type type, ConfigSpec spec, ConfigTracker.ModWrapper wrapper, String fileName, ReentrantLock lock) {
         this.type = type;
         this.spec = spec;
         this.fileName = fileName;
-        this.container = container;
+        this.wrapper = wrapper;
         this.lock = lock;
     }
 
@@ -51,7 +50,7 @@ public final class ModConfig {
     }
 
     public String getModId() {
-        return this.container.getModId();
+        return this.wrapper.modId();
     }
 
     /// {@return the currently loaded config, or `null` if none is loaded yet} The config will change on reloads, and
@@ -71,7 +70,7 @@ public final class ModConfig {
         try {
             this.loadedConfig = loadedConfig;
             spec.acceptConfig(loadedConfig);
-            container.acceptEvent(eventConstructor.apply(this));
+            wrapper.acceptEvent(eventConstructor.apply(this));
         } finally {
             lock.unlock();
         }

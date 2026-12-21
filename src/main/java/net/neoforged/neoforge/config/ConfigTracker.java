@@ -17,6 +17,7 @@ import com.electronwill.nightconfig.core.io.WritingMode;
 import com.electronwill.nightconfig.toml.TomlFormat;
 import com.electronwill.nightconfig.toml.TomlParser;
 import com.electronwill.nightconfig.toml.TomlWriter;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.mojang.logging.LogUtils;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -35,7 +36,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
+import net.neoforged.bus.api.Event;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.fml.loading.FMLConfig;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.config.NeoForgeStartupConfig;
@@ -65,13 +69,60 @@ public class ConfigTracker {
         }
     }
 
-    public ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec, ModContainer container) {
-        return registerConfig(type, spec, container, defaultConfigName(type, container.getModId()));
+    sealed interface ModWrapper {
+        String modId();
+
+        <T extends Event & IModBusEvent> void acceptEvent(T e);
     }
 
+    record ModContainerWrapper(ModContainer container) implements ModWrapper {
+        @Override
+        public String modId() {
+            return container.getModId();
+        }
+
+        @Override
+        public <T extends Event & IModBusEvent> void acceptEvent(T e) {
+            container.acceptEvent(e);
+        }
+    }
+
+    record IdWrapper(String modId) implements ModWrapper {
+        @Override
+        public <T extends Event & IModBusEvent> void acceptEvent(T e) {
+            // Skip if there is no complete mod list yet 
+            if (ModList.get() == null || ModList.get().getModContainerById(modId).isEmpty()) {
+                return;
+            }
+            ModList.get().getModContainerById(modId).ifPresent(container -> container.acceptEvent(e));
+        }
+    }
+
+    @CanIgnoreReturnValue
+    public ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec, ModContainer container) {
+        return registerConfig(type, spec, new ModContainerWrapper(container), defaultConfigName(type, container.getModId()));
+    }
+
+    // Used exclusively for the NeoForge startup config. It is registered and loaded before any mod container is created
+    // so it has no access to a mod container to use for firing config events. To workaround it, we pass only the mod ID
+    // at this stage, and only send the event if the ModList and the container is available. Except for that case,
+    // this should behave identically to the other registration methods.
+    //
+    // Alternatively, we could replace the ModContainer parameter altogether with the mod ID and have the mod container 
+    // be looked up each time for each dispatch. But that 
+    @CanIgnoreReturnValue
+    public ModConfig registerRawConfig(ModConfig.Type type, ConfigSpec spec, String modId) {
+        return registerConfig(type, spec, new IdWrapper(modId), defaultConfigName(type, modId));
+    }
+
+    @CanIgnoreReturnValue
     public ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec, ModContainer container, String fileName) {
-        var lock = locksByMod.computeIfAbsent(container.getModId(), m -> new ReentrantLock());
-        var modConfig = new ModConfig(type, spec, container, fileName, lock);
+        return registerConfig(type, spec, new ModContainerWrapper(container), fileName);
+    }
+
+    private ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec, ModWrapper wrapper, String fileName) {
+        var lock = locksByMod.computeIfAbsent(wrapper.modId(), m -> new ReentrantLock());
+        var modConfig = new ModConfig(type, spec, wrapper, fileName, lock);
         spec.validateSpec(modConfig);
 
         trackConfig(modConfig);

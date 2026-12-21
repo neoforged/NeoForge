@@ -37,6 +37,13 @@ public class NeoForgeStartupConfig {
     ///
     /// @see #defaultConfigsPath
     public Path defaultConfigsPath() {
-        return FMLPaths.getOrCreateGameRelativePath(Path.of(defaultConfigsPath.get()));
+        // In the case where this startup config itself is being loaded, the config value won't have a value, 
+        // so we use the default value instead (since there's no better way to load it otherwise)
+        String path = defaultConfigsPath.getDefault();
+        // When the config is loaded, get the value from there
+        if (SPEC.isLoaded()) {
+            path = defaultConfigsPath.get();
+        }
+        return FMLPaths.getOrCreateGameRelativePath(Path.of(path));
     }
 }

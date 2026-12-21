@@ -20,6 +20,7 @@ import net.neoforged.fml.event.lifecycle.InterModProcessEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.config.NeoForgeStartupConfig;
 import net.neoforged.neoforge.config.ConfigTracker;
 import net.neoforged.neoforge.config.ModConfig;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -43,6 +44,9 @@ public abstract class CommonModLoader {
 
     protected static void begin(Runnable periodicTask, RegistryManager registryManager, boolean datagen) {
         SharedConstants.CHECK_DATA_FIXER_SCHEMA = false;
+        // Before any other mod is loaded, we must register and load the NeoForge startup config, since we need the 
+        // "defaultConfigsPath" config value for loading all other config types
+        ConfigTracker.INSTANCE.registerRawConfig(ModConfig.Type.STARTUP, NeoForgeStartupConfig.SPEC, "neoforge");
 
         var syncExecutor = ModWorkManager.syncExecutor();
 
