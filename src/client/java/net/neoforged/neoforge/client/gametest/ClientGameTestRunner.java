@@ -213,7 +213,15 @@ public final class ClientGameTestRunner {
             // The integrated world is a normal world: apply the same deterministic rules the game test
             // server uses, so tests see identical world conditions on client and server runs.
             GameTestRules.apply(server.getGameRules());
-            BlockPos anchor = new BlockPos(minecraft.player.blockPosition().getX(), 4, minecraft.player.blockPosition().getZ());
+            // Vanilla's game test server anchors the structure grid far from the world origin and
+            // respawns the player there; tests such as the boat dispenser test assert distance from
+            // the origin and can never pass with the grid at the default spawn. Anchor at a fixed
+            // far position and move the player to it so client runs see the same world conditions
+            // as server runs.
+            BlockPos anchor = new BlockPos(1024, 4, 1024);
+            if (minecraft.player != null) {
+                minecraft.player.teleportTo(anchor.getX() + 0.5, anchor.getY(), anchor.getZ() + 0.5);
+            }
             GameTestRunner runner = GameTestRunner.Builder.fromBatches(batches, server)
                     .newStructureSpawner(new StructureGridSpawner(dimension -> anchor, 8, false))
                     .build();
