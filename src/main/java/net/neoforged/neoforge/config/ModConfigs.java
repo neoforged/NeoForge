@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.config;
 
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +56,7 @@ public final class ModConfigs {
     ///
     /// @param type the mod config type
     /// @param spec the mod config spec
+    @CanIgnoreReturnValue
     public ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec) {
         return ConfigTracker.INSTANCE.registerConfig(type, spec, container.getModId());
     }
@@ -64,6 +66,7 @@ public final class ModConfigs {
     /// @param type     the mod config type
     /// @param spec     the mod config spec
     /// @param fileName the mod file name
+    @CanIgnoreReturnValue
     public ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec, String fileName) {
         return ConfigTracker.INSTANCE.registerConfig(type, spec, container.getModId(), fileName);
     }
