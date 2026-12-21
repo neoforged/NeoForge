@@ -14,17 +14,6 @@
          return true;
      }
  
-@@ -131,7 +_,9 @@
-         boolean wasPaused = this.paused;
-         this.paused = Minecraft.getInstance().isPaused() || this.getPlayerList().getPlayers().isEmpty();
-         ProfilerFiller profiler = Profiler.get();
--        if (!wasPaused && this.paused) {
-+        // Neo: never autosave while client game tests run; a mid-test save persists invalid
-+        // temporary state and can fail codecs that reject it, poisoning other tests.
-+        if (!wasPaused && this.paused && !net.neoforged.neoforge.client.gametest.ClientGameTestRunner.isActive()) {
-             profiler.push("autoSave");
-             LOGGER.info("Saving and pausing game...");
-             this.saveEverything(false, false, false);
 @@ -403,6 +_,10 @@
  
      @Override

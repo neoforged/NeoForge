@@ -26,20 +26,6 @@
                                  if (this.minecraft.gui.screen() == null) {
                                      InputConstants.Key key = InputConstants.getKey(event);
                                      KeyMapping.set(key, false);
-@@ -557,7 +_,12 @@
-                 } else {
-                     boolean didDebugAction = false;
-                     if (handlesGlobalInput && event.isEscape()) {
--                        this.minecraft.pauseGame(debugModifierDown);
-+                        // Neo: ignore the pause hotkey while a client game test run is in progress;
-+                        // a stray Escape would otherwise replace the screen under test with the
-+                        // pause menu.
-+                        if (!net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning()) {
-+                            this.minecraft.pauseGame(debugModifierDown);
-+                        }
-                         didDebugAction = debugModifierDown;
-                     } else if (debugModifierDown) {
-                         didDebugAction = this.handleDebugKeys(event);
 @@ -591,6 +_,7 @@
                      }
                  }

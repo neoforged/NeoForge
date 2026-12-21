@@ -168,16 +168,12 @@
          } catch (Throwable t) {
              LOGGER.error("Shutdown failure!", t);
              throw t;
-@@ -1246,7 +_,15 @@
+@@ -1246,7 +_,11 @@
  
          this.window.setErrorSection("Post render");
          boolean var28 = this.pause;
 -        this.pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished();
-+        // Neo: never derive a pause from the open screen while a client game test run is in
-+        // progress: custom screens count as pause screens by default, which would stall the
-+        // integrated server's game clock and time out every test wait.
-+        boolean pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished()
-+                && !net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning();
++        boolean pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished();
 +        if (pause != this.pause && !net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePre(pause)) {
 +            this.pause = pause;
 +            net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePost(pause);
@@ -232,6 +228,18 @@
          this.running = false;
      }
  
+@@ -1627,6 +_,11 @@
+ 
+     public void pauseGame(boolean suppressPauseMenuIfWeReallyArePausing) {
+         boolean canGameReallyBePaused = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();
++        // Neo: let listeners veto a pause before the pause menu replaces the current screen, so a
++        // cancelled pause leaves the game clock running and the screen under test untouched
++        if (net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePre(true)) {
++            return;
++        }
+         this.gui.setPauseScreen(suppressPauseMenuIfWeReallyArePausing, canGameReallyBePaused);
+         if (this.player != null && this.player.isUsingItem()) {
+             this.player.cancelUsingItem();
 @@ -1647,7 +_,8 @@
                      BlockPos pos = blockHit.getBlockPos();
                      if (!this.level.getBlockState(pos).isAir()) {
