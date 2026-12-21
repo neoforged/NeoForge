@@ -388,6 +388,7 @@ public class Tags {
 
         // `c` tags for common conventions
         public static final TagKey<Item> BONES = tag("bones");
+        public static final TagKey<Item> BOWLS = tag("bowls");
         public static final TagKey<Item> BRICKS = tag("bricks");
         public static final TagKey<Item> BRICKS_NORMAL = tag("bricks/normal");
         public static final TagKey<Item> BRICKS_NETHER = tag("bricks/nether");
