@@ -56,7 +56,7 @@ public final class ModConfigs {
     /// @param type the mod config type
     /// @param spec the mod config spec
     public ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec) {
-        return ConfigTracker.INSTANCE.registerConfig(type, spec, container);
+        return ConfigTracker.INSTANCE.registerConfig(type, spec, container.getModId());
     }
 
     /// Registers a new configuration of the given type, using a custom filename.
@@ -65,6 +65,6 @@ public final class ModConfigs {
     /// @param spec     the mod config spec
     /// @param fileName the mod file name
     public ModConfig registerConfig(ModConfig.Type type, ConfigSpec spec, String fileName) {
-        return ConfigTracker.INSTANCE.registerConfig(type, spec, container, fileName);
+        return ConfigTracker.INSTANCE.registerConfig(type, spec, container.getModId(), fileName);
     }
 }

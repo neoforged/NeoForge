@@ -11,6 +11,7 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import net.neoforged.fml.LogicalSide;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLConfig;
 import net.neoforged.neoforge.event.ModConfigEvent;
 import org.jspecify.annotations.Nullable;
@@ -20,18 +21,18 @@ public final class ModConfig {
     private final Type type;
     private final ConfigSpec spec;
     private final String fileName;
-    final ConfigTracker.ModWrapper wrapper;
+    final String modId;
     @Nullable
     LoadedConfig loadedConfig;
     // NightConfig's config objects are threadsafe, but mod code may not be. This lock prevents multiple concurrent
     // config reloads or event dispatches
     final Lock lock;
 
-    ModConfig(Type type, ConfigSpec spec, ConfigTracker.ModWrapper wrapper, String fileName, ReentrantLock lock) {
+    ModConfig(Type type, ConfigSpec spec, String modId, String fileName, ReentrantLock lock) {
         this.type = type;
         this.spec = spec;
         this.fileName = fileName;
-        this.wrapper = wrapper;
+        this.modId = modId;
         this.lock = lock;
     }
 
@@ -50,7 +51,7 @@ public final class ModConfig {
     }
 
     public String getModId() {
-        return this.wrapper.modId();
+        return this.modId;
     }
 
     /// {@return the currently loaded config, or `null` if none is loaded yet} The config will change on reloads, and
@@ -70,10 +71,19 @@ public final class ModConfig {
         try {
             this.loadedConfig = loadedConfig;
             spec.acceptConfig(loadedConfig);
-            wrapper.acceptEvent(eventConstructor.apply(this));
+            if (ModList.get() == null) return;
+            fireEvent(eventConstructor);
         } finally {
             lock.unlock();
         }
+    }
+
+    void fireEvent(Function<ModConfig, ModConfigEvent> eventConstructor) {
+        // The NeoForge startup config is loaded very early, before mods are constructed and the ModList exists.
+        // In that special case, we ignore the event firing. This should have minimal impact on performance, and saves
+        // us from having to handle that special case everywhere else. 
+        if (ModList.get() == null) return;
+        ModList.get().getModContainerById(modId).ifPresent(container -> container.acceptEvent(eventConstructor.apply(this)));
     }
 
     /// The type of the mod config. Different types may be loaded at different times, on different sides, and may or may

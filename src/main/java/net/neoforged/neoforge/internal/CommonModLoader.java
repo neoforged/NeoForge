@@ -46,7 +46,7 @@ public abstract class CommonModLoader {
         SharedConstants.CHECK_DATA_FIXER_SCHEMA = false;
         // Before any other mod is loaded, we must register and load the NeoForge startup config, since we need the 
         // "defaultConfigsPath" config value for loading all other config types
-        ConfigTracker.INSTANCE.registerRawConfig(ModConfig.Type.STARTUP, NeoForgeStartupConfig.SPEC, "neoforge");
+        ConfigTracker.INSTANCE.registerConfig(ModConfig.Type.STARTUP, NeoForgeStartupConfig.SPEC, "neoforge");
 
         var syncExecutor = ModWorkManager.syncExecutor();
 

@@ -19,7 +19,7 @@ record LoadedConfig(CommentedConfig config, @Nullable Path path, ModConfig modCo
         }
         modConfig.lock.lock();
         try {
-            modConfig.wrapper.acceptEvent(new ModConfigEvent.Reloading(modConfig));
+            modConfig.fireEvent(ModConfigEvent.Reloading::new);
         } finally {
             modConfig.lock.unlock();
         }
