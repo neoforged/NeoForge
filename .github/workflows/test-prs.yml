@@ -41,7 +41,7 @@ jobs:
         run: ./gradlew :tests:runGameTestServer
 
       - name: Install software rendering
-        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri mesa-utils weston
+        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri mesa-utils weston libegl1 libwayland-egl1
 
       # The backend is forced per run through the vanilla --graphicsBackend launch argument
       # (-PgraphicsBackend), not through options.txt: a file without a version line is reset to
