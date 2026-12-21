@@ -84,7 +84,9 @@ public class ItemTests {
         test.eventListeners().forge().addListener((EntityJoinLevelEvent event) -> {
             // Only boats are interesting: a global capture would count entities other tests
             // spawn concurrently in a shared test world
-            if (captureDispensedEntities.get() && event.getEntity().getType() == EntityTypes.OAK_BOAT) {
+            // A boat may rejoin the level when its chunk reloads; count each boat only once
+            if (captureDispensedEntities.get() && event.getEntity().getType() == EntityTypes.OAK_BOAT
+                    && !dispensedEntities.contains(event.getEntity())) {
                 dispensedEntities.add(event.getEntity());
             }
         });

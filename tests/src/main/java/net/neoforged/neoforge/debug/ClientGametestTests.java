@@ -111,10 +111,11 @@ public final class ClientGametestTests {
         Boolean[] outcome = helper.computeOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             minecraft.pauseGame(false);
-            return new Boolean[]{minecraft.isPaused(), minecraft.gui.screen() == screenUnderTest};
+            return new Boolean[] { minecraft.isPaused(), minecraft.gui.screen() == screenUnderTest };
         });
         helper.assertTrue(!outcome[0], "The pause attempt was not vetoed; the game is paused during a test run");
         helper.assertTrue(outcome[1], "The screen under test was replaced by the pause menu");
+        helper.succeed();
     }
 
     /**
