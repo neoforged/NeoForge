@@ -63,10 +63,12 @@ public final class ClientGametestTests {
     @TestHolder(description = "Verifies simulated input moves the player and toggles modifier state")
     static void inputSimulationTest(final ClientGameTestHelper helper) {
         helper.waitFor(() -> Minecraft.getInstance().player != null, 100);
+        // Fix the facing to south so walking displacement shows up along z; the spawn facing is
+        // not fixed, so an east/west spawn would walk along x and leave z untouched.
+        helper.runOnClient(() -> Minecraft.getInstance().player.setYRot(0f));
         double startZ = helper.computeOnClient(() -> Minecraft.getInstance().player.position().z());
         // Holding W walks the player; the movement only reacts on client ticks, so wait for the
-        // world to advance before measuring. The spawn facing is not fixed, so measure the
-        // displacement along z rather than a direction.
+        // world to advance before measuring.
         helper.getInput().holdKey(InputConstants.KEY_W);
         // 60 ticks, not 20: the walk has to outlast transient client tick stalls (GC pauses,
         // display-server jitter), while a broken input simulation never walks at all.
