@@ -35,9 +35,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.classloading.transformation.ClassTransformStatistics;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ConfigTracker;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.config.ModConfigs;
 import net.neoforged.neoforge.client.color.item.FluidContentsTint;
 import net.neoforged.neoforge.client.config.NeoForgeClientConfig;
 import net.neoforged.neoforge.client.data.internal.NeoForgeSpriteSourceProvider;
@@ -92,6 +89,9 @@ import net.neoforged.neoforge.common.data.internal.NeoForgeRecipeProvider;
 import net.neoforged.neoforge.common.data.internal.NeoForgeRegistryOrderReportProvider;
 import net.neoforged.neoforge.common.data.internal.NeoForgeStructureTagsProvider;
 import net.neoforged.neoforge.common.data.internal.VanillaSoundDefinitionsProvider;
+import net.neoforged.neoforge.config.ConfigTracker;
+import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigs;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
@@ -118,7 +118,7 @@ public class ClientNeoForgeMod {
         return Identifier.fromNamespaceAndPath("neoforge", path);
     }
 
-    public ClientNeoForgeMod(IEventBus modEventBus, ModContainer container) {
+    public ClientNeoForgeMod(IEventBus modEventBus, ModContainer container, ModConfigs configs) {
         SelfTestClient.initClient();
 
         ClientCommandHandler.init();
@@ -127,7 +127,7 @@ public class ClientNeoForgeMod {
 
         modEventBus.register(ClientNeoForgeMod.class);
 
-        container.registerConfig(ModConfig.Type.CLIENT, NeoForgeClientConfig.SPEC);
+        configs.registerConfig(ModConfig.Type.CLIENT, NeoForgeClientConfig.SPEC);
         modEventBus.register(NeoForgeClientConfig.class);
 
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);

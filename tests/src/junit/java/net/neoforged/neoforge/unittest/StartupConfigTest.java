@@ -5,10 +5,10 @@
 
 package net.neoforged.neoforge.unittest;
 
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigs;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -32,11 +32,11 @@ public class StartupConfigTest {
 
     @Mod(value = MOD_ID)
     public static class StartupConfigTestMod {
-        public StartupConfigTestMod(ModContainer modContainer) {
-            modContainer.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);
-            modContainer.registerConfig(ModConfig.Type.LOCAL, LocalConfig.SPEC);
-            modContainer.registerConfig(ModConfig.Type.SYNCED, SyncedConfig.SPEC);
-            modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        public StartupConfigTestMod(ModConfigs configs) {
+            configs.registerConfig(ModConfig.Type.STARTUP, StartupConfig.SPEC);
+            configs.registerConfig(ModConfig.Type.LOCAL, LocalConfig.SPEC);
+            configs.registerConfig(ModConfig.Type.SYNCED, SyncedConfig.SPEC);
+            configs.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
             wasLoadedAtInitStartupConfig = StartupConfig.SPEC.isLoaded();
             wasLoadedAtInitLocalConfig = LocalConfig.SPEC.isLoaded();
             wasLoadedAtInitSyncedConfig = SyncedConfig.SPEC.isLoaded();

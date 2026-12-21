@@ -40,9 +40,9 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.neoforged.fml.Logging;
-import net.neoforged.fml.config.IConfigSpec;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.config.ConfigSpec;
+import net.neoforged.neoforge.config.ModConfig;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -53,7 +53,7 @@ import org.jspecify.annotations.Nullable;
  * Like {@link com.electronwill.nightconfig.core.ConfigSpec} except in builder format, and extended to accept comments, language keys,
  * and other things mod configs would find useful.
  */
-public class ModConfigSpec implements IConfigSpec {
+public class ModConfigSpec implements ConfigSpec {
     /*
      * Each config field (for example `category.subcategory.something`) has:
      * - an associated ValueSpec which contains metadata about the field,

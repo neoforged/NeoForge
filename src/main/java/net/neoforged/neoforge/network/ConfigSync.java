@@ -18,10 +18,10 @@ import net.minecraft.network.protocol.configuration.ServerConfigurationPacketLis
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.config.ConfigTracker;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.config.ModConfigs;
-import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.config.ConfigTracker;
+import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigs;
+import net.neoforged.neoforge.event.ModConfigEvent;
 import net.neoforged.neoforge.network.configuration.SyncConfig;
 import net.neoforged.neoforge.network.payload.ConfigFilePayload;
 import org.jetbrains.annotations.ApiStatus;
@@ -54,7 +54,7 @@ public final class ConfigSync {
 
         final Map<String, byte[]> configData = ModConfigs.getConfigSet(ModConfig.Type.SYNCED).stream().collect(Collectors.toMap(ModConfig::getFileName, mc -> {
             try {
-                return Files.readAllBytes(mc.getFullPath());
+                return Files.readAllBytes(mc.getLoadedPath());
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }

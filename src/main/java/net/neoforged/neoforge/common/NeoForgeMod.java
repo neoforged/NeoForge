@@ -63,9 +63,6 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModLoadingIssue;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.config.ModConfigs;
-import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
@@ -111,9 +108,12 @@ import net.neoforged.neoforge.common.world.NeoForgeAttributeTypes;
 import net.neoforged.neoforge.common.world.NeoForgeEnvironmentAttributes;
 import net.neoforged.neoforge.common.world.StructureModifier;
 import net.neoforged.neoforge.common.world.StructureModifiers;
+import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigs;
 import net.neoforged.neoforge.data.loading.DatagenModLoader;
 import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
+import net.neoforged.neoforge.event.ModConfigEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.CauldronFluidContent;
@@ -430,7 +430,7 @@ public class NeoForgeMod {
         return enableMergedAttributeTooltips;
     }
 
-    public NeoForgeMod(IEventBus modEventBus, Dist dist, ModContainer container) {
+    public NeoForgeMod(IEventBus modEventBus, Dist dist, ModContainer container, ModConfigs configs) {
         LOGGER.info(NEOFORGEMOD, "NeoForge mod loading, version {}, for MC {}", NeoForgeVersion.getVersion(), SharedConstants.getCurrentVersion().name());
 
         SelfTest.initCommon();
@@ -483,8 +483,8 @@ public class NeoForgeMod {
         DISPENSE_BEHAVIORS.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(this::serverStopping);
         ConfigSync.registerEventListeners();
-        container.registerConfig(ModConfig.Type.SYNCED, NeoForgeSyncedConfig.SPEC);
-        container.registerConfig(ModConfig.Type.LOCAL, NeoForgeLocalConfig.SPEC);
+        configs.registerConfig(ModConfig.Type.SYNCED, NeoForgeSyncedConfig.SPEC);
+        configs.registerConfig(ModConfig.Type.LOCAL, NeoForgeLocalConfig.SPEC);
         NeoForgeRegistriesSetup.setup(modEventBus);
         StartupNotificationManager.addModMessage("NeoForge version " + NeoForgeVersion.getVersion());
 
