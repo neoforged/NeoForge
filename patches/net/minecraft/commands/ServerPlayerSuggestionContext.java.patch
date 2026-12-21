@@ -1,0 +1,12 @@
+--- a/net/minecraft/commands/ServerPlayerSuggestionContext.java
++++ b/net/minecraft/commands/ServerPlayerSuggestionContext.java
+@@ -119,4 +_,9 @@
+     public HolderLookup.Provider holderLookups() {
+         return this.filteredProvider;
+     }
++
++    @Override
++    public ServerPlayer player() {
++        return this.serverPlayer;
++    }
+ }
