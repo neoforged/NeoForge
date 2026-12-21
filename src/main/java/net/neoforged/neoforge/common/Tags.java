@@ -388,6 +388,11 @@ public class Tags {
 
         // `c` tags for common conventions
         public static final TagKey<Item> BONES = tag("bones");
+        /**
+         * For empty bowls that can be used interchangeably with {@link net.minecraft.world.item.Items#BOWL} in recipes, regardless of their material
+         * Bowls intended to hold multiple servings of food should not be included in this tag
+         */
+        public static final TagKey<Item> BOWLS = tag("bowls");
         public static final TagKey<Item> BRICKS = tag("bricks");
         public static final TagKey<Item> BRICKS_NORMAL = tag("bricks/normal");
         public static final TagKey<Item> BRICKS_NETHER = tag("bricks/nether");
