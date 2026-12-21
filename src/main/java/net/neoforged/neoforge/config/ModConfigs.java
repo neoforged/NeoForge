@@ -27,14 +27,6 @@ public final class ModConfigs {
         return List.copyOf(ConfigTracker.INSTANCE.configsByMod.getOrDefault(modId, List.of()));
     }
 
-    /// {@return a list of config file names for the given mod and config type}
-    public static List<String> getConfigFileNames(String modId, ModConfig.Type type) {
-        return getModConfigs(modId).stream()
-                .filter(c -> c.getType() == type)
-                .map(ModConfig::getFileName)
-                .toList();
-    }
-
     /// {@return the set of configs for the given type}
     public static Set<ModConfig> getConfigSet(ModConfig.Type type) {
         return Set.copyOf(ConfigTracker.INSTANCE.configSets.get(type));
