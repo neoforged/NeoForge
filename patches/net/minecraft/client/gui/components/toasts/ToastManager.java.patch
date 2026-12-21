@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/components/toasts/ToastManager.java
 +++ b/net/minecraft/client/gui/components/toasts/ToastManager.java
-@@ -144,6 +_,9 @@
+@@ -144,7 +_,16 @@
      }
  
      public void addToast(Toast toast) {
@@ -8,5 +8,12 @@
 +            return;
 +        }
          this.queued.add(toast);
++    }
++
++    /** Whether a toast is queued for display or currently visible; the client game test framework
++     * waits for a quiet HUD before capturing screenshots. */
++    public boolean isToastHudBusy() {
++        return !this.queued.isEmpty() || !this.visibleToasts.isEmpty();
      }
  
+     public void showNowPlayingToast() {

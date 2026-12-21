@@ -32,6 +32,7 @@ import org.gradle.api.tasks.InputDirectory;
 import org.gradle.api.tasks.InputFile;
 import org.gradle.api.tasks.JavaExec;
 import org.gradle.api.tasks.Nested;
+import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
 import org.gradle.process.ExecOperations;
@@ -90,6 +91,15 @@ public abstract class RunProductionClient extends JavaExec {
 
     @Input
     public abstract Property<Integer> getJavaRuntimeVersion();
+
+    /**
+     * The graphics backend to force through the vanilla {@code --graphicsBackend} launch argument,
+     * e.g. so CI can run the self-test once per software backend. Empty leaves vanilla's default
+     * backend selection in place.
+     */
+    @Input
+    @Optional
+    public abstract Property<String> getGraphicsBackend();
 
     @Inject
     public RunProductionClient(ExecOperations execOperations) {
@@ -152,6 +162,9 @@ public abstract class RunProductionClient extends JavaExec {
             spec.environment(getEnvironment());
             spec.systemProperties(getSystemProperties());
             applyVersionManifest(installDir, versionId, placeholders, librariesDir, spec);
+            if (getGraphicsBackend().isPresent()) {
+                spec.args("--graphicsBackend", getGraphicsBackend().get());
+            }
             spec.args("--offlineDeveloperMode"); // Suppress complaints about the invalid access token
         });
     }

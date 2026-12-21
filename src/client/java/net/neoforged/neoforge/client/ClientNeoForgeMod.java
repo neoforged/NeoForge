@@ -53,6 +53,7 @@ import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterRecipeBookSearchCategoriesEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.gametest.ClientGameTestRunner;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.internal.SelfTestClient;
@@ -120,6 +121,7 @@ public class ClientNeoForgeMod {
 
     public ClientNeoForgeMod(IEventBus modEventBus, ModContainer container) {
         SelfTestClient.initClient();
+        ClientGameTestRunner.initClient();
 
         ClientCommandHandler.init();
         TagConventionLogWarningClient.init();

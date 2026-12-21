@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -91,6 +92,15 @@ public final class GameTestRegistration {
                 } catch (GameTestAssertException assertion) {
                     ((MutableTestFramework) framework).tests().setStatus(test.id(), Test.Status.failed("GameTest failure: " + assertion.getMessage(), assertion));
                     throw assertion;
+                } catch (Throwable error) {
+                    // Vanilla only catches GameTestException around a running test: without wrapping,
+                    // any other failure (an AssertionError from an assertion helper, an NPE in user
+                    // code) escapes into the game loop and crashes the game instead of failing the test.
+                    GameTestAssertException failure = new GameTestAssertException(Component.literal(
+                            error.getMessage() == null ? error.toString() : error.getMessage()), 0);
+                    failure.initCause(error);
+                    ((MutableTestFramework) framework).tests().setStatus(test.id(), Test.Status.failed("GameTest failure: " + failure.getMessage(), failure));
+                    throw failure;
                 }
             } catch (GameTestAssertException exception) {
                 framework.setEnabled(test, false, null);
@@ -138,6 +148,17 @@ public final class GameTestRegistration {
                 for (TestEntry testEntry : entry.getValue()) {
                     var test = testEntry.test;
                     var game = testEntry.gameTestData();
+                    // Client-only tests need a client to run against; on a dedicated server there is
+                    // none, so they are not registered at all.
+                    if (game.clientOnly() && Minecraft.getInstance() == null) {
+                        continue;
+                    }
+                    // Server-only tests assert dedicated game test server semantics that the
+                    // integrated server does not reproduce; on a client there is no dedicated
+                    // server, so they are not registered at all.
+                    if (game.serverOnly() && Minecraft.getInstance() != null) {
+                        continue;
+                    }
                     event.registerTest(
                             framework.id().withSuffix("/" + test.id().toLowerCase(Locale.ROOT)),
                             new Instance(new TestData<>(

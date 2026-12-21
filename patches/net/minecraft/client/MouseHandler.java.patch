@@ -114,6 +114,19 @@
              double dx = this.smoothTurnX.getNewDeltaValue(this.accumulatedDX * sens, mousea * sens);
              double dy = this.smoothTurnY.getNewDeltaValue(this.accumulatedDY * sens, mousea * sens);
              xo = dx;
+@@ -429,7 +_,11 @@
+                 this.xpos = this.minecraft.getWindow().getScreenWidth() / 2.0;
+                 this.ypos = this.minecraft.getWindow().getScreenHeight() / 2.0;
+                 InputConstants.grabMouse(this.minecraft.getWindow(), this.xpos, this.ypos);
+-                this.minecraft.gui.setScreen(null);
++                // Neo: don't close the current screen while a client game test run is in progress;
++                // focus changes would otherwise close screens tests opened.
++                if (!net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning()) {
++                    this.minecraft.gui.setScreen(null);
++                }
+                 this.minecraft.missTime = 10000;
+                 this.ignoreFirstMove = true;
+             }
 @@ -456,6 +_,16 @@
          double y = this.getScaledYPos(window) - 8.0;
          String text = String.format(Locale.ROOT, "%.0f,%.0f", x, y);

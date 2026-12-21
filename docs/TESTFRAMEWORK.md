@@ -224,3 +224,89 @@ or, if you want to use an empty template, you may use the `@EmptyTemplate` annot
 - a `floor: boolean` - if `true`, the template will have an iron floor, as such increasing the height by one, defaulting to `false`.
 
 For a guide on GameTests, see [this guide](NEOGAMETESTS.md).
+
+### Client tests
+
+Game tests can also run on the client: when `neoforge.clientGametest` is set to `true`, the client game test runner bootstraps a singleplayer world with a joined player, runs every registered game test against the integrated server on the server thread, and exits the JVM with the number of failed required tests - the same exit code contract as the game test server.
+
+Client state (screens, rendering, input) lives on the render thread, while game test logic runs on the server thread. `ClientGameTestHelper` - the helper client game tests receive - bridges the two, so a client test takes the helper like any other game test:
+
+- `runOnClient(Runnable)` and `computeOnClient(Callable<T>)` hop to the render thread and block until the action completed (30 second timeout);
+- `waitFor(BooleanSupplier, int timeoutTicks)` (and the default-timeout overload) polls a condition on the render thread until it holds or the timeout elapses;
+- `waitForScreen(@Nullable Class<? extends Screen>)` waits until a screen of that class is shown, or - with `null` - until no screen is shown;
+- `setScreen(@Nullable Screen)` shows (or closes) a screen on the client;
+- `waitTicks(int)` waits until the integrated world has advanced by the given number of game ticks;
+- `waitForChunksDownloaded(ChunkPos)` waits until the chunk at the position is fully downloaded from the integrated server;
+- `restoreDefaultGameOptions()` re-applies the deterministic client game test options (no clouds, no chunk fade-in, reduced render distance, no music, ...), which the runner applies before the tests start.
+
+The runner also makes captured frames deterministic: chat is silenced and the test framework overlay is hidden while a client run is in progress, screenshot captures wait for the toast HUD to settle unless the options include toasts, and an open screen never pauses the integrated server.
+
+`helper.getInput()` simulates input: synthetic key and mouse events go through the same handler entry points real input uses, so key mappings, movement and screen clicks react exactly as they would to a real press. Held keys are also visible to vanilla's direct keyboard-state queries (`Minecraft#hasShiftDown` &amp; co) while a run is active; most reactions only happen on the next tick, so wait a tick before asserting. Sequences get input steps too - `thenHoldKey`, `thenReleaseKey` and `thenHoldKeyFor` - so simulated input composes with the rest of a sequence:
+
+```java
+@GameTest(clientOnly = true)
+@TestHolder(description = "Simulates holding the walk key")
+static void walkTest(final ClientGameTestHelper helper) {
+    helper.startSequence()
+        .thenHoldKeyFor(InputConstants.KEY_W, 20)
+        .thenSucceed();
+}
+```
+
+Also available on `TestInput`: `pressKey`/`pressMouse` (press plus a tick wait), `holdKeyFor`/`holdMouseFor` (hold for N ticks), `typeChar`/`typeChars` for typing into widgets, `scroll`, `setCursorPos`/`moveCursor` in GUI coordinates, `lookAt`, and `holdControl`/`holdShift`/`holdAlt`.
+
+Screenshots compare a captured frame against a template image in your mod's resources, so rendering changes become visible test failures instead of manual eyeballing:
+
+```java
+@GameTest(clientOnly = true)
+@EmptyTemplate
+@TestHolder(description = "Asserts the GUI renders as expected")
+static void guiScreenshotTest(final ClientGameTestHelper helper) {
+    // Draw an opaque background: the world behind a translucent screen differs between
+    // runs (weather, wandering entities), which would make the comparison meaningless.
+    Screen screen = new Screen(Component.translatable("menu.game")) {
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
+        }
+
+        @Override
+        public void extractBackground(GuiGraphicsExtractor graphics) {
+            graphics.fillGradient(0, 0, this.width, this.height, 0xFF000000 | 0x101420, 0xFF000000 | 0x1E2A47);
+        }
+    };
+    helper.setScreen(screen);
+    helper.waitForScreen(screen.getClass());
+    helper.assertScreenshotEquals("templates/gui-screen.png");
+    helper.setScreen(null);
+    helper.succeed();
+}
+```
+
+`assertScreenshotEquals` captures the current frame and compares it against `templates/<name>.png` resolved from your mod's resources (classpath); the match is fuzzy (mean-squared-difference with a tolerance), grayscale and region restricted via `ScreenshotComparisonOptions`. When the template does not exist yet, the current frame is saved as the baseline (into your mod's resources directory when it is a writable source directory), which is how you generate baselines; compare them under the same rendering backend as CI (mesa software rendering) before committing. `assertScreenshotContains` searches the frame for a smaller template and returns the match position. Captured frames wait for the toast HUD to settle so baselines never depend on transient toasts; the options carry a toast control (`includeToasts`, or `withIncludeToasts()` for comparisons) for tests that verify toasts themselves, and mods can cancel `ToastAddEvent` in their own code to suppress toasts entirely.
+
+Tests using the helper should be marked `@GameTest(clientOnly = true)`: they are only registered when a client is present, and only run in a client game test run.
+
+```java
+@GameTest(clientOnly = true)
+@EmptyTemplate
+@TestHolder(description = "Asserts client state through the helper")
+static void clientStateTest(final ClientGameTestHelper helper) {
+    helper.waitFor(() -> Minecraft.getInstance().player != null, 100);
+    helper.succeed();
+}
+```
+
+Tests whose semantics only hold against a dedicated game test server - chunk event ordering, player permission changes - can misbehave against the integrated server that a client run uses. Mark them `@GameTest(serverOnly = true)`: they are only registered when a dedicated server is present, and client game test runs skip them.
+
+To run client game tests in your own mod, add a client run that passes `-Dneoforge.enableGameTest=true -Dneoforge.clientGametest=true` (or the equivalent `systemProperty` entries of your build script's run configuration), and run its task headless in CI - wrap it in `xvfb-run` if your stack's window layer needs a display - then upload the run's logs on failure:
+
+```yaml
+      - name: Run client game tests
+        run: xvfb-run ./gradlew runGameTestClient
+      - name: Upload client game test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-gametest-logs
+          path: runs/gameTestClient/logs/
+```
