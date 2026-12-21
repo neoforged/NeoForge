@@ -53,8 +53,14 @@ public final class ClientGametestTests {
     static void waitForScreenTest(final ClientGameTestHelper helper) {
         Screen screen = blankScreen();
         helper.setScreen(screen);
-        helper.waitForScreen(screen.getClass());
-        helper.setScreen(null);
+        try {
+            helper.waitForScreen(screen.getClass());
+        } finally {
+            // A failing wait must not leak the screen into the next test: vanilla routes keyboard
+            // input to the open screen, so a leaked screen silently swallows the next test's
+            // simulated keys.
+            helper.runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
+        }
         helper.succeed();
     }
 
@@ -93,13 +99,20 @@ public final class ClientGametestTests {
     static void screenshotTest(final ClientGameTestHelper helper) {
         Screen screen = blankScreen();
         helper.setScreen(screen);
-        helper.waitForScreen(screen.getClass());
-        // Let the screen actually render for a few frames first: capturing immediately can race
-        // with the frame queue and grab the world behind the not-yet-drawn screen.
-        helper.waitTicks(2);
-        // On the first run the current frame is saved as the baseline; later runs compare against it.
-        helper.assertScreenshotEquals("templates/gui_screen.png");
-        helper.setScreen(null);
+        try {
+            helper.waitForScreen(screen.getClass());
+            // Let the screen actually render for a few frames first: capturing immediately can race
+            // with the frame queue and grab the world behind the not-yet-drawn screen.
+            helper.waitTicks(2);
+            // On the first run the current frame is saved as the baseline; later runs compare
+            // against it.
+            helper.assertScreenshotEquals("templates/gui_screen.png");
+        } finally {
+            // A failing capture must not leak the screen into the next test: vanilla routes
+            // keyboard input to the open screen, so a leaked screen silently swallows the next
+            // test's simulated keys.
+            helper.runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
+        }
         helper.succeed();
     }
 
@@ -117,8 +130,14 @@ public final class ClientGametestTests {
             minecraft.pauseGame(false);
             return new Boolean[] { minecraft.isPaused(), minecraft.gui.screen() == screenUnderTest };
         });
-        helper.assertTrue(!outcome[0], "The pause attempt was not vetoed; the game is paused during a test run");
-        helper.assertTrue(outcome[1], "The screen under test was replaced by the pause menu");
+        try {
+            helper.assertTrue(!outcome[0], "The pause attempt was not vetoed; the game is paused during a test run");
+            helper.assertTrue(outcome[1], "The screen under test was replaced by the pause menu");
+        } finally {
+            // Close the screen under test: leaking it would route the next test's keyboard input
+            // into it instead of the game.
+            helper.runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
+        }
         helper.succeed();
     }
 

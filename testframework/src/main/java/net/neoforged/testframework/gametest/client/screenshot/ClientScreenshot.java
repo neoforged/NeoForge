@@ -207,15 +207,22 @@ public final class ClientScreenshot {
      * Captures the client window on the render thread and waits for the asynchronous capture to
      * finish. The returned image is owned by the caller and must be closed.
      * <p>
-     * Unless toasts are included, the capture defers while the toast HUD is busy - a toast queued
-     * for display or on screen - so the captured pixels never depend on transient HUD content.
-     * The busy check and the capture happen in the same render-thread task, which is what makes
-     * the frame deterministic.
+     * Unless toasts are included, the HUD is cleared and the capture defers while the toast HUD
+     * is busy - a toast queued for display or on screen - so the captured pixels never depend on
+     * transient HUD content, including toasts that failed to retire from an earlier test. The
+     * clear, the busy check and the capture happen in the same render-thread task, which is what
+     * makes the frame deterministic.
      */
     private static NativeImage captureScreen(int downscaleFactor, boolean includeToasts) {
         CompletableFuture<NativeImage> future = new CompletableFuture<>();
         ClientGameTestHooks.computeOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
+            if (!includeToasts) {
+                // Drop anything queued or on screen before capturing: a toast stuck on screen
+                // (a render path that failed to retire it) would otherwise keep the HUD busy
+                // for the whole guard window and fail the capture.
+                minecraft.gui.toastManager().clear();
+            }
             captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, new long[1]);
             return null;
         });
