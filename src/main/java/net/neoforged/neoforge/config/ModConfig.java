@@ -85,7 +85,7 @@ public final class ModConfig {
         /// This is loaded on both sides at an unspecified time before mod-loading completes.
         ///
         /// As this is non-synchronized, config values may differ between the server and client. Therefore, mods should
-        /// not use this for any logic that must remain consistent between the server and the client; prefer [#SERVER]
+        /// not use this for any logic that must remain consistent between the server and the client; prefer [#SYNCED]
         /// for that instead.
         ///
         /// These are stored in the [global configuration directory][FMLConfig#defaultConfigPath()].
