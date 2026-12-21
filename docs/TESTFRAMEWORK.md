@@ -296,6 +296,8 @@ static void clientStateTest(final ClientGameTestHelper helper) {
 }
 ```
 
+Tests whose semantics only hold against a dedicated game test server - chunk event ordering, player permission changes - can misbehave against the integrated server that a client run uses. Mark them `@GameTest(serverOnly = true)`: they are only registered when a dedicated server is present, and client game test runs skip them.
+
 To run client game tests in your own mod, add a client run that passes `-Dneoforge.enableGameTest=true -Dneoforge.clientGametest=true` (or the equivalent `systemProperty` entries of your build script's run configuration), and run its task headless in CI - wrap it in `xvfb-run` if your stack's window layer needs a display - then upload the run's logs on failure:
 
 ```yaml

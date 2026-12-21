@@ -181,7 +181,7 @@ public class LevelEventTests {
     }
 
     // A few attempts, in case the chunk picked below exists from an earlier run of a kept level
-    @GameTest(attempts = 3)
+    @GameTest(attempts = 3, serverOnly = true)
     @EmptyTemplate
     @TestHolder(description = "Tests if the ChunkEvent.Load event tells freshly generated chunks apart from chunks loaded again")
     static void chunkLoadEvent(final DynamicTest test) {

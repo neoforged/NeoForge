@@ -153,6 +153,12 @@ public final class GameTestRegistration {
                     if (game.clientOnly() && Minecraft.getInstance() == null) {
                         continue;
                     }
+                    // Server-only tests assert dedicated game test server semantics that the
+                    // integrated server does not reproduce; on a client there is no dedicated
+                    // server, so they are not registered at all.
+                    if (game.serverOnly() && Minecraft.getInstance() != null) {
+                        continue;
+                    }
                     event.registerTest(
                             framework.id().withSuffix("/" + test.id().toLowerCase(Locale.ROOT)),
                             new Instance(new TestData<>(

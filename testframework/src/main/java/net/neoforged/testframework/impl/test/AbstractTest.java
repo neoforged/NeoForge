@@ -113,7 +113,8 @@ public abstract class AbstractTest implements Test {
                 gameTest.required(), gameTest.attempts(), gameTest.requiredSuccesses(),
                 this::onGameTest, gameTest.timeoutTicks(), gameTest.setupTicks(),
                 StructureUtils.getRotationForRotationSteps(gameTest.rotationSteps()),
-                gameTest.skyAccess(), gameTest.padding(), gameTest.manualOnly(), gameTest.clientOnly());
+                gameTest.skyAccess(), gameTest.padding(), gameTest.manualOnly(), gameTest.clientOnly(),
+                gameTest.serverOnly());
     }
 
     protected String gameTestTemplate(GameTest gameTest) {

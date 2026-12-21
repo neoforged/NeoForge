@@ -204,7 +204,7 @@ public class PlayerEventTests {
                 .thenSucceed());
     }
 
-    @GameTest
+    @GameTest(serverOnly = true)
     @EmptyTemplate
     @TestHolder(description = "Tests if the PermissionsChangedEvent is fired, by preventing players from being de-op'd")
     static void permissionsChangedEvent(final DynamicTest test) {
