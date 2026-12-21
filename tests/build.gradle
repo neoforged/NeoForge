@@ -102,6 +102,9 @@ neoDev {
             systemProperty("neoforge.enableGameTest", "true")
             systemProperty("neoforge.clientGametest", "true")
             systemProperty("eventbus.checkTypesOnDispatch", "true")
+            // renderpearl rejects CPU Vulkan devices by default and the CI runners have no GPU,
+            // so the software stack (lavapipe) is only selectable with this property.
+            systemProperty("renderpearl.vulkan.allowcpudevice", "true")
         }
         data {
             clientData()
