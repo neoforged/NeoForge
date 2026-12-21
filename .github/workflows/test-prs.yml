@@ -37,18 +37,18 @@ jobs:
         run: ./gradlew :tests:runGameTestServer
 
       - name: Install software rendering
-        run: sudo apt-get update && sudo apt-get install xvfb libgl1 libgl1-mesa-dri
+        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers
 
       # The graphics backend is selected through the run's game directory options.txt, which the
-      # runner's exit path never rewrites. Only OpenGL is exercised: renderpearl rejects CPU
-      # Vulkan devices (lavapipe) and the runners have no GPU, so a Vulkan client run can never
-      # start here. With a missing or broken GL stack the client used to idle forever instead
-      # of exiting, which is why this step carries a timeout.
-      - name: Run client game tests with OpenGL
+      # runner's exit path never rewrites. Only software Vulkan (lavapipe) is exercised: the
+      # OpenGL backend cannot create a GLX visual on the GPU-less runners, while lavapipe works
+      # headless, as the production client self-test below already proves. The step carries a
+      # timeout because a failing backend leaves the client idling instead of exiting.
+      - name: Run client game tests with Vulkan
         timeout-minutes: 25
         run: |
           mkdir -p tests/runs/gameTestClient
-          echo 'preferredGraphicsBackend:"opengl"' > tests/runs/gameTestClient/options.txt
+          echo 'preferredGraphicsBackend:"vulkan"' > tests/runs/gameTestClient/options.txt
           xvfb-run ./gradlew :tests:runGameTestClient
 
       - name: Run JUnit tests with Gradle
