@@ -220,6 +220,8 @@
   "neoforge.configgui.splitPacketMaxSizeLimitMb.tooltip": "The maximum allowed size for reassembled packets, expressed in MB; larger packets will cause the client to be disconnected.",
   "neoforge.configgui.maxAdhocChannelLimit": "Maximum ad-hoc channel limit",
   "neoforge.configgui.maxAdhocChannelLimit.tooltip": "The maximum number of ad-hoc channels that can be registered for any given network connection.",
+  "neoforge.configgui.maxConfigBackups": "Maximum Retained Configuration Backups",
+  "neoforge.configgui.maxConfigBackups.tooltip": "The maximum number of backups to be kept for config files.\nA new backup is made every time the config file is corrected (because of missing or invalid values).\nIf the maximum is reached, then the oldest backup is deleted.",
   "neoforge.configgui.useCombinedDepthStencilAttachment": "Use combined DEPTH_STENCIL Attachment",
   "neoforge.configgui.useCombinedDepthStencilAttachment.tooltip": "Set to true to use a combined DEPTH_STENCIL attachment instead of two separate ones.",
   "neoforge.configgui.skipModdedSplashesIfVanillaModified": "Skip modded splashes if vanilla splashes are modified",

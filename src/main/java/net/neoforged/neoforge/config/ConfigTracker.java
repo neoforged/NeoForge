@@ -278,8 +278,7 @@ public class ConfigTracker {
     }
 
     private static void backUpConfig(Path commentedFileConfig) {
-        backUpConfig(commentedFileConfig,
-                5); //TODO: Think of a way for mods to set their own preference (include a sanity check as well, no disk stuffing)
+        backUpConfig(commentedFileConfig, NeoForgeStartupConfig.INSTANCE.maxConfigBackups());
     }
 
     private static void backUpConfig(Path commentedFileConfig, int maxBackups) {
