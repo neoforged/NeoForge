@@ -34,7 +34,7 @@
 +                        // Neo: ignore the pause hotkey while a client game test run is in progress;
 +                        // a stray Escape would otherwise replace the screen under test with the
 +                        // pause menu.
-+                        if (!net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isClientGameTestRunning()) {
++                        if (!net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning()) {
 +                            this.minecraft.pauseGame(debugModifierDown);
 +                        }
                          didDebugAction = debugModifierDown;

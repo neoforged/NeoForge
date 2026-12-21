@@ -5,8 +5,8 @@
 
 package net.neoforged.testframework.gametest.client;
 
-import java.util.function.Function;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.function.Function;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
@@ -14,7 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Simulated client input for client game tests, obtained via
- * {@link ClientGameTestContext#getInput()}.
+ * {@link ClientGameTestHelper#getInput()}.
  * <p>
  * Synthetic events are dispatched through the same handler entry points real SDL input uses, so the
  * game reacts exactly as it would to a real key press: key mappings update, movement follows, screens
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
  * (e.g. {@code Minecraft#hasShiftDown}) while a client game test run is active.
  * <p>
  * Most reactions happen on the next client tick: after pressing, wait a tick
- * ({@link ClientGameTestContext#waitTicks(int)}) before asserting on the result.
+ * ({@link ClientGameTestHelper#waitTicks(int)}) before asserting on the result.
  */
 @ApiStatus.NonExtendable
 public interface TestInput {

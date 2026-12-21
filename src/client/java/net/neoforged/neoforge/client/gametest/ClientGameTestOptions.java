@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-package net.neoforged.neoforge.gametest.client;
+package net.neoforged.neoforge.client.gametest;
 
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -19,8 +19,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @ApiStatus.Internal
 public final class ClientGameTestOptions {
-    private ClientGameTestOptions() {
-    }
+    private ClientGameTestOptions() {}
 
     /**
      * Applies the deterministic client game test game options. Must be called on the render thread.

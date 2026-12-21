@@ -6,8 +6,8 @@
      public static boolean isKeyDown(int key) {
 +        // Neo: client game tests hold keys without real SDL events; while a run is active let their
 +        // synthetic state win, so e.g. Minecraft#hasShiftDown sees simulated input.
-+        if (net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isClientGameTestRunning()) {
-+            return net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isTestKeyDown(key);
++        if (net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning()) {
++            return net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isTestKeyDown(key);
 +        }
          ByteBuffer keyboardState = SDLKeyboard.SDL_GetKeyboardState();
          return keyboardState != null && keyboardState.get(key) != 0;

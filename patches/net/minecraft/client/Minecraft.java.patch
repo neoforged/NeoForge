@@ -177,7 +177,7 @@
 +        // progress: custom screens count as pause screens by default, which would stall the
 +        // integrated server's game clock and time out every test wait.
 +        boolean pause = this.hasSingleplayerServer() && this.gui.isPausing() && !this.singleplayerServer.isPublished()
-+                && !net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isClientGameTestRunning();
++                && !net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning();
 +        if (pause != this.pause && !net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePre(pause)) {
 +            this.pause = pause;
 +            net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePost(pause);

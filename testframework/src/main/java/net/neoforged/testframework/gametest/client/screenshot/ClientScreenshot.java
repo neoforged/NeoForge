@@ -5,6 +5,8 @@
 
 package net.neoforged.testframework.gametest.client.screenshot;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -21,14 +23,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.gametest.ClientGameTestHooks;
 import net.neoforged.neoforgespi.locating.IModFile;
-import net.neoforged.testframework.gametest.client.ClientGameTestContext;
 import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -37,7 +37,7 @@ import org.slf4j.Logger;
  * Screenshot capture and comparison helpers for client game tests.
  * <p>
  * All methods are static and must be called on the game test (server) thread; every client access
- * is hopped to the render thread through {@link ClientGameTestContext#computeOnClient(java.util.concurrent.Callable)},
+ * is hopped to the render thread through {@link ClientGameTestHooks#computeOnClient(java.util.concurrent.Callable)},
  * and the capture itself is asynchronous on the render thread, so these methods block the calling
  * thread until the capture finished. Screenshots are saved to the game's {@code screenshots}
  * directory - the same place vanilla F2 screenshots go.
@@ -48,7 +48,7 @@ import org.slf4j.Logger;
  * workspaces, a jar for installed mods). Mod containers do not expose their class loaders
  * through the public API, so resources are read from the mod file location instead, which is
  * equivalent for resource lookup and additionally tells us where to write baselines back to.</li>
- * <li>{@link ClientGameTestContext}'s class loader - in development workspaces the test mod and
+ * <li>This class's class loader - in development workspaces the test mod and
  * the test framework usually live on the same classpath.</li>
  * <li>The system class loader.</li>
  * </ol>
@@ -67,8 +67,7 @@ public final class ClientScreenshot {
     /** How long to wait for an asynchronous screenshot capture to finish, in game ticks (15 s). */
     private static final int CAPTURE_TIMEOUT_TICKS = 300;
 
-    private ClientScreenshot() {
-    }
+    private ClientScreenshot() {}
 
     /**
      * Captures a screenshot of the client window with the given options and saves it to the game's
@@ -107,7 +106,7 @@ public final class ClientScreenshot {
      *
      * @param options The comparison options
      * @throws AssertionError if the template is not fully opaque, the screenshot does not match,
-     *         or a missing baseline could not be written into the mod's resources
+     *                        or a missing baseline could not be written into the mod's resources
      */
     public static void assertScreenshotEquals(ScreenshotComparisonOptions options) {
         Objects.requireNonNull(options, "options");
@@ -119,8 +118,8 @@ public final class ClientScreenshot {
         }
 
         try (NativeImage templateImage = template;
-             NativeImage screenshot = captureScreen(1);
-             NativeImage target = comparisonTarget(screenshot, options.region())) {
+                NativeImage screenshot = captureScreen(1);
+                NativeImage target = comparisonTarget(screenshot, options.region())) {
 
             if (target.getWidth() != templateImage.getWidth() || target.getHeight() != templateImage.getHeight()) {
                 Path actual = saveScreenshot(screenshot, templateBaseName(options.templateResource()) + ".actual");
@@ -155,7 +154,7 @@ public final class ClientScreenshot {
      * @param options The comparison options
      * @return The position of the template in the screenshot, in window coordinates
      * @throws AssertionError if the template is not fully opaque, is not contained in the
-     *         screenshot, or a missing baseline could not be written into the mod's resources
+     *                        screenshot, or a missing baseline could not be written into the mod's resources
      */
     public static Vector2i assertScreenshotContains(ScreenshotComparisonOptions options) {
         Objects.requireNonNull(options, "options");
@@ -168,8 +167,8 @@ public final class ClientScreenshot {
         }
 
         try (NativeImage templateImage = template;
-             NativeImage screenshot = captureScreen(1);
-             NativeImage target = comparisonTarget(screenshot, options.region())) {
+                NativeImage screenshot = captureScreen(1);
+                NativeImage target = comparisonTarget(screenshot, options.region())) {
 
             Vector2i match = findMatch(target, templateImage, options);
             if (match == null) {
@@ -190,14 +189,14 @@ public final class ClientScreenshot {
      */
     private static NativeImage captureScreen(int downscaleFactor) {
         CompletableFuture<NativeImage> future = new CompletableFuture<>();
-        ClientGameTestContext.computeOnClient(() -> {
+        ClientGameTestHooks.computeOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), downscaleFactor, future::complete);
             return null;
         });
 
         try {
-            ClientGameTestContext.waitFor(future::isDone, CAPTURE_TIMEOUT_TICKS);
+            ClientGameTestHooks.waitFor(future::isDone, CAPTURE_TIMEOUT_TICKS);
         } catch (IllegalStateException e) {
             throw new AssertionError("Screenshot capture did not finish within " + CAPTURE_TIMEOUT_TICKS + " ticks", e);
         }
@@ -231,7 +230,7 @@ public final class ClientScreenshot {
 
         // 2. The test framework's class loader (development workspaces: one classpath),
         // 3. the system class loader
-        for (ClassLoader loader : new ClassLoader[]{ClientGameTestContext.class.getClassLoader(), ClassLoader.getSystemClassLoader()}) {
+        for (ClassLoader loader : new ClassLoader[] { ClientScreenshot.class.getClassLoader(), ClassLoader.getSystemClassLoader() }) {
             if (loader == null) {
                 continue;
             }
@@ -362,7 +361,7 @@ public final class ClientScreenshot {
         String templateResource = options.templateResource();
 
         try (NativeImage screenshot = captureScreen(1);
-             NativeImage target = comparisonTarget(screenshot, options.region())) {
+                NativeImage target = comparisonTarget(screenshot, options.region())) {
 
             Path actual = saveScreenshot(target, templateBaseName(templateResource) + ".actual");
             LOGGER.info("Template resource '{}' does not exist; saved the current {} to '{}'",

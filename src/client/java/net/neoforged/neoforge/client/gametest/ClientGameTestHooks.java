@@ -3,19 +3,20 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-package net.neoforged.neoforge.gametest.client;
+package net.neoforged.neoforge.client.gametest;
 
+import com.mojang.logging.LogUtils;
 import java.util.Set;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import com.mojang.logging.LogUtils;
+import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
-import org.slf4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
+import org.slf4j.Logger;
 
 /**
  * Cross-thread hops for client game tests. Game test logic runs on the server thread, while client
@@ -25,6 +26,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 public final class ClientGameTestHooks {
     private static final long TIMEOUT_SECONDS = 30;
+    private static final int DEFAULT_TIMEOUT_TICKS = 10 * 20;
     private static final Logger LOGGER = LogUtils.getLogger();
     private static volatile boolean clientGameTestRunning;
 
@@ -80,8 +82,7 @@ public final class ClientGameTestHooks {
         TEST_KEYS_DOWN.clear();
     }
 
-    private ClientGameTestHooks() {
-    }
+    private ClientGameTestHooks() {}
 
     /**
      * Runs the given runnable on the render thread, blocking the calling thread until it completed.
@@ -99,7 +100,7 @@ public final class ClientGameTestHooks {
      * run the action inline instead of queueing it.
      *
      * @throws IllegalStateException if the action did not finish within the timeout or the wait was
-     * interrupted; the exception's cause is the action's failure
+     *                               interrupted; the exception's cause is the action's failure
      */
     public static <T> T computeOnClient(Callable<T> action) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -146,5 +147,50 @@ public final class ClientGameTestHooks {
         } catch (ExecutionException e) {
             throw new IllegalStateException("Client game test action failed", e.getCause());
         }
+    }
+
+    /**
+     * Waits until the condition holds - checked on the render thread - or fails after the default
+     * timeout.
+     */
+    public static void waitFor(BooleanSupplier condition) {
+        waitFor(condition, DEFAULT_TIMEOUT_TICKS);
+    }
+
+    /**
+     * Waits until the condition holds - checked on the render thread - or fails after the timeout.
+     *
+     * @param timeoutTicks how many game ticks (at 20 ticks per second) to wait for the condition
+     */
+    public static void waitFor(BooleanSupplier condition, int timeoutTicks) {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(50L * timeoutTicks);
+        while (true) {
+            if (computeOnClient(condition::getAsBoolean)) {
+                return;
+            }
+            if (System.nanoTime() > deadline) {
+                throw new IllegalStateException("Condition was not met within " + timeoutTicks + " ticks");
+            }
+            try {
+                Thread.sleep(1);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while waiting for the condition", e);
+            }
+        }
+    }
+
+    /**
+     * Waits until the integrated world has advanced by the given number of game ticks.
+     */
+    public static void waitTicks(int ticks) {
+        long start = computeOnClient(() -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft.level == null) {
+                throw new IllegalStateException("No world is loaded, cannot wait for ticks");
+            }
+            return minecraft.level.getGameTime();
+        });
+        waitFor(() -> Minecraft.getInstance().level.getGameTime() >= start + ticks, ticks + DEFAULT_TIMEOUT_TICKS);
     }
 }

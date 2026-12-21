@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
-package net.neoforged.neoforge.gametest.client;
+package net.neoforged.neoforge.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.util.Collection;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -32,10 +34,10 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ToastAddEvent;
-import net.neoforged.neoforge.gametest.GameTestRules;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestRules;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -62,10 +64,15 @@ public final class ClientGameTestRunner {
     // Written on the server thread when the tests start, polled on the render thread.
     private static volatile @Nullable MultipleTestTracker tracker;
     // Set once finish() starts tearing the run down.
-    private static boolean finished;
+    private static volatile boolean finished;
+    // When world creation was requested, for the stuck-creation check below.
+    private static volatile long worldRequestNanos;
+    // Hard bound on the whole run: a hung wait would otherwise burn the CI job for hours.
+    private static final long OVERALL_TIMEOUT_NANOS = TimeUnit.MINUTES.toNanos(30);
+    // Grace period for world creation before declaring it failed.
+    private static final long WORLD_CREATION_TIMEOUT_NANOS = TimeUnit.MINUTES.toNanos(5);
 
-    private ClientGameTestRunner() {
-    }
+    private ClientGameTestRunner() {}
 
     /**
      * @return whether client game tests should run in this JVM
@@ -100,6 +107,12 @@ public final class ClientGameTestRunner {
         });
         NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPost);
+        // Hard bound on the whole run: a hung wait (a world creation that falls back to a menu,
+        // a render-thread hop that never completes, a tracker that never finishes) would
+        // otherwise burn the CI job for hours. Daemon thread: it never holds the JVM open.
+        Thread watchdog = new Thread(ClientGameTestRunner::overallWatchdog, "ClientGameTestWatchdog");
+        watchdog.setDaemon(true);
+        watchdog.start();
     }
 
     private static void onClientTickPre(ClientTickEvent.Pre event) {
@@ -138,19 +151,33 @@ public final class ClientGameTestRunner {
                     started = true;
                     // Level#getBlockEntity only answers on the world's own thread, and the test
                     // framework creates its test instance blocks through it; run the start-up
-                    // where the vanilla game test server runs it.
-                    server.executeIfPossible(() -> startTests(minecraft, server));
+                    // where the vanilla game test server runs it. A rejection means the server is
+                    // already shutting down: the run can never start.
+                    try {
+                        server.executeIfPossible(() -> startTests(minecraft, server));
+                    } catch (RejectedExecutionException e) {
+                        LOGGER.error("Client game test server rejected the test start-up; the run cannot continue.", e);
+                        System.exit(-1);
+                    }
                 }
-            } else if (minecraft.level == null && minecraft.gui.screen() == null) {
-                // createFreshLevel failed to load the world and dropped back to no screen.
-                LOGGER.error("Client game test world creation failed; no world to run tests against.");
-                System.exit(-1);
-            }
+            } else if (minecraft.level == null
+                    && (minecraft.gui.screen() instanceof TitleScreen || minecraft.gui.screen() instanceof SelectWorldScreen)
+                    && System.nanoTime() - worldRequestNanos > WORLD_CREATION_TIMEOUT_NANOS) {
+                        // createFreshLevel fell back to a menu instead of loading a world.
+                        LOGGER.error("Client game test world creation failed; no world to run tests against.");
+                        System.exit(-1);
+                    } else
+                if (minecraft.level == null && minecraft.gui.screen() == null) {
+                    // createFreshLevel failed to load the world and dropped back to no screen.
+                    LOGGER.error("Client game test world creation failed; no world to run tests against.");
+                    System.exit(-1);
+                }
             return;
         }
         // No world yet: create a singleplayer world through the same flow the select world screen uses.
         if (minecraft.gui.screen() instanceof TitleScreen) {
             worldRequested = true;
+            worldRequestNanos = System.nanoTime();
             bootstrapWorld(minecraft);
         }
     }
@@ -170,25 +197,31 @@ public final class ClientGameTestRunner {
     }
 
     private static void startTests(Minecraft minecraft, MinecraftServer server) {
-        Collection<Holder.Reference<GameTestInstance>> tests = minecraft.level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE)
-            .listElements()
-            .filter(holder -> !holder.value().manualOnly())
-            .toList();
-        if (tests.isEmpty()) {
-            LOGGER.error("No game tests are registered, refusing to run client game tests against an empty registry.");
+        try {
+            Collection<Holder.Reference<GameTestInstance>> tests = minecraft.level.registryAccess().lookupOrThrow(Registries.TEST_INSTANCE)
+                    .listElements()
+                    .filter(holder -> !holder.value().manualOnly())
+                    .toList();
+            if (tests.isEmpty()) {
+                LOGGER.error("No game tests are registered, refusing to run client game tests against an empty registry.");
+                System.exit(-1);
+            }
+            Collection<GameTestBatch> batches = GameTestBatchFactory.divideIntoBatches(tests, GameTestBatchFactory.DIRECT, server);
+            // The integrated world is a normal world: apply the same deterministic rules the game test
+            // server uses, so tests see identical world conditions on client and server runs.
+            GameTestRules.apply(server.getGameRules());
+            BlockPos anchor = new BlockPos(minecraft.player.blockPosition().getX(), 4, minecraft.player.blockPosition().getZ());
+            GameTestRunner runner = GameTestRunner.Builder.fromBatches(batches, server)
+                    .newStructureSpawner(new StructureGridSpawner(dimension -> anchor, 8, false))
+                    .build();
+            tracker = new MultipleTestTracker(runner.getTestInfos());
+            LOGGER.info("{} game tests are now running on the client at {}!", tracker.getTotalCount(), anchor.toShortString());
+            runner.start();
+        } catch (Throwable t) {
+            // An exception here would kill the server thread and stall the run silently.
+            LOGGER.error("Failed to start client game tests", t);
             System.exit(-1);
         }
-        Collection<GameTestBatch> batches = GameTestBatchFactory.divideIntoBatches(tests, GameTestBatchFactory.DIRECT, server);
-        // The integrated world is a normal world: apply the same deterministic rules the game test
-        // server uses, so tests see identical world conditions on client and server runs.
-        GameTestRules.apply(server.getGameRules());
-        BlockPos anchor = new BlockPos(minecraft.player.blockPosition().getX(), 4, minecraft.player.blockPosition().getZ());
-        GameTestRunner runner = GameTestRunner.Builder.fromBatches(batches, server)
-            .newStructureSpawner(new StructureGridSpawner(dimension -> anchor, 8, false))
-            .build();
-        tracker = new MultipleTestTracker(runner.getTestInfos());
-        LOGGER.info("{} game tests are now running on the client at {}!", tracker.getTotalCount(), anchor.toShortString());
-        runner.start();
     }
 
     /**
@@ -196,6 +229,32 @@ public final class ClientGameTestRunner {
      */
     public static boolean isActive() {
         return tracker != null && !finished;
+    }
+
+    /**
+     * Hard bound on the whole run: after the timeout, log where the run is stuck and pull the
+     * plug. Anything that hangs - a world creation that falls back to a menu, a render-thread
+     * hop that never completes, a tracker that never finishes - ends the job with a diagnosable
+     * failure instead of burning CI for hours.
+     */
+    private static void overallWatchdog() {
+        try {
+            TimeUnit.MILLISECONDS.sleep(TimeUnit.NANOSECONDS.toMillis(OVERALL_TIMEOUT_NANOS));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        if (finished) {
+            return; // Normal exit already in progress.
+        }
+        LOGGER.error("Client game test run did not finish within {} minutes; forcing exit.", TimeUnit.NANOSECONDS.toMinutes(OVERALL_TIMEOUT_NANOS));
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft != null) {
+            LOGGER.error("Stuck at: level={}, screen={}, worldRequested={}, started={}, trackerDone={}",
+                    minecraft.level != null, minecraft.gui.screen(), worldRequested, started,
+                    tracker != null && tracker.isDone());
+        }
+        System.exit(-1);
     }
 
     private static void finish() {

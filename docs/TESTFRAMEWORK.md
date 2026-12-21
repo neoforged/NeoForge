@@ -229,7 +229,7 @@ For a guide on GameTests, see [this guide](NEOGAMETESTS.md).
 
 Game tests can also run on the client: when `neoforge.clientGametest` is set to `true`, the client game test runner bootstraps a singleplayer world with a joined player, runs every registered game test against the integrated server on the server thread, and exits the JVM with the number of failed required tests - the same exit code contract as the game test server.
 
-Client state (screens, rendering, input) lives on the render thread, while game test logic runs on the server thread. `ClientGameTestContext` bridges the two:
+Client state (screens, rendering, input) lives on the render thread, while game test logic runs on the server thread. `ClientGameTestHelper` - the helper client game tests receive - bridges the two, so a client test takes the helper like any other game test:
 
 - `runOnClient(Runnable)` and `computeOnClient(Callable<T>)` hop to the render thread and block until the action completed (30 second timeout);
 - `waitFor(BooleanSupplier, int timeoutTicks)` (and the default-timeout overload) polls a condition on the render thread until it holds or the timeout elapses;
@@ -241,22 +241,19 @@ Client state (screens, rendering, input) lives on the render thread, while game 
 
 The runner also makes captured frames deterministic: chat is silenced, toast notifications are cancelled and the test framework overlay is hidden while a client run is in progress, and an open screen never pauses the integrated server.
 
-`ClientGameTestContext.getInput()` simulates input: synthetic key and mouse events go through the same handler entry points real input uses, so key mappings, movement and screen clicks react exactly as they would to a real press. Held keys are also visible to vanilla's direct keyboard-state queries (`Minecraft#hasShiftDown` &amp; co) while a run is active; most reactions only happen on the next tick, so wait a tick before asserting:
+`helper.getInput()` simulates input: synthetic key and mouse events go through the same handler entry points real input uses, so key mappings, movement and screen clicks react exactly as they would to a real press. Held keys are also visible to vanilla's direct keyboard-state queries (`Minecraft#hasShiftDown` &amp; co) while a run is active; most reactions only happen on the next tick, so wait a tick before asserting. Sequences get input steps too - `thenHoldKey`, `thenReleaseKey` and `thenHoldKeyFor` - so simulated input composes with the rest of a sequence:
 
 ```java
 @GameTest(clientOnly = true)
 @TestHolder(description = "Simulates holding the walk key")
-static void walkTest(final DynamicTest test) {
-    test.onGameTest(helper -> {
-        ClientGameTestContext.getInput().holdKey(InputConstants.KEY_W);
-        ClientGameTestContext.waitTicks(20);
-        ClientGameTestContext.getInput().releaseKey(InputConstants.KEY_W);
-        helper.succeed();
-    });
+static void walkTest(final ClientGameTestHelper helper) {
+    helper.startSequence()
+        .thenHoldKeyFor(InputConstants.KEY_W, 20)
+        .thenSucceed();
 }
 ```
 
-Also available: `pressKey`/`pressMouse` (press plus a tick wait), `holdKeyFor`/`holdMouseFor` (hold for N ticks), `typeChar`/`typeChars` for typing into widgets, `scroll`, `setCursorPos`/`moveCursor` in GUI coordinates, `lookAt`, and `holdControl`/`holdShift`/`holdAlt`.
+Also available on `TestInput`: `pressKey`/`pressMouse` (press plus a tick wait), `holdKeyFor`/`holdMouseFor` (hold for N ticks), `typeChar`/`typeChars` for typing into widgets, `scroll`, `setCursorPos`/`moveCursor` in GUI coordinates, `lookAt`, and `holdControl`/`holdShift`/`holdAlt`.
 
 Screenshots compare a captured frame against a template image in your mod's resources, so rendering changes become visible test failures instead of manual eyeballing:
 
@@ -264,42 +261,38 @@ Screenshots compare a captured frame against a template image in your mod's reso
 @GameTest(clientOnly = true)
 @EmptyTemplate
 @TestHolder(description = "Asserts the GUI renders as expected")
-static void guiScreenshotTest(final DynamicTest test) {
-    test.onGameTest(helper -> {
-        // Draw an opaque background: the world behind a translucent screen differs between
-        // runs (weather, wandering entities), which would make the comparison meaningless.
-        Screen screen = new Screen(Component.translatable("menu.game")) {
-            @Override
-            public void extractRenderState(GuiGraphicsExtractor graphics) {
-            }
+static void guiScreenshotTest(final ClientGameTestHelper helper) {
+    // Draw an opaque background: the world behind a translucent screen differs between
+    // runs (weather, wandering entities), which would make the comparison meaningless.
+    Screen screen = new Screen(Component.translatable("menu.game")) {
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
+        }
 
-            @Override
-            public void extractBackground(GuiGraphicsExtractor graphics) {
-                graphics.fillGradient(0, 0, this.width, this.height, 0xFF000000 | 0x101420, 0xFF000000 | 0x1E2A47);
-            }
-        };
-        ClientGameTestContext.setScreen(screen);
-        ClientGameTestContext.waitForScreen(screen.getClass());
-        ClientGameTestContext.assertScreenshotEquals("templates/gui-screen.png");
-        ClientGameTestContext.setScreen(null);
-        helper.succeed();
-    });
+        @Override
+        public void extractBackground(GuiGraphicsExtractor graphics) {
+            graphics.fillGradient(0, 0, this.width, this.height, 0xFF000000 | 0x101420, 0xFF000000 | 0x1E2A47);
+        }
+    };
+    helper.setScreen(screen);
+    helper.waitForScreen(screen.getClass());
+    helper.assertScreenshotEquals("templates/gui-screen.png");
+    helper.setScreen(null);
+    helper.succeed();
 }
 ```
 
 `assertScreenshotEquals` captures the current frame and compares it against `templates/<name>.png` resolved from your mod's resources (classpath); the match is fuzzy (mean-squared-difference with a tolerance), grayscale and region restricted via `ScreenshotComparisonOptions`. When the template does not exist yet, the current frame is saved as the baseline (into your mod's resources directory when it is a writable source directory), which is how you generate baselines; compare them under the same rendering backend as CI (mesa software rendering) before committing. `assertScreenshotContains` searches the frame for a smaller template and returns the match position.
 
-Tests using the context should be marked `@GameTest(clientOnly = true)`: they are only registered when a client is present, and only run in a client game test run.
+Tests using the helper should be marked `@GameTest(clientOnly = true)`: they are only registered when a client is present, and only run in a client game test run.
 
 ```java
 @GameTest(clientOnly = true)
 @EmptyTemplate
-@TestHolder(description = "Asserts client state through the context")
-static void clientStateTest(final DynamicTest test) {
-    test.onGameTest(helper -> {
-        ClientGameTestContext.waitFor(() -> ClientGameTestContext.computeOnClient(() -> Minecraft.getInstance().player != null), 100);
-        helper.succeed();
-    });
+@TestHolder(description = "Asserts client state through the helper")
+static void clientStateTest(final ClientGameTestHelper helper) {
+    helper.waitFor(() -> Minecraft.getInstance().player != null, 100);
+    helper.succeed();
 }
 ```
 

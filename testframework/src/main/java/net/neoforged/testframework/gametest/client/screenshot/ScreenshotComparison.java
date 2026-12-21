@@ -5,18 +5,19 @@
 
 package net.neoforged.testframework.gametest.client.screenshot;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.Objects;
 import java.util.stream.IntStream;
-import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Image comparison algorithms for screenshot game tests, ported from Fabric's
- * {@code TestScreenshotComparisonAlgorithms}: exact matching, fuzzy matching by mean squared
- * difference, and a sliding-window "contains" search.
+ * Image comparison algorithms for screenshot game tests: exact matching, fuzzy matching by mean
+ * squared difference, and a sliding-window "contains" search.
+ * <p>
+ * Original code: <a href="https://github.com/FabricMC/fabric-api/blob/26.4.1/fabric-client-gametest-api-v1/src/client/java/net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms.java">FabricMC/fabric-api's TestScreenshotComparisonAlgorithms</a>
  * <p>
  * All searches treat the first image as the haystack and the second as the needle, and return the
  * position of the first match in row-major order, or {@code null} if the needle does not fit into
@@ -28,8 +29,7 @@ import org.jspecify.annotations.Nullable;
  * called from any thread as long as the images are not being rendered into.
  */
 public final class ScreenshotComparison {
-    private ScreenshotComparison() {
-    }
+    private ScreenshotComparison() {}
 
     /**
      * Extracts the grayscale luminance of every pixel, using stb_image's integer approximation of

@@ -5,11 +5,11 @@
 
 package net.neoforged.testframework.gametest.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -20,7 +20,7 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.client.ClientGameTestHooks;
+import net.neoforged.neoforge.client.gametest.ClientGameTestHooks;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -43,7 +43,7 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void holdKey(Function<Options, KeyMapping> keyMappingGetter) {
-        KeyMapping keyMapping = ClientGameTestContext.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
+        KeyMapping keyMapping = ClientGameTestHooks.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
         holdKey(keyMapping);
     }
 
@@ -92,7 +92,7 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void releaseKey(Function<Options, KeyMapping> keyMappingGetter) {
-        KeyMapping keyMapping = ClientGameTestContext.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
+        KeyMapping keyMapping = ClientGameTestHooks.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
         releaseKey(keyMapping);
     }
 
@@ -141,7 +141,7 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void pressKey(Function<Options, KeyMapping> keyMappingGetter) {
-        KeyMapping keyMapping = ClientGameTestContext.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
+        KeyMapping keyMapping = ClientGameTestHooks.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
         pressKey(keyMapping);
     }
 
@@ -149,7 +149,7 @@ public final class TestInputImpl implements TestInput {
     public void pressKey(InputConstants.Key key) {
         holdKey(key);
         releaseKey(key);
-        ClientGameTestContext.waitTicks(1);
+        ClientGameTestHooks.waitTicks(1);
     }
 
     @Override
@@ -169,14 +169,14 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void holdKeyFor(Function<Options, KeyMapping> keyMappingGetter, int ticks) {
-        KeyMapping keyMapping = ClientGameTestContext.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
+        KeyMapping keyMapping = ClientGameTestHooks.computeOnClient(() -> keyMappingGetter.apply(Minecraft.getInstance().options));
         holdKeyFor(keyMapping, ticks);
     }
 
     @Override
     public void holdKeyFor(InputConstants.Key key, int ticks) {
         holdKey(key);
-        ClientGameTestContext.waitTicks(ticks);
+        ClientGameTestHooks.waitTicks(ticks);
         releaseKey(key);
     }
 
@@ -192,7 +192,7 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void lookAt(float yaw, float pitch) {
-        ClientGameTestContext.runOnClient(() -> {
+        ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.player == null) {
                 throw new IllegalStateException("No player to look with");
@@ -204,7 +204,7 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void lookAt(BlockPos pos) {
-        ClientGameTestContext.runOnClient(() -> {
+        ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.player == null) {
                 throw new IllegalStateException("No player to look with");
@@ -215,13 +215,13 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void typeChar(int codePoint) {
-        ClientGameTestContext.runOnClient(() -> Minecraft.getInstance().keyboardHandler.charTyped(
+        ClientGameTestHooks.runOnClient(() -> Minecraft.getInstance().keyboardHandler.charTyped(
                 Minecraft.getInstance().getWindow().handle(), new CharacterEvent(codePoint)));
     }
 
     @Override
     public void typeChars(String chars) {
-        ClientGameTestContext.runOnClient(() -> {
+        ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             long handle = minecraft.getWindow().handle();
             for (int i = 0; i < chars.length(); i++) {
@@ -237,13 +237,13 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void scroll(double xAmount, double yAmount) {
-        ClientGameTestContext.runOnClient(() -> Minecraft.getInstance().mouseHandler.onScroll(
+        ClientGameTestHooks.runOnClient(() -> Minecraft.getInstance().mouseHandler.onScroll(
                 Minecraft.getInstance().getWindow().handle(), xAmount, yAmount));
     }
 
     @Override
     public void setCursorPos(double x, double y) {
-        ClientGameTestContext.runOnClient(() -> {
+        ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             double xScale = toWindowScale(minecraft.getWindow());
             minecraft.mouseHandler.onMove(minecraft.getWindow().handle(), x * xScale, y * xScale, 0.0, 0.0);
@@ -252,7 +252,7 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void moveCursor(double deltaX, double deltaY) {
-        ClientGameTestContext.runOnClient(() -> {
+        ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             double xScale = toWindowScale(minecraft.getWindow());
             double newX = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) + deltaX;
@@ -274,7 +274,7 @@ public final class TestInputImpl implements TestInput {
      * uses, mirroring held keyboard keys into the test-held state vanilla queries directly.
      */
     private static void dispatch(InputConstants.Key key, int action) {
-        ClientGameTestContext.runOnClient(() -> {
+        ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
             long handle = minecraft.getWindow().handle();
             if (key.getType() == InputConstants.Type.KEYBOARD) {

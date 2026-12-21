@@ -17,11 +17,10 @@ import net.minecraft.world.level.gamerules.GameRules;
  */
 public final class GameTestRules {
     private static final FeatureFlagSet TEST_FEATURE_FLAGS = FeatureFlags.REGISTRY
-        .allFlags()
-        .subtract(FeatureFlagSet.of(FeatureFlags.REDSTONE_EXPERIMENTS, FeatureFlags.MINECART_IMPROVEMENTS));
+            .allFlags()
+            .subtract(FeatureFlagSet.of(FeatureFlags.REDSTONE_EXPERIMENTS, FeatureFlags.MINECART_IMPROVEMENTS));
 
-    private GameTestRules() {
-    }
+    private GameTestRules() {}
 
     /**
      * @return new {@link GameRules} with the deterministic test rules applied

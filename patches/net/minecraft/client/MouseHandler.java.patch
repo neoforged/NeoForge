@@ -121,7 +121,7 @@
 -                this.minecraft.gui.setScreen(null);
 +                // Neo: don't close the current screen while a client game test run is in progress;
 +                // focus changes would otherwise close screens tests opened.
-+                if (!net.neoforged.neoforge.gametest.client.ClientGameTestHooks.isClientGameTestRunning()) {
++                if (!net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning()) {
 +                    this.minecraft.gui.setScreen(null);
 +                }
                  this.minecraft.missTime = 10000;

@@ -12,8 +12,8 @@ import org.jspecify.annotations.Nullable;
  * Options for comparing a screenshot against a template image in a client game test.
  * <p>
  * The template is looked up as a classpath resource, e.g. {@code templates/gui.png}, relative to
- * the class loader of the {@link net.neoforged.testframework.gametest.client.ClientGameTestContext}
- * used for the comparison. If that resource does not exist, the current screen is captured and
+ * the class loader of the test framework used for the comparison - see {@link ClientScreenshot}
+ * for the resolution order. If that resource does not exist, the current screen is captured and
  * offered as a new baseline - see {@link ClientScreenshot} for the write-once baseline behavior.
  * <p>
  * By default, screenshots are compared with a fuzzy match that tolerates a 0.5% mean squared
@@ -51,9 +51,9 @@ public record ScreenshotComparisonOptions(String templateResource, boolean grays
     /**
      * A rectangular region of a screenshot, given by its top-left corner and size.
      *
-     * @param x     The minimum X position of the region, in pixels
-     * @param y     The minimum Y position of the region, in pixels
-     * @param width The width of the region, in pixels; must be positive
+     * @param x      The minimum X position of the region, in pixels
+     * @param y      The minimum Y position of the region, in pixels
+     * @param width  The width of the region, in pixels; must be positive
      * @param height The height of the region, in pixels; must be positive
      */
     public record Region(int x, int y, int width, int height) {
@@ -90,9 +90,9 @@ public record ScreenshotComparisonOptions(String templateResource, boolean grays
     /**
      * Returns options that only consider the given region of the screenshot.
      *
-     * @param x     The minimum X position of the region, in pixels
-     * @param y     The minimum Y position of the region, in pixels
-     * @param width The width of the region, in pixels; must be positive
+     * @param x      The minimum X position of the region, in pixels
+     * @param y      The minimum Y position of the region, in pixels
+     * @param width  The width of the region, in pixels; must be positive
      * @param height The height of the region, in pixels; must be positive
      * @return The new options
      */
