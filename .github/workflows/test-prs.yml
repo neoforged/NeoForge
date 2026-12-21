@@ -69,8 +69,25 @@ jobs:
       - name: Run JUnit tests with Gradle
         run: ./gradlew :tests:runUnitTests
 
-      - name: Run production client self-test
-        run: xvfb-run ./gradlew :neoforge:testProductionClient
+      # The self-test runs once per software backend: on the GPU-less runners the default
+      # backend selection silently falls back to Vulkan, so forcing and asserting the
+      # backend per run keeps both legs meaningful.
+      - name: Run production client self-test with Vulkan
+        run: |
+          set -o pipefail
+          xvfb-run ./gradlew :neoforge:testProductionClient -PgraphicsBackend=VULKAN | tee client-prod-vulkan.log
+          grep -q 'Using graphics backend Vulkan' client-prod-vulkan.log
+
+      - name: Run production client self-test with OpenGL
+        timeout-minutes: 15
+        env:
+          SDL_VIDEO_DRIVER: offscreen
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          set -o pipefail
+          CI=false ./gradlew --no-daemon :neoforge:testProductionClient -PgraphicsBackend=OPENGL | tee client-prod-opengl.log
+          grep -q 'Using graphics backend OpenGL' client-prod-opengl.log
+          grep -q 'Using graphics device: llvmpipe' client-prod-opengl.log
 
       - name: Run production server self-test
         run: ./gradlew :neoforge:testProductionServer
