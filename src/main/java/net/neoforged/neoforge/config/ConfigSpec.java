@@ -7,7 +7,6 @@ package net.neoforged.neoforge.config;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.UnmodifiableCommentedConfig;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import org.jspecify.annotations.Nullable;
 
 /// A configuration specification, responsible for interpreting raw [CommentedConfig]s.

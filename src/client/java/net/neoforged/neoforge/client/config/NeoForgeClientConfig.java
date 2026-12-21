@@ -10,7 +10,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.TagConventionLogWarningClient;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.config.ModConfigSpec;
 import net.neoforged.neoforge.event.ModConfigEvent;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.ApiStatus;

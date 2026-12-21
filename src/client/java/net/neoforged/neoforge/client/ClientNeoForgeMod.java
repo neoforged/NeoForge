@@ -70,7 +70,6 @@ import net.neoforged.neoforge.client.resources.VanillaClientListeners;
 import net.neoforged.neoforge.client.submit.ExtendedBlockModelFeatureRenderer;
 import net.neoforged.neoforge.client.textures.DirectoryPalettedPermutations;
 import net.neoforged.neoforge.client.textures.NamespacedDirectoryLister;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.data.internal.NeoForgeAdvancementProvider;
@@ -91,6 +90,7 @@ import net.neoforged.neoforge.common.data.internal.NeoForgeStructureTagsProvider
 import net.neoforged.neoforge.common.data.internal.VanillaSoundDefinitionsProvider;
 import net.neoforged.neoforge.config.ConfigTracker;
 import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigSpec;
 import net.neoforged.neoforge.config.ModConfigs;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;

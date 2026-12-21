@@ -7,7 +7,7 @@ package net.neoforged.neoforge.common.config;
 
 import java.nio.file.Path;
 import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.config.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.ApiStatus;
 

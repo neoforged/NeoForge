@@ -6,8 +6,8 @@
 package net.neoforged.neoforge.unittest;
 
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigSpec;
 import net.neoforged.neoforge.config.ModConfigs;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.MethodOrderer;

@@ -17,10 +17,10 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.ModConfigSpec.EnumValue;
 import net.neoforged.neoforge.common.TranslatableEnum;
 import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigSpec;
+import net.neoforged.neoforge.config.ModConfigSpec.EnumValue;
 import net.neoforged.neoforge.config.ModConfigs;
 
 @Mod("configui")

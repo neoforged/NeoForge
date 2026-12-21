@@ -109,6 +109,7 @@ import net.neoforged.neoforge.common.world.NeoForgeEnvironmentAttributes;
 import net.neoforged.neoforge.common.world.StructureModifier;
 import net.neoforged.neoforge.common.world.StructureModifiers;
 import net.neoforged.neoforge.config.ModConfig;
+import net.neoforged.neoforge.config.ModConfigSpec;
 import net.neoforged.neoforge.config.ModConfigs;
 import net.neoforged.neoforge.data.loading.DatagenModLoader;
 import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
