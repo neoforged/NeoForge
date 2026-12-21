@@ -139,6 +139,7 @@ public final class NeoForgeLanguageProvider extends LanguageProvider {
         add(Tags.Items.BARRELS_WOODEN, "Wooden Barrels");
         add(Tags.Items.BONES, "Bones");
         add(Tags.Items.BOOKSHELVES, "Bookshelves");
+        add(Tags.Items.BOWLS, "Bowls");
         add(Tags.Items.BRICKS, "Bricks");
         add(Tags.Items.BRICKS_NORMAL, "Normal Bricks");
         add(Tags.Items.BRICKS_NETHER, "Nether Bricks");
