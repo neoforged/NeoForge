@@ -20,8 +20,13 @@ import java.util.Objects;
  * @param downscaleFactor The factor by which the window is downscaled; the window size must be
  *                        divisible by this factor, otherwise the capture fails. {@code 1} captures
  *                        the full window resolution.
+ * @param includeToasts   Whether toasts on screen are part of the capture. {@code false} (the
+ *                        default) waits for the toast HUD to settle first, so the pixels never
+ *                        depend on transient toast content; {@code true} captures immediately and
+ *                        may catch a toast mid-display, which is what you want when verifying
+ *                        toasts themselves.
  */
-public record ScreenshotOptions(String name, int downscaleFactor) {
+public record ScreenshotOptions(String name, int downscaleFactor, boolean includeToasts) {
     public ScreenshotOptions {
         Objects.requireNonNull(name, "name");
         if (downscaleFactor < 1) {
@@ -36,7 +41,7 @@ public record ScreenshotOptions(String name, int downscaleFactor) {
      * @return The new options
      */
     public static ScreenshotOptions of(String name) {
-        return new ScreenshotOptions(name, 1);
+        return new ScreenshotOptions(name, 1, false);
     }
 
     /**
@@ -47,6 +52,18 @@ public record ScreenshotOptions(String name, int downscaleFactor) {
      * @return The new options
      */
     public static ScreenshotOptions of(String name, int downscaleFactor) {
-        return new ScreenshotOptions(name, downscaleFactor);
+        return new ScreenshotOptions(name, downscaleFactor, false);
+    }
+
+    /**
+     * Creates options that capture immediately, with the given toast behaviour.
+     *
+     * @param name            The base name of the screenshot
+     * @param downscaleFactor The factor by which the window is downscaled
+     * @param includeToasts   Whether toasts on screen are part of the capture
+     * @return The new options
+     */
+    public static ScreenshotOptions of(String name, int downscaleFactor, boolean includeToasts) {
+        return new ScreenshotOptions(name, downscaleFactor, includeToasts);
     }
 }

@@ -40,7 +40,9 @@ import org.slf4j.Logger;
  * is hopped to the render thread through {@link ClientGameTestHooks#computeOnClient(java.util.concurrent.Callable)},
  * and the capture itself is asynchronous on the render thread, so these methods block the calling
  * thread until the capture finished. Screenshots are saved to the game's {@code screenshots}
- * directory - the same place vanilla F2 screenshots go.
+ * directory - the same place vanilla F2 screenshots go. Unless the options include toasts, a
+ * capture first waits for the toast HUD to settle, so the pixels never depend on transient toast
+ * content and stay comparable between runs.
  * <p>
  * Template images are resolved in this order, first hit wins:
  * <ol>
@@ -67,6 +69,9 @@ public final class ClientScreenshot {
     /** How long to wait for an asynchronous screenshot capture to finish, in game ticks (15 s). */
     private static final int CAPTURE_TIMEOUT_TICKS = 300;
 
+    /** How long the capture waits for the toast HUD to settle before giving up, in game ticks. */
+    private static final int TOAST_QUIET_TIMEOUT_TICKS = 250;
+
     private ClientScreenshot() {}
 
     /**
@@ -83,7 +88,7 @@ public final class ClientScreenshot {
     public static Path takeScreenshot(ScreenshotOptions options) {
         Objects.requireNonNull(options, "options");
 
-        try (NativeImage screenshot = captureScreen(options.downscaleFactor())) {
+        try (NativeImage screenshot = captureScreen(options.downscaleFactor(), options.includeToasts())) {
             return saveScreenshot(screenshot, sanitizeFileName(options.name()));
         }
     }
@@ -118,7 +123,7 @@ public final class ClientScreenshot {
         }
 
         try (NativeImage templateImage = template;
-                NativeImage screenshot = captureScreen(1);
+                NativeImage screenshot = captureScreen(1, options.includeToasts());
                 NativeImage target = comparisonTarget(screenshot, options.region())) {
 
             if (target.getWidth() != templateImage.getWidth() || target.getHeight() != templateImage.getHeight()) {
@@ -167,7 +172,7 @@ public final class ClientScreenshot {
         }
 
         try (NativeImage templateImage = template;
-                NativeImage screenshot = captureScreen(1);
+                NativeImage screenshot = captureScreen(1, options.includeToasts());
                 NativeImage target = comparisonTarget(screenshot, options.region())) {
 
             Vector2i match = findMatch(target, templateImage, options);
@@ -186,12 +191,17 @@ public final class ClientScreenshot {
     /**
      * Captures the client window on the render thread and waits for the asynchronous capture to
      * finish. The returned image is owned by the caller and must be closed.
+     * <p>
+     * Unless toasts are included, the capture defers while the toast HUD is busy - a toast queued
+     * for display or on screen - so the captured pixels never depend on transient HUD content.
+     * The busy check and the capture happen in the same render-thread task, which is what makes
+     * the frame deterministic.
      */
-    private static NativeImage captureScreen(int downscaleFactor) {
+    private static NativeImage captureScreen(int downscaleFactor, boolean includeToasts) {
         CompletableFuture<NativeImage> future = new CompletableFuture<>();
         ClientGameTestHooks.computeOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
-            Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), downscaleFactor, future::complete);
+            captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, new int[1]);
             return null;
         });
 
@@ -206,6 +216,28 @@ public final class ClientScreenshot {
         } catch (CompletionException e) {
             throw new AssertionError("Failed to capture screenshot", e.getCause());
         }
+    }
+
+    /**
+     * Captures on the render thread once the toast HUD is quiet, or gives up after
+     * {@link #TOAST_QUIET_TIMEOUT_TICKS} ticks with a message pointing at the toast opt-out.
+     * Deferring re-queues the capture for the next render pass instead of blocking the render
+     * thread, so a toast displaying for its full duration does not stall the game.
+     */
+    private static void captureWhenHudQuiet(Minecraft minecraft, int downscaleFactor, boolean includeToasts,
+            CompletableFuture<NativeImage> future, int[] attempts) {
+        if (!includeToasts && minecraft.gui.toastManager().isToastHudBusy()) {
+            if (++attempts[0] >= TOAST_QUIET_TIMEOUT_TICKS) {
+                future.completeExceptionally(new IllegalStateException(
+                        ("The toast HUD stayed busy for %d ticks; a test is spamming toasts. "
+                                + "Capture with toasts included to screenshot them deliberately.")
+                                        .formatted(TOAST_QUIET_TIMEOUT_TICKS)));
+                return;
+            }
+            minecraft.execute(() -> captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, attempts));
+            return;
+        }
+        Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), downscaleFactor, future::complete);
     }
 
     /**
@@ -360,7 +392,7 @@ public final class ClientScreenshot {
     private static void onTemplateMissing(ScreenshotComparisonOptions options) {
         String templateResource = options.templateResource();
 
-        try (NativeImage screenshot = captureScreen(1);
+        try (NativeImage screenshot = captureScreen(1, options.includeToasts());
                 NativeImage target = comparisonTarget(screenshot, options.region())) {
 
             Path actual = saveScreenshot(target, templateBaseName(templateResource) + ".actual");

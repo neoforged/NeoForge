@@ -34,7 +34,6 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.neoforge.client.event.ClientPauseChangeEvent;
 import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ToastAddEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestRules;
 import org.jetbrains.annotations.ApiStatus;
@@ -98,13 +97,6 @@ public final class ClientGameTestRunner {
             ClientGameTestOptions.apply(minecraft);
             // From here on the run is automated: keep vanilla UI heuristics from closing screens.
             ClientGameTestHooks.setClientGameTestRunning(true);
-        });
-        // Toasts are per-run content (advancements, recipes unlocked): cancelling them keeps
-        // captured screenshots comparable across runs.
-        NeoForge.EVENT_BUS.addListener(ToastAddEvent.class, event -> {
-            if (ClientGameTestHooks.isClientGameTestRunning()) {
-                event.setCanceled(true);
-            }
         });
         // A pause would stall the integrated server's game clock and swap the screen under test
         // for the pause menu. Veto every pause attempt for the whole run, including the world

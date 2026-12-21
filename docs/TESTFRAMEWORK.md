@@ -239,7 +239,7 @@ Client state (screens, rendering, input) lives on the render thread, while game 
 - `waitForChunksDownloaded(ChunkPos)` waits until the chunk at the position is fully downloaded from the integrated server;
 - `restoreDefaultGameOptions()` re-applies the deterministic client game test options (no clouds, no chunk fade-in, reduced render distance, no music, ...), which the runner applies before the tests start.
 
-The runner also makes captured frames deterministic: chat is silenced, toast notifications are cancelled and the test framework overlay is hidden while a client run is in progress, and an open screen never pauses the integrated server.
+The runner also makes captured frames deterministic: chat is silenced and the test framework overlay is hidden while a client run is in progress, screenshot captures wait for the toast HUD to settle unless the options include toasts, and an open screen never pauses the integrated server.
 
 `helper.getInput()` simulates input: synthetic key and mouse events go through the same handler entry points real input uses, so key mappings, movement and screen clicks react exactly as they would to a real press. Held keys are also visible to vanilla's direct keyboard-state queries (`Minecraft#hasShiftDown` &amp; co) while a run is active; most reactions only happen on the next tick, so wait a tick before asserting. Sequences get input steps too - `thenHoldKey`, `thenReleaseKey` and `thenHoldKeyFor` - so simulated input composes with the rest of a sequence:
 
@@ -282,7 +282,7 @@ static void guiScreenshotTest(final ClientGameTestHelper helper) {
 }
 ```
 
-`assertScreenshotEquals` captures the current frame and compares it against `templates/<name>.png` resolved from your mod's resources (classpath); the match is fuzzy (mean-squared-difference with a tolerance), grayscale and region restricted via `ScreenshotComparisonOptions`. When the template does not exist yet, the current frame is saved as the baseline (into your mod's resources directory when it is a writable source directory), which is how you generate baselines; compare them under the same rendering backend as CI (mesa software rendering) before committing. `assertScreenshotContains` searches the frame for a smaller template and returns the match position.
+`assertScreenshotEquals` captures the current frame and compares it against `templates/<name>.png` resolved from your mod's resources (classpath); the match is fuzzy (mean-squared-difference with a tolerance), grayscale and region restricted via `ScreenshotComparisonOptions`. When the template does not exist yet, the current frame is saved as the baseline (into your mod's resources directory when it is a writable source directory), which is how you generate baselines; compare them under the same rendering backend as CI (mesa software rendering) before committing. `assertScreenshotContains` searches the frame for a smaller template and returns the match position. Captured frames wait for the toast HUD to settle so baselines never depend on transient toasts; the options carry a toast control (`includeToasts`, or `withIncludeToasts()` for comparisons) for tests that verify toasts themselves, and mods can cancel `ToastAddEvent` in their own code to suppress toasts entirely.
 
 Tests using the helper should be marked `@GameTest(clientOnly = true)`: they are only registered when a client is present, and only run in a client game test run.
 

@@ -120,6 +120,14 @@ public class ClientGameTestHelper extends ExtendedGameTestHelper {
     }
 
     /**
+     * Takes a screenshot with the given options, including the toast capture control; see
+     * {@link ScreenshotOptions}.
+     */
+    public Path takeScreenshot(ScreenshotOptions options) {
+        return ClientScreenshot.takeScreenshot(options);
+    }
+
+    /**
      * Takes a screenshot of the current client frame and compares it against the template image
      * resolved from the mod's resources; fails the test when they do not match within the
      * comparison's tolerance. When the template does not exist yet, the current frame is saved
@@ -130,12 +138,28 @@ public class ClientGameTestHelper extends ExtendedGameTestHelper {
     }
 
     /**
+     * Asserts against a template with the given comparison options, including the toast capture
+     * control; see {@link ScreenshotComparisonOptions}.
+     */
+    public void assertScreenshotEquals(ScreenshotComparisonOptions options) {
+        ClientScreenshot.assertScreenshotEquals(options);
+    }
+
+    /**
      * Takes a screenshot of the current client frame and searches it for the template image;
      * fails the test when the template is not contained in it, and returns the match position
      * when it is.
      */
     public Vector2i assertScreenshotContains(String templateResource) {
         return ClientScreenshot.assertScreenshotContains(ScreenshotComparisonOptions.of(templateResource));
+    }
+
+    /**
+     * Searches the current frame for a template with the given comparison options, including the
+     * toast capture control; see {@link ScreenshotComparisonOptions}.
+     */
+    public Vector2i assertScreenshotContains(ScreenshotComparisonOptions options) {
+        return ClientScreenshot.assertScreenshotContains(options);
     }
 
     /**

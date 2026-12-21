@@ -33,8 +33,11 @@ import org.jspecify.annotations.Nullable;
  * @param tolerance        The maximum tolerated mean squared difference, in percent. {@code 0.5}
  *                         (the default) tolerates a 0.5% mean squared difference; a tolerance of
  *                         {@code 0} or less selects an exact match.
+ * @param includeToasts    Whether toasts on screen are part of the capture. {@code false} (the
+ *                         default) waits for the toast HUD to settle first, so the pixels never
+ *                         depend on transient toast content; {@code true} captures immediately.
  */
-public record ScreenshotComparisonOptions(String templateResource, boolean grayscale, @Nullable Region region, double tolerance) {
+public record ScreenshotComparisonOptions(String templateResource, boolean grayscale, @Nullable Region region, double tolerance, boolean includeToasts) {
     /**
      * The default tolerance: 0.5, i.e. a 0.5% mean squared difference is tolerated, matching
      * Fabric's default screenshot comparison.
@@ -75,7 +78,7 @@ public record ScreenshotComparisonOptions(String templateResource, boolean grays
      * @return The new options
      */
     public static ScreenshotComparisonOptions of(String templateResource) {
-        return new ScreenshotComparisonOptions(templateResource, false, null, DEFAULT_TOLERANCE);
+        return new ScreenshotComparisonOptions(templateResource, false, null, DEFAULT_TOLERANCE, false);
     }
 
     /**
@@ -84,7 +87,7 @@ public record ScreenshotComparisonOptions(String templateResource, boolean grays
      * @return The new options
      */
     public ScreenshotComparisonOptions withGrayscale() {
-        return new ScreenshotComparisonOptions(templateResource, true, region, tolerance);
+        return new ScreenshotComparisonOptions(templateResource, true, region, tolerance, includeToasts);
     }
 
     /**
@@ -97,7 +100,7 @@ public record ScreenshotComparisonOptions(String templateResource, boolean grays
      * @return The new options
      */
     public ScreenshotComparisonOptions withRegion(int x, int y, int width, int height) {
-        return new ScreenshotComparisonOptions(templateResource, grayscale, new Region(x, y, width, height), tolerance);
+        return new ScreenshotComparisonOptions(templateResource, grayscale, new Region(x, y, width, height), tolerance, includeToasts);
     }
 
     /**
@@ -107,6 +110,16 @@ public record ScreenshotComparisonOptions(String templateResource, boolean grays
      * @return The new options
      */
     public ScreenshotComparisonOptions withTolerance(double tolerance) {
-        return new ScreenshotComparisonOptions(templateResource, grayscale, region, tolerance);
+        return new ScreenshotComparisonOptions(templateResource, grayscale, region, tolerance, includeToasts);
+    }
+
+    /**
+     * Returns options that capture toasts on screen as part of the screenshot, instead of waiting
+     * for the toast HUD to settle; use when the test verifies toasts themselves.
+     *
+     * @return The new options
+     */
+    public ScreenshotComparisonOptions withIncludeToasts() {
+        return new ScreenshotComparisonOptions(templateResource, grayscale, region, tolerance, true);
     }
 }
