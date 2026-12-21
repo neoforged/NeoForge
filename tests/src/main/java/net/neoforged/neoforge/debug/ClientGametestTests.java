@@ -52,14 +52,10 @@ public final class ClientGametestTests {
     @TestHolder(description = "Verifies waiting for a screen to open on the client")
     static void waitForScreenTest(final ClientGameTestHelper helper) {
         Screen screen = blankScreen();
-        helper.setScreen(screen);
-        try {
-            helper.waitForScreen(screen.getClass());
-        } finally {
-            // A failing wait must not leak the screen into the next test: vanilla routes keyboard
-            // input to the open screen, so a leaked screen silently swallows the next test's
-            // simulated keys.
-            helper.runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
+        try (var screenHandle = helper.setAndWaitFor(screen)) {
+            helper.assertTrue(
+                    Minecraft.getInstance().gui.screen() == screen,
+                    "The screen did not stay open while it was waited for");
         }
         helper.succeed();
     }
@@ -98,20 +94,13 @@ public final class ClientGametestTests {
     @TestHolder(description = "Verifies screenshot capture and template comparison")
     static void screenshotTest(final ClientGameTestHelper helper) {
         Screen screen = blankScreen();
-        helper.setScreen(screen);
-        try {
-            helper.waitForScreen(screen.getClass());
+        try (var screenHandle = helper.setAndWaitFor(screen)) {
             // Let the screen actually render for a few frames first: capturing immediately can race
             // with the frame queue and grab the world behind the not-yet-drawn screen.
             helper.waitTicks(2);
             // On the first run the current frame is saved as the baseline; later runs compare
             // against it.
             helper.assertScreenshotEquals("templates/gui_screen.png");
-        } finally {
-            // A failing capture must not leak the screen into the next test: vanilla routes
-            // keyboard input to the open screen, so a leaked screen silently swallows the next
-            // test's simulated keys.
-            helper.runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
         }
         helper.succeed();
     }
@@ -121,22 +110,17 @@ public final class ClientGametestTests {
     @TestHolder(description = "Verifies a pause attempt is vetoed while a client game test run is in progress")
     static void pauseVetoTest(final ClientGameTestHelper helper) {
         Screen screenUnderTest = blankScreen();
-        helper.setScreen(screenUnderTest);
         // A pause attempt - e.g. a stray Escape mid-test - must not swap the screen under test
         // for the pause menu nor stall the integrated server's game clock: pauseGame fires
         // ClientPauseChangeEvent.Pre, which the runner cancels for the duration of the run.
-        Boolean[] outcome = helper.computeOnClient(() -> {
-            Minecraft minecraft = Minecraft.getInstance();
-            minecraft.pauseGame(false);
-            return new Boolean[] { minecraft.isPaused(), minecraft.gui.screen() == screenUnderTest };
-        });
-        try {
+        try (var screenHandle = helper.setAndWaitFor(screenUnderTest)) {
+            Boolean[] outcome = helper.computeOnClient(() -> {
+                Minecraft minecraft = Minecraft.getInstance();
+                minecraft.pauseGame(false);
+                return new Boolean[] { minecraft.isPaused(), minecraft.gui.screen() == screenUnderTest };
+            });
             helper.assertTrue(!outcome[0], "The pause attempt was not vetoed; the game is paused during a test run");
             helper.assertTrue(outcome[1], "The screen under test was replaced by the pause menu");
-        } finally {
-            // Close the screen under test: leaking it would route the next test's keyboard input
-            // into it instead of the game.
-            helper.runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
         }
         helper.succeed();
     }
@@ -154,7 +138,10 @@ public final class ClientGametestTests {
             public void extractBackground(GuiGraphicsExtractor graphics) {
                 // Opaque background: hide the world behind the screen so the captured frame
                 // depends only on the screen itself, not on wandering entities or weather.
-                graphics.fillGradient(0, 0, this.width, this.height, 0xFF000000 | 0x101420, 0xFF000000 | 0x1E2A47);
+                // A solid fill, not a gradient: interpolated gradients round differently on
+                // every graphics backend and even across runner GPUs, which makes the
+                // screenshot baseline non-deterministic between drivers and machines.
+                graphics.fill(0, 0, this.width, this.height, 0xFF000000 | 0x101420);
             }
         };
     }

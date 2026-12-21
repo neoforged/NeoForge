@@ -97,6 +97,41 @@ public class ClientGameTestHelper extends ExtendedGameTestHelper {
     }
 
     /**
+     * Shows the given screen and waits until it is on screen. The returned handle closes the
+     * screen again - also when the body fails, because try-with-resources closes on every exit
+     * path. A screen left open routes keyboard input into it instead of the game, silently
+     * swallowing the next test's simulated keys.
+     */
+    public ScreenHandle setAndWaitFor(Screen screen) {
+        setScreen(screen);
+        try {
+            waitForScreen(screen.getClass());
+        } catch (RuntimeException | Error e) {
+            runOnClient(() -> Minecraft.getInstance().gui.setScreen(null));
+            throw e;
+        }
+        return new ScreenHandle(() -> runOnClient(() -> Minecraft.getInstance().gui.setScreen(null)));
+    }
+
+    /**
+     * Handle for a screen opened by {@link #setAndWaitFor(Screen)}: closing it closes the screen.
+     * Deliberately free of checked exceptions so try-with-resources needs no catch at the call
+     * site.
+     */
+    public static final class ScreenHandle implements AutoCloseable {
+        private final Runnable onClose;
+
+        private ScreenHandle(Runnable onClose) {
+            this.onClose = onClose;
+        }
+
+        @Override
+        public void close() {
+            onClose.run();
+        }
+    }
+
+    /**
      * Waits until the integrated world has advanced by the given number of game ticks.
      */
     public void waitTicks(int ticks) {
