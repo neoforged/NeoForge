@@ -270,8 +270,12 @@ public final class ClientGameTestRunner {
         boolean github = System.getenv("GITHUB_ACTIONS") != null;
         for (GameTestInfo info : failedRequired) {
             String id = info.id().toString();
-            String reason = info.getError().getMessage().replace('\n', ' ');
-            LOGGER.error("Client game test {} failed: {}", id, reason);
+            // The test framework wraps test exceptions in a RuntimeException whose own message
+            // carries nothing about the cause, so log the whole chain: without it a failing
+            // client test reports a wrapper message and no stack at all.
+            Throwable error = info.getError();
+            String reason = error.getMessage().replace('\n', ' ');
+            LOGGER.error("Client game test {} failed: {}", id, reason, error);
             if (github) {
                 // Mirror the GitHub annotations the game test server emits, so client test failures
                 // show up in the workflow log even though this process exits before the summary dumper runs.
