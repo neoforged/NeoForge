@@ -41,14 +41,16 @@ jobs:
         run: ./gradlew :tests:runGameTestServer
 
       - name: Install software rendering
-        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri mesa-utils
+        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri mesa-utils weston
 
       # The backend is forced per run through the vanilla --graphicsBackend launch argument
       # (-PgraphicsBackend), not through options.txt: a file without a version line is reset to
       # the option defaults by the options datafixer before the client reads it. Both software
       # backends are exercised: lavapipe for Vulkan, Mesa's llvmpipe for OpenGL. Each step
       # asserts the selected backend in the log, because a failing backend falls through to the
-      # next one silently. The timeouts bound a failing backend's idle hang.
+      # next one silently. The timeouts bound a failing backend's idle hang. The OpenGL leg
+      # tries two display stacks in order (see the step): the GPU-less runners cannot give
+      # RenderPearl's GL backend a GLX visual on Xvfb, so it falls back to headless weston.
       - name: Run client game tests with Vulkan
         timeout-minutes: 25
         run: |
@@ -63,8 +65,33 @@ jobs:
         timeout-minutes: 25
         run: |
           set -o pipefail
-          xvfb-run ./gradlew :tests:runGameTestClient -PgraphicsBackend=OPENGL | tee client-opengl.log
-          grep -q 'Using graphics backend OpenGL' client-opengl.log
+          # Attempt 1: indirect GLX over the software stack. RenderPearl's GL backend dies at
+          # SDL's GLX visual search on Xvfb + llvmpipe ("Couldn't find matching GLX visual"),
+          # which is client-side attribute selection; indirect rendering changes the context
+          # path but is cheap to rule out.
+          rc=0
+          LIBGL_ALWAYS_INDIRECT=1 xvfb-run ./gradlew :tests:runGameTestClient -PgraphicsBackend=OPENGL | tee client-opengl-indirect.log || rc=$?
+          if grep -q 'Using graphics backend OpenGL' client-opengl-indirect.log; then
+            exit $rc
+          fi
+          # Attempt 2: headless weston. SDL's Wayland backend uses EGL and never queries GLX
+          # visuals. SDL_VIDEODRIVER is required because SDL prefers X11 whenever DISPLAY is
+          # set, and RenderPearl never forces a driver itself.
+          export XDG_RUNTIME_DIR=/tmp/gl-runtime
+          mkdir -p "$XDG_RUNTIME_DIR"
+          weston --backend=headless --width=640 --height=480 &
+          weston_pid=$!
+          for _ in $(seq 1 30); do
+            [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break
+            sleep 1
+          done
+          SDL_VIDEODRIVER=wayland ./gradlew :tests:runGameTestClient -PgraphicsBackend=OPENGL | tee client-opengl-wayland.log || rc=$?
+          kill "$weston_pid" 2>/dev/null || true
+          if grep -q 'Using graphics backend OpenGL' client-opengl-wayland.log; then
+            exit $rc
+          fi
+          echo "Neither display stack produced an OpenGL backend"
+          exit 1
 
       - name: Run JUnit tests with Gradle
         run: ./gradlew :tests:runUnitTests
