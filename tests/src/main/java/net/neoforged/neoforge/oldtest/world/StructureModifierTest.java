@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.oldtest.world;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -27,8 +28,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.NeoForgeRegistries.Keys;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 /**
  * <p>This tests the requirements of structure modifier jsons::</p>
@@ -41,7 +41,7 @@ import org.apache.logging.log4j.Logger;
 @Mod(StructureModifierTest.MODID)
 public class StructureModifierTest {
     private static final Codec<HolderSet<Structure>> STRUCTURE_LIST_CODEC = RegistryCodecs.holderSet(Registries.STRUCTURE, Structure.DIRECT_CODEC);
-    public static final Logger LOGGER = LogManager.getLogger();
+    public static final Logger LOGGER = LogUtils.getLogger();
     public static final String MODID = "structure_modifiers_test";
     public static final boolean ENABLED = true;
     public static final String TEST = "test";

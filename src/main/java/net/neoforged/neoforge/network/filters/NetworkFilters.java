@@ -6,6 +6,7 @@
 package net.neoforged.neoforge.network.filters;
 
 import com.google.common.collect.ImmutableMap;
+import com.mojang.logging.LogUtils;
 import io.netty.channel.ChannelPipeline;
 import java.util.List;
 import java.util.Map;
@@ -14,13 +15,12 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.HandlerNames;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
+import org.slf4j.Logger;
 
 @ApiStatus.Internal
 public class NetworkFilters {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     // TODO: Expose custom packet filters to mods
     private static final Map<String, Function<ConnectionType, DynamicChannelHandler>> instances = ImmutableMap.of(

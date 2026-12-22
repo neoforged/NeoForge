@@ -9,20 +9,20 @@ import com.google.common.base.Preconditions;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.logging.LogUtils;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.neoforged.neoforge.common.command.CommandSourceSuggestionContext;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jline.reader.Candidate;
 import org.jline.reader.Completer;
 import org.jline.reader.LineReader;
 import org.jline.reader.ParsedLine;
+import org.slf4j.Logger;
 
 final class ConsoleCommandCompleter implements Completer {
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogUtils.getLogger();
     private final DedicatedServer server;
 
     public ConsoleCommandCompleter(DedicatedServer server) {

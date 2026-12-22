@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.client.loading;
 
+import com.mojang.logging.LogUtils;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
@@ -33,13 +34,13 @@ import net.neoforged.neoforge.internal.CommonModLoader;
 import net.neoforged.neoforge.resource.ResourcePackLoader;
 import net.neoforged.neoforge.server.LanguageHook;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 @ApiStatus.Internal
 public class ClientModLoader extends CommonModLoader {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     @Nullable
     private static EarlyLoadingScreenController earlyLoadingScreen;
 

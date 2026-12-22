@@ -16,6 +16,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.datafixers.util.Either;
+import com.mojang.logging.LogUtils;
 import com.mojang.renderpearl.api.GpuFormat;
 import it.unimi.dsi.fastutil.floats.FloatComparators;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
@@ -206,22 +207,21 @@ import net.neoforged.neoforge.common.NeoForgeVersion;
 import net.neoforged.neoforge.internal.BrandingControl;
 import net.neoforged.neoforge.internal.NeoForgeVersionCheck;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.Marker;
-import org.apache.logging.log4j.MarkerManager;
 import org.jetbrains.annotations.ApiStatus;
 import org.joml.Matrix4fc;
 import org.joml.Vector2ic;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.Marker;
+import org.slf4j.MarkerFactory;
 
 /**
  * Class for various client-side-only hooks.
  */
 public class ClientHooks {
-    private static final Logger LOGGER = LogManager.getLogger();
-    private static final Marker CLIENTHOOKS = MarkerManager.getMarker("CLIENTHOOKS");
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Marker CLIENTHOOKS = MarkerFactory.getMarker("CLIENTHOOKS");
 
     //private static final Identifier ITEM_GLINT = Identifier.withDefaultNamespace("textures/misc/enchanted_item_glint.png");
 

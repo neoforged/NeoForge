@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.client;
 
+import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import net.minecraft.core.HolderSet;
@@ -19,13 +20,12 @@ import net.neoforged.neoforge.client.config.NeoForgeClientConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 public final class TagConventionLogWarningClient {
     private TagConventionLogWarningClient() {}
 
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     public enum LogWarningMode {
         SILENCED,
@@ -78,7 +78,7 @@ public final class TagConventionLogWarningClient {
                             }
                         }
 
-                        LOGGER.warn(stringBuilder);
+                        LOGGER.warn(stringBuilder.toString());
                     }
                 }
             }

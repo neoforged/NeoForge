@@ -11,6 +11,7 @@ import com.electronwill.nightconfig.core.UnmodifiableConfig.Entry;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.datafixers.util.Function4;
+import com.mojang.logging.LogUtils;
 import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
@@ -74,11 +75,10 @@ import net.neoforged.neoforge.common.ModConfigSpec.Range;
 import net.neoforged.neoforge.common.ModConfigSpec.RestartType;
 import net.neoforged.neoforge.common.ModConfigSpec.ValueSpec;
 import net.neoforged.neoforge.common.TranslatableEnum;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.util.Strings;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * A generic configuration UI.<p>
@@ -122,7 +122,7 @@ public final class ConfigurationScreen extends OptionsSubScreen {
     }
 
     public static class TranslationChecker {
-        private static final Logger LOGGER = LogManager.getLogger();
+        private static final Logger LOGGER = LogUtils.getLogger();
         private final Set<String> untranslatables = new HashSet<>();
         private final Set<String> untranslatablesWithFallback = new HashSet<>();
 
@@ -179,7 +179,7 @@ public final class ConfigurationScreen extends OptionsSubScreen {
                     }
                 }
 
-                LOGGER.warn(stringBuilder);
+                LOGGER.warn(stringBuilder.toString());
             }
             untranslatables.clear();
         }

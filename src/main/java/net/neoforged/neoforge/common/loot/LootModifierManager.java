@@ -8,6 +8,7 @@ package net.neoforged.neoforge.common.loot;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.ImmutableBiMap;
 import com.google.common.collect.ImmutableBiMap.Builder;
+import com.mojang.logging.LogUtils;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -17,12 +18,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 public class LootModifierManager extends SimpleJsonResourceReloadListener<IGlobalLootModifier> {
-    public static final Logger LOGGER = LogManager.getLogger();
+    public static final Logger LOGGER = LogUtils.getLogger();
     private static final String FOLDER = "loot_modifiers";
 
     private BiMap<Identifier, IGlobalLootModifier> registeredLootModifiers = ImmutableBiMap.of();

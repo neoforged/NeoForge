@@ -6,6 +6,7 @@
 package net.neoforged.neoforge.common;
 
 import com.mojang.datafixers.util.Either;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -148,10 +149,9 @@ import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
 import net.neoforged.neoforge.transfer.fluid.DispenseFluidContainer;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.Marker;
-import org.apache.logging.log4j.MarkerManager;
+import org.slf4j.Logger;
+import org.slf4j.Marker;
+import org.slf4j.MarkerFactory;
 
 @SuppressWarnings("unused")
 @Mod(NeoForgeMod.MOD_ID)
@@ -162,8 +162,8 @@ public class NeoForgeMod {
     public static final String MOD_ID = "neoforge";
 
     public static final String VERSION_CHECK_CAT = "version_checking";
-    private static final Logger LOGGER = LogManager.getLogger();
-    private static final Marker NEOFORGEMOD = MarkerManager.getMarker("NEOFORGE-MOD");
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Marker NEOFORGEMOD = MarkerFactory.getMarker("NEOFORGE-MOD");
 
     private static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(Registries.ATTRIBUTE, MOD_ID);
     private static final DeferredRegister<SerializableArgument.Type<?>> COMMAND_ARGUMENT_TYPES = DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, MOD_ID);
@@ -436,7 +436,7 @@ public class NeoForgeMod {
 
         CrashReportCallables.registerCrashCallable("Crash Report UUID", () -> {
             final UUID uuid = UUID.randomUUID();
-            LOGGER.fatal("Preparing crash report with UUID {}", uuid);
+            LOGGER.error(LogUtils.FATAL_MARKER, "Preparing crash report with UUID {}", uuid);
             return uuid.toString();
         });
 
@@ -564,11 +564,11 @@ public class NeoForgeMod {
     }
 
     private static void onConfigLoad(final ModConfigEvent.Loading configEvent) {
-        LogManager.getLogger().debug("Loaded NeoForge config file {}", configEvent.getConfig().getFileName());
+        LOGGER.debug("Loaded NeoForge config file {}", configEvent.getConfig().getFileName());
     }
 
     private static void onConfigFileChange(final ModConfigEvent.Reloading configEvent) {
-        LogManager.getLogger().debug("NeoForge config just got changed on the file system!");
+        LOGGER.debug("NeoForge config just got changed on the file system!");
     }
 
     public static final PermissionNode<Boolean> USE_SELECTORS_PERMISSION = new PermissionNode<>(MOD_ID, "use_entity_selectors",

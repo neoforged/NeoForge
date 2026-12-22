@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.oldtest.fluid;
 
+import com.mojang.logging.LogUtils;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -53,10 +54,9 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * A test case used to define and test fluid type integration into fluids.
@@ -102,7 +102,7 @@ public class FluidTypeTest {
 
     public FluidTypeTest(IEventBus modEventBus) {
         if (ENABLE) {
-            logger = LogManager.getLogger();
+            logger = LogUtils.getLogger();
             NeoForgeMod.enableMilkFluid();
 
             FLUIDS.register(modEventBus);
