@@ -6,7 +6,6 @@
 package net.neoforged.neoforge.server.loading;
 
 import java.io.File;
-import net.neoforged.fml.Logging;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModLoadingException;
 import net.neoforged.fml.ModLoadingIssue;
@@ -38,9 +37,9 @@ public class ServerModLoader extends CommonModLoader {
         }
         var warnings = ModLoader.getLoadingIssues().stream().filter(i -> i.severity() == ModLoadingIssue.Severity.WARNING).toList();
         if (!warnings.isEmpty()) {
-            LOGGER.warn(Logging.LOADING, "Mods loaded with {} issues", warnings.size());
+            LOGGER.warn("Mods loaded with {} issues", warnings.size());
             for (var issue : warnings) {
-                LOGGER.warn(Logging.LOADING, "{} [{}]", issue.translationKey(), issue.translationArgs());
+                LOGGER.warn("{} [{}]", issue.translationKey(), issue.translationArgs());
             }
         }
     }

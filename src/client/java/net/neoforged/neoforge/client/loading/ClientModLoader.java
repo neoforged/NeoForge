@@ -16,7 +16,6 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.util.NativeModuleLister;
 import net.minecraft.world.level.DataPackConfig;
-import net.neoforged.fml.Logging;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModLoadingException;
@@ -99,9 +98,9 @@ public class ClientModLoader extends CommonModLoader {
         if (!warnings.isEmpty()) {
             // Always log these warnings.
             // If the warning screen is shown then it provides a link to latest.log, and they should be found there.
-            LOGGER.warn(Logging.LOADING, "Mods loaded with {} warning(s)", warnings.size());
+            LOGGER.warn("Mods loaded with {} warning(s)", warnings.size());
             for (var warning : warnings) {
-                LOGGER.warn(Logging.LOADING, FMLTranslations.translateIssueEnglish(warning));
+                LOGGER.warn(FMLTranslations.translateIssueEnglish(warning));
             }
 
             if (NeoForgeClientConfig.INSTANCE.showLoadWarnings.get()) {

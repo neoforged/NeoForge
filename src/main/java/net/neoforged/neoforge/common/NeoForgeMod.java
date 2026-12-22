@@ -58,7 +58,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.CrashReportCallables;
 import net.neoforged.fml.FMLVersion;
-import net.neoforged.fml.Logging;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModLoadingIssue;
@@ -565,11 +564,11 @@ public class NeoForgeMod {
     }
 
     private static void onConfigLoad(final ModConfigEvent.Loading configEvent) {
-        LogManager.getLogger().debug(Logging.FORGEMOD, "Loaded NeoForge config file {}", configEvent.getConfig().getFileName());
+        LogManager.getLogger().debug("Loaded NeoForge config file {}", configEvent.getConfig().getFileName());
     }
 
     private static void onConfigFileChange(final ModConfigEvent.Reloading configEvent) {
-        LogManager.getLogger().debug(Logging.FORGEMOD, "NeoForge config just got changed on the file system!");
+        LogManager.getLogger().debug("NeoForge config just got changed on the file system!");
     }
 
     public static final PermissionNode<Boolean> USE_SELECTORS_PERMISSION = new PermissionNode<>(MOD_ID, "use_entity_selectors",
