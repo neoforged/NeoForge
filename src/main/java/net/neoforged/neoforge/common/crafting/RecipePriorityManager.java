@@ -28,7 +28,7 @@ import org.slf4j.Logger;
 
 public class RecipePriorityManager extends SimplePreparableReloadListener<Object2IntMap<ResourceKey<Recipe<?>>>> {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    public static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private final RecipeManager recipeManager;
     private Object2IntMap<ResourceKey<Recipe<?>>> recipePriorities = Object2IntMaps.emptyMap();

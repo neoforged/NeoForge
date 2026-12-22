@@ -41,7 +41,7 @@ import org.slf4j.Logger;
 @Mod(StructureModifierTest.MODID)
 public class StructureModifierTest {
     private static final Codec<HolderSet<Structure>> STRUCTURE_LIST_CODEC = RegistryCodecs.holderSet(Registries.STRUCTURE, Structure.DIRECT_CODEC);
-    public static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     public static final String MODID = "structure_modifiers_test";
     public static final boolean ENABLED = true;
     public static final String TEST = "test";
