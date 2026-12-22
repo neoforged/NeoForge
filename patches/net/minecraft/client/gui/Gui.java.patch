@@ -60,15 +60,15 @@
          this.screen = newScreen;
          if (newScreen != null) {
              newScreen.added();
-@@ -424,6 +_,8 @@
-             nextStep = () -> this.setScreen(screen);
+@@ -434,6 +_,8 @@
+             onboardingScreenAdded = true;
          }
  
-+        nextStep = net.neoforged.neoforge.client.loading.ClientModLoader.completeModLoading(nextStep);
++        net.neoforged.neoforge.client.loading.ClientModLoader.addLoadingWarningScreen(screens);
 +
-         return nextStep;
-     }
- 
+         BanDetails multiplayerBan = this.minecraft.multiplayerBan();
+         if (multiplayerBan != null) {
+             screens.add(next -> BanNoticeScreens.create(result -> {
 @@ -514,5 +_,50 @@
                          }
                      )
