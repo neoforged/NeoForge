@@ -36,20 +36,23 @@ public final class ModConfig {
         this.lock = lock;
     }
 
-    // TODO: docs
-
+    /// {@return the type of this config}
     public Type getType() {
         return this.type;
     }
 
+    /// {@return the file name for this config} This may be the default file name using the mod ID and the [config type
+    /// file suffix][Type#suffix()] or a custom file name.
     public String getFileName() {
         return this.fileName;
     }
 
+    /// {@return the config spec}
     public ConfigSpec getSpec() {
         return this.spec;
     }
 
+    /// {@return the mod ID associated with this config}
     public String getModId() {
         return this.modId;
     }
