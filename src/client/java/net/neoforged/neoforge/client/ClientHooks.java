@@ -213,15 +213,12 @@ import org.joml.Vector2ic;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
-import org.slf4j.Marker;
-import org.slf4j.MarkerFactory;
 
 /**
  * Class for various client-side-only hooks.
  */
 public class ClientHooks {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Marker CLIENTHOOKS = MarkerFactory.getMarker("CLIENTHOOKS");
 
     //private static final Identifier ITEM_GLINT = Identifier.withDefaultNamespace("textures/misc/enchanted_item_glint.png");
 

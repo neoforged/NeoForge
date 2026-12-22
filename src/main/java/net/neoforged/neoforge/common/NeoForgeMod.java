@@ -150,8 +150,6 @@ import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
 import net.neoforged.neoforge.transfer.fluid.DispenseFluidContainer;
 import org.slf4j.Logger;
-import org.slf4j.Marker;
-import org.slf4j.MarkerFactory;
 
 @SuppressWarnings("unused")
 @Mod(NeoForgeMod.MOD_ID)
@@ -163,7 +161,6 @@ public class NeoForgeMod {
 
     public static final String VERSION_CHECK_CAT = "version_checking";
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Marker NEOFORGEMOD = MarkerFactory.getMarker("NEOFORGE-MOD");
 
     private static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(Registries.ATTRIBUTE, MOD_ID);
     private static final DeferredRegister<SerializableArgument.Type<?>> COMMAND_ARGUMENT_TYPES = DeferredRegister.create(Registries.COMMAND_ARGUMENT_TYPE, MOD_ID);
@@ -430,7 +427,7 @@ public class NeoForgeMod {
     }
 
     public NeoForgeMod(IEventBus modEventBus, Dist dist, ModContainer container) {
-        LOGGER.info(NEOFORGEMOD, "NeoForge mod loading, version {}, for MC {}", NeoForgeVersion.getVersion(), SharedConstants.getCurrentVersion().name());
+        LOGGER.info("NeoForge mod loading, version {}, for MC {}", NeoForgeVersion.getVersion(), SharedConstants.getCurrentVersion().name());
 
         SelfTest.initCommon();
 
