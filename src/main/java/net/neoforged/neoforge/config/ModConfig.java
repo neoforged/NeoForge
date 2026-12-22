@@ -126,7 +126,7 @@ public final class ModConfig {
         /// Startup (early-loading) configuration on both [server][LogicalSide#SERVER] and
         /// [client][LogicalSide#CLIENT].
         ///
-        /// This is loaded as soon as it is registered, and not synchronized. This makes it useful for activities or
+        /// This is loaded as soon as it is registered, and is not synchronized. This makes it useful for activities or
         /// events that happen very early in mod loading before any other type of config is loaded; for example,
         /// registration of certain blocks, items, etc. may be made dependent on config values with this type.
         ///
