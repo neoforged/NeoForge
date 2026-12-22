@@ -22,11 +22,6 @@ import org.jetbrains.annotations.ApiStatus;
 /// }
 /// 
 public final class ModConfigs {
-    /// {@return the list of mod configs associated with the given mod}
-    public static List<ModConfig> getModConfigs(String modId) {
-        return List.copyOf(ConfigTracker.INSTANCE.configsByMod.getOrDefault(modId, List.of()));
-    }
-
     /// {@return the set of configs for the given type}
     public static Set<ModConfig> getConfigSet(ModConfig.Type type) {
         return Set.copyOf(ConfigTracker.INSTANCE.configSets.get(type));
@@ -49,6 +44,11 @@ public final class ModConfigs {
     @ApiStatus.Internal
     public ModConfigs(ModContainer container) {
         this.container = container;
+    }
+
+    /// {@return the list of mod configs}
+    public List<ModConfig> getConfigs() {
+        return List.copyOf(ConfigTracker.INSTANCE.configsByMod.getOrDefault(this.container.getModId(), List.of()));
     }
 
     /// Registers a new configuration of the given type, using the default filename for this type of config.
