@@ -37,6 +37,13 @@ public final class ModConfigs {
         return Map.copyOf(ConfigTracker.INSTANCE.fileMap);
     }
 
+    /// {@return the mod configs instance for a mod} This is primarily meant to allow accessing configs of other mods
+    /// dynamically. Mods may also register configs for other mods, but this should be done with caution and with proper
+    /// logging, as configs do not track which mod actually registered them.
+    public static ModConfigs of(ModContainer container) {
+        return new ModConfigs(container);
+    }
+
     private final ModContainer container;
 
     @ApiStatus.Internal
