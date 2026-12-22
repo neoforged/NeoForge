@@ -114,8 +114,8 @@ public class ModConfigSpec implements ConfigSpec {
             // This should not happen under normal circumstances, hence the warning.
             LOGGER.warn("Configuration {} is not correct. Correcting", config);
             correct(config.config(),
-                    (action, path, incorrectValue, correctedValue) -> LOGGER.warn("Incorrect key {} was corrected from {} to its default, {}. {}", DOT_JOINER.join(path), incorrectValue, correctedValue, incorrectValue == correctedValue ? "This seems to be an error." : ""),
-                    (action, path, incorrectValue, correctedValue) -> LOGGER.debug("The comment on key {} does not match the spec. This may create a backup.", DOT_JOINER.join(path)));
+                    (_, path, incorrectValue, correctedValue) -> LOGGER.warn("Incorrect key {} was corrected from {} to its default, {}. {}", DOT_JOINER.join(path), incorrectValue, correctedValue, incorrectValue == correctedValue ? "This seems to be an error." : ""),
+                    (_, path, _, _) -> LOGGER.debug("The comment on key {} does not match the spec. This may create a backup.", DOT_JOINER.join(path)));
 
             config.save();
         }
@@ -188,11 +188,11 @@ public class ModConfigSpec implements ConfigSpec {
     @Override
     public boolean isCorrect(UnmodifiableCommentedConfig config) {
         LinkedList<String> parentPath = new LinkedList<>();
-        return correct(this.spec, config, parentPath, Collections.unmodifiableList(parentPath), (a, b, c, d) -> {}, null, true) == 0;
+        return correct(this.spec, config, parentPath, Collections.unmodifiableList(parentPath), (_, _, _, _) -> {}, null, true) == 0;
     }
 
     public void correct(CommentedConfig config) {
-        correct(config, (action, path, incorrectValue, correctedValue) -> {}, null);
+        correct(config, (_, _, _, _) -> {}, null);
     }
 
     public int correct(CommentedConfig config, CorrectionListener listener) {
