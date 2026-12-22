@@ -11,6 +11,7 @@ import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
+import com.mojang.logging.LogUtils;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -22,11 +23,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import net.neoforged.fml.loading.FMLLoader;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.Marker;
-import org.apache.logging.log4j.MarkerManager;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * Caches player's last known usernames
@@ -42,8 +40,7 @@ public final class UsernameCache {
     private static final Path saveFile = FMLLoader.getCurrent().getGameDir().resolve("usernamecache.json");
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
-    private static final Logger LOGGER = LogManager.getLogger(UsernameCache.class);
-    private static final Marker USRCACHE = MarkerManager.getMarker("USERNAMECACHE");
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private UsernameCache() {}
 
@@ -138,11 +135,11 @@ public final class UsernameCache {
             Type type = new TypeToken<Map<UUID, String>>() {}.getType();
             map = gson.fromJson(reader, type);
         } catch (JsonSyntaxException | IOException e) {
-            LOGGER.error(USRCACHE, "Could not parse username cache file as valid json, deleting file {}", saveFile, e);
+            LOGGER.error("Could not parse username cache file as valid json, deleting file {}", saveFile, e);
             try {
                 Files.delete(saveFile);
             } catch (IOException e1) {
-                LOGGER.error(USRCACHE, "Could not delete file {}", saveFile.toString());
+                LOGGER.error("Could not delete file {}", saveFile.toString());
             }
         } finally {
             // Can sometimes occur when the json file is malformed
@@ -172,7 +169,7 @@ public final class UsernameCache {
                     Files.write(saveFile, data.getBytes(StandardCharsets.UTF_8));
                 }
             } catch (IOException e) {
-                LOGGER.error(USRCACHE, "Failed to save username cache to file!", e);
+                LOGGER.error("Failed to save username cache to file!", e);
             }
         }
     }

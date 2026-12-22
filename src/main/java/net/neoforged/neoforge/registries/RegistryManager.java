@@ -53,13 +53,10 @@ import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
-import org.slf4j.Marker;
-import org.slf4j.MarkerFactory;
 
 @ApiStatus.Internal
 public class RegistryManager {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Marker REGISTRIES = MarkerFactory.getMarker("REGISTRIES");
     public static final RegistryManager INSTANCE = new RegistryManager();
     @Nullable
     private static Set<Identifier> pendingModdedRegistries = new HashSet<>();
@@ -251,15 +248,15 @@ public class RegistryManager {
             return Set.of();
         }
 
-        LOGGER.debug(REGISTRIES, "There are {} mappings missing", missingEntries.size());// Only log if the world save is something we control
-        if (isLocalWorld && LOGGER.isWarnEnabled(REGISTRIES)) {
+        LOGGER.debug("There are {} mappings missing", missingEntries.size());// Only log if the world save is something we control
+        if (isLocalWorld) {
             StringBuilder builder = new StringBuilder("NeoForge detected missing registry entries.\n\n")
                     .append("There are ").append(missingEntries.size()).append(" missing entries in this save.\n")
                     .append("These missing entries will be deleted from the save file on next save.");
 
             missingEntries.forEach(key -> builder.append("Missing ").append(key).append('\n'));
 
-            LOGGER.warn(REGISTRIES, builder.toString());
+            LOGGER.warn(builder.toString());
         }
 
         return Set.copyOf(missingEntries);

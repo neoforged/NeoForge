@@ -12,6 +12,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -97,9 +98,8 @@ import net.neoforged.neoforge.common.data.SoundDefinitionsProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import org.apache.commons.lang3.tuple.Triple;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 @EventBusSubscriber
 @Mod(DataGeneratorTest.MODID)
@@ -275,7 +275,7 @@ public class DataGeneratorTest {
     }
 
     public static class SoundDefinitions extends SoundDefinitionsProvider {
-        private static final Logger LOGGER = LogManager.getLogger();
+        private static final Logger LOGGER = LogUtils.getLogger();
 
         private final ResourceManager resourceManager;
 

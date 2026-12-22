@@ -7,6 +7,7 @@ package net.neoforged.neoforge.common.world.chunk;
 
 import com.mojang.datafixers.kinds.App;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.mojang.serialization.codecs.RecordCodecBuilder.Mu;
@@ -36,13 +37,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.TicketStorage;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.common.util.NeoForgeExtraCodecs;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 public class ForcedChunkManager {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private static boolean initialised = false;
     private static Map<Identifier, TicketController> controllers = Map.of();

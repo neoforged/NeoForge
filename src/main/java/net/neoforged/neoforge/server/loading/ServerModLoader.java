@@ -5,21 +5,20 @@
 
 package net.neoforged.neoforge.server.loading;
 
+import com.mojang.logging.LogUtils;
 import java.io.File;
-import net.neoforged.fml.Logging;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModLoadingException;
 import net.neoforged.fml.ModLoadingIssue;
 import net.neoforged.neoforge.internal.CommonModLoader;
 import net.neoforged.neoforge.logging.CrashReportExtender;
 import net.neoforged.neoforge.server.LanguageHook;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
+import org.slf4j.Logger;
 
 @ApiStatus.Internal
 public class ServerModLoader extends CommonModLoader {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static boolean hasErrors = false;
     private static boolean gameTestServer;
 
@@ -38,9 +37,9 @@ public class ServerModLoader extends CommonModLoader {
         }
         var warnings = ModLoader.getLoadingIssues().stream().filter(i -> i.severity() == ModLoadingIssue.Severity.WARNING).toList();
         if (!warnings.isEmpty()) {
-            LOGGER.warn(Logging.LOADING, "Mods loaded with {} issues", warnings.size());
+            LOGGER.warn("Mods loaded with {} issues", warnings.size());
             for (var issue : warnings) {
-                LOGGER.warn(Logging.LOADING, "{} [{}]", issue.translationKey(), issue.translationArgs());
+                LOGGER.warn("{} [{}]", issue.translationKey(), issue.translationArgs());
             }
         }
     }
