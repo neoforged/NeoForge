@@ -10,7 +10,7 @@
          MovingBlockFeatureRenderer.Submit submit = new MovingBlockFeatureRenderer.Submit(
              new Matrix4f(poseStack.last().pose()), movingBlockRenderState, 0, isTranslucent
          );
-@@ -439,6 +_,28 @@
+@@ -439,6 +_,34 @@
              this.solid.submit(submit);
          } else {
              this.translucentGizmos.submit(submit);
@@ -34,6 +34,12 @@
 +        );
 +        if (translucent) {
 +            this.translucentBlocksAndItems.submit(submit);
++            // A translucent model can also contain opaque or cutout quads. They must not be drawn during OIT.
++            if (submit.hasNonTranslucentQuads()) {
++                this.solid.submit(new net.neoforged.neoforge.client.submit.ExtendedBlockModelFeatureRenderer.Submit(
++                        pose, modelParts, false, tintLayers, lightCoords, overlayCoords, -1
++                ));
++            }
 +        } else {
 +            this.solid.submit(submit);
          }

@@ -9,8 +9,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.feature.FeatureFrameContext;
 import net.minecraft.client.renderer.feature.FeatureRendererType;
 import net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer;
@@ -34,22 +36,21 @@ public final class ExtendedBlockModelFeatureRenderer extends RenderTypeFeatureRe
             this.quadInstance.setLightCoords(submit.lightCoords());
             this.quadInstance.setOverlayCoords(submit.overlayCoords());
 
-            for (BlockStateModelPart part : submit.modelParts()) {
-                putMultiLayerPartQuads(submit.pose(), part, this.quadInstance, submit.tintColor(), submit.tintLayers());
-            }
+            submit.forEachQuad(quad -> putQuad(submit.pose(), quad, this.quadInstance, submit.tintColor(), submit.tintLayers(), getQuadBuffer(quad)));
         }
     }
 
-    private void putMultiLayerPartQuads(PoseStack.Pose pose, BlockStateModelPart part, QuadInstance quadInstance, int baseTintColor, int[] tintLayers) {
-        for (Direction direction : DIRECTIONS) {
-            for (BakedQuad quad : part.getQuads(direction)) {
-                putQuad(pose, quad, quadInstance, baseTintColor, tintLayers, getQuadBuffer(quad));
+    private static boolean isTranslucent(BakedQuad quad) {
+        return quad.materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT;
+    }
+
+    private static boolean hasNonTranslucentQuad(List<BakedQuad> quads) {
+        for (BakedQuad quad : quads) {
+            if (!isTranslucent(quad)) {
+                return true;
             }
         }
-
-        for (BakedQuad quad : part.getQuads(null)) {
-            putQuad(pose, quad, quadInstance, baseTintColor, tintLayers, getQuadBuffer(quad));
-        }
+        return false;
     }
 
     private static void putQuad(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance, int baseTintColor, int[] tintLayers, VertexConsumer buffer) {
@@ -75,6 +76,39 @@ public final class ExtendedBlockModelFeatureRenderer extends RenderTypeFeatureRe
             int lightCoords,
             int overlayCoords,
             int tintColor) implements TranslucentSubmit {
+        /// Whether this model also needs a submission to the solid phase.
+        public boolean hasNonTranslucentQuads() {
+            for (BlockStateModelPart part : modelParts) {
+                for (Direction direction : DIRECTIONS) {
+                    if (hasNonTranslucentQuad(part.getQuads(direction))) {
+                        return true;
+                    }
+                }
+                if (hasNonTranslucentQuad(part.getQuads(null))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// Visits only the quads belonging to this submission's render phase.
+        public void forEachQuad(Consumer<BakedQuad> consumer) {
+            for (BlockStateModelPart part : modelParts) {
+                for (Direction direction : DIRECTIONS) {
+                    forEachQuad(part.getQuads(direction), consumer);
+                }
+                forEachQuad(part.getQuads(null), consumer);
+            }
+        }
+
+        private void forEachQuad(List<BakedQuad> quads, Consumer<BakedQuad> consumer) {
+            for (BakedQuad quad : quads) {
+                if (isTranslucent(quad) == translucent) {
+                    consumer.accept(quad);
+                }
+            }
+        }
+
         @Override
         public float distanceToCameraSq() {
             return TranslucentSubmit.computeDistanceToCameraSq(this.pose.pose(), 0.5F, 0.5F, 0.5F);
