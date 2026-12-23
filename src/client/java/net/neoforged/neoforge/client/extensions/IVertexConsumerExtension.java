@@ -57,7 +57,7 @@ public interface IVertexConsumerExtension {
             int packedNormal = quad.packedNormal(vertex);
             Vector3fc normal;
             if (!BakedNormals.isUnspecified(packedNormal)) {
-                normal = BakedNormals.unpack(packedNormal, new Vector3f()).mul(pose.normal());
+                normal = BakedNormals.unpack(packedNormal, new Vector3f()).mul(pose.normal()).normalize();
             } else {
                 normal = faceNormal;
             }
@@ -69,7 +69,7 @@ public interface IVertexConsumerExtension {
         int packed = data.normal(vertex);
         if (!BakedNormals.isUnspecified(packed)) {
             BakedNormals.unpack(packed, generated);
-            generated.mul(normalTransform);
+            generated.mul(normalTransform).normalize();
         }
     }
 }
