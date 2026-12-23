@@ -14,45 +14,15 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
-public class ObjReader implements AutoCloseable {
+public class ObjReader extends BaseReader {
 
     // No OBJ command is longer than 32 bytes, so this is a reasonable limit.
     private static final int OBJ_COMMAND_READ_AHEAD_LIMIT = 32;
-    // An integer is at most 11 characters (10 digits and the minus sign)
-    private static final int INTEGER_READ_AHEAD_LIMIT = 11;
-    // A float is at most 112 characters (112 digits and the minus sign)
-    private static final int FLOAT_READ_AHEAD_LIMIT = 113;
-    // Comments are arbitrarily sized, but let's assume most are short for now.
-    private static final int COMMENT_READ_AHEAD_LIMIT = 64;
 
-    private static final int READ_BUFFER_SIZE = Mth.smallestEncompassingPowerOfTwo(
-            Ints.max(
-                    OBJ_COMMAND_READ_AHEAD_LIMIT,
-                    INTEGER_READ_AHEAD_LIMIT,
-                    FLOAT_READ_AHEAD_LIMIT,
-                    COMMENT_READ_AHEAD_LIMIT));
+    private static final int READ_BUFFER_SIZE = Mth.smallestEncompassingPowerOfTwo(Ints.max(OBJ_COMMAND_READ_AHEAD_LIMIT, INTEGER_READ_AHEAD_LIMIT, FLOAT_READ_AHEAD_LIMIT, COMMENT_READ_AHEAD_LIMIT));
 
-    private final BufferedReader _reader;
-
-    private final char[] _readBuffer;
-
-    public ObjReader(BufferedReader resource) throws IOException {
-        _reader = resource;
-
-        _readBuffer = new char[READ_BUFFER_SIZE];
-    }
-
-    @Override
-    public void close() throws IOException {
-        _reader.close();
-    }
-
-    public boolean hasMoreData() throws IOException {
-        _reader.mark(1);
-        var read = _reader.read();
-        _reader.reset();
-
-        return read != -1;
+    public ObjReader(BufferedReader reader) throws IOException {
+        super(reader, READ_BUFFER_SIZE);
     }
 
     @Nullable
@@ -62,26 +32,18 @@ public class ObjReader implements AutoCloseable {
         // Return early if we've reached the end of the file.
         if (!hasMoreData()) return null;
 
-        _reader.mark(OBJ_COMMAND_READ_AHEAD_LIMIT);
-        var read = _reader.read(_readBuffer, 0, OBJ_COMMAND_READ_AHEAD_LIMIT);
-        _reader.reset();
+        reader.mark(OBJ_COMMAND_READ_AHEAD_LIMIT);
+        var read = reader.read(readBuffer, 0, OBJ_COMMAND_READ_AHEAD_LIMIT);
+        reader.reset();
 
         if (read < 0) throw new IOException("Couldn't read command");
-        read = CharArrayUtilities.findFirstWhitespace(_readBuffer, 0, read);
+        read = CharArrayUtilities.findFirstWhitespace(readBuffer, 0, read);
         if (read < 0) throw new IOException("Unable to tokenize command");
 
         // The read command is now between [0, read)
-        var cmd = ObjCommand.parse(_readBuffer, 0, read);
-        var _ = _reader.skip(read);
+        var cmd = ObjCommand.parse(readBuffer, 0, read);
+        var _ = reader.skip(read);
         return cmd;
-    }
-
-    /// Reads a string in the stream.
-    public String readString() throws IOException {
-        // Before reading anything, skip any whitespace tokens so we're aligned correctly.
-        skipWhitespace();
-
-        return _reader.readLine();
     }
 
     /// Reads a vertex position in the stream.
@@ -140,7 +102,8 @@ public class ObjReader implements AutoCloseable {
     }
 
     public record Face(Vertex[] vertices) {
-        public record Vertex(int positionIndex,
+        public record Vertex(
+                int positionIndex,
                 @Nullable Integer textureCoordinateIndex,
                 @Nullable Integer normalIndex) {}
     }
@@ -196,169 +159,16 @@ public class ObjReader implements AutoCloseable {
         if (isInteger()) return readInteger();
 
         // Otherwise, check for 'off'.
-        _reader.mark(3);
-        var read = _reader.read(_readBuffer, 0, 3);
-        _reader.reset();
+        reader.mark(3);
+        var read = reader.read(readBuffer, 0, 3);
+        reader.reset();
 
         if (read < 3) throw new IOException("Couldn't read smoothing group");
-        if (_readBuffer[0] != 'o' || _readBuffer[1] != 'f' || _readBuffer[2] != 'f') throw new IOException("Invalid smoothing group specification");
+        if (readBuffer[0] != 'o' || readBuffer[1] != 'f' || readBuffer[2] != 'f') {
+            throw new IOException("Invalid smoothing group specification");
+        }
 
-        var _ = _reader.skip(3);
+        var _ = reader.skip(3);
         return 0;
-    }
-
-    /// Skips whitespace-like content in the stream, including comments.
-    private void skipWhitespace() throws IOException {
-        while (true) {
-            _reader.mark(2);
-            var c = _reader.read();
-
-            // Skip any regular whitespace
-            if (c == '\n' || c == ' ') {
-                continue;
-            }
-
-            // CRLF are only valid if they're a complete sequence
-            else if (c == '\r') {
-                var c2 = _reader.read();
-                if (c2 != '\n') {
-                    // If it's not a '\n', we know it's invalid syntax
-                    throw new IOException("Invalid line terminator");
-                }
-
-                continue;
-            }
-
-            // Skip any valid comments
-            else if (c == '#') {
-                var c2 = _reader.read();
-                if (c2 == ' ') {
-                    skipComment();
-                    continue;
-                }
-            }
-
-            // If it's not any other valid whitespace, put it back and return.
-            _reader.reset();
-            return;
-        }
-    }
-
-    /// Skips a comment in the stream.
-    private void skipComment() throws IOException {
-        while (true) {
-            _reader.mark(COMMENT_READ_AHEAD_LIMIT);
-            var read = _reader.read(_readBuffer, 0, COMMENT_READ_AHEAD_LIMIT);
-            _reader.reset();
-
-            if (read < 0) {
-                throw new IOException("Couldn't read a comment");
-            }
-
-            // Skip the first character
-            for (int i = 0; i < read; i++) {
-                if ((i < read - 1) && (_readBuffer[i] == '\r') && (_readBuffer[i + 1] == '\n')) {
-                    var _ = _reader.skip(i + 2);
-                    return;
-                } else if (_readBuffer[i] == '\n') {
-                    var _ = _reader.skip(i + 1);
-                    return;
-                }
-            }
-
-            // If there was no newline, skip forward to read the next block.
-            var _ = _reader.skip(read);
-        }
-    }
-
-    /// Reads a single `/` in the stream.
-    ///
-    /// Returns `true` if the next value is a `/` character.
-    private boolean readSlash() throws IOException {
-        _reader.mark(1);
-        var read = _reader.read();
-        if (read == '/') {
-            return true;
-        }
-
-        _reader.reset();
-        return false;
-    }
-
-    /// Reads a required float in the stream.
-    ///
-    /// Throws `NumberFormatException` if there was no valid number.
-    private float readFloat() throws IOException {
-        _reader.mark(FLOAT_READ_AHEAD_LIMIT);
-        var read = _reader.read(_readBuffer, 0, FLOAT_READ_AHEAD_LIMIT);
-        _reader.reset();
-
-        if (read < 0) {
-            throw new IOException("Couldn't read a number");
-        }
-        var firstNonDigit = CharArrayUtilities.findFirstNonFloat(_readBuffer, 0, read);
-        if (firstNonDigit >= 0) {
-            read = firstNonDigit;
-        }
-
-        // Unfortunately because Java is stupid we have to allocate a string here.
-        var result = Float.parseFloat(String.valueOf(_readBuffer, 0, read));
-        var _ = _reader.skip(read);
-        return result;
-    }
-
-    /// Reads an optional float in the stream.
-    private float readOptionalFloat(float defaultValue) throws IOException {
-        try {
-            _reader.mark(FLOAT_READ_AHEAD_LIMIT);
-            var read = _reader.read(_readBuffer, 0, FLOAT_READ_AHEAD_LIMIT);
-            _reader.reset();
-
-            if (read < 0) {
-                return defaultValue;
-            }
-            var firstNonDigit = CharArrayUtilities.findFirstNonFloat(_readBuffer, 0, read);
-            if (firstNonDigit >= 0) {
-                read = firstNonDigit;
-            }
-
-            // Unfortunately because Java is stupid we have to allocate a string here.
-            var result = Float.parseFloat(String.valueOf(_readBuffer, 0, read));
-            var _ = _reader.skip(read);
-            return result;
-        } catch (NumberFormatException _) {
-            return defaultValue;
-        }
-    }
-
-    /// Returns true if the next character in the stream is an integer.
-    private boolean isInteger() throws IOException {
-        _reader.mark(1);
-        var read = _reader.read();
-        _reader.reset();
-
-        return (read >= '0' && read <= '9');
-    }
-
-    /// Reads a required integer in the stream.
-    ///
-    /// Throws `NumberFormatException` if there was no valid integer.
-    private int readInteger() throws IOException {
-        _reader.mark(INTEGER_READ_AHEAD_LIMIT);
-        var read = _reader.read(_readBuffer, 0, INTEGER_READ_AHEAD_LIMIT);
-        _reader.reset();
-
-        if (read < 0) {
-            throw new IOException("Couldn't read a number");
-        }
-        var firstNonDigit = CharArrayUtilities.findFirstNonDigit(_readBuffer, 0, read);
-        if (firstNonDigit >= 0) {
-            read = firstNonDigit;
-        }
-
-        // Unfortunately because Java is stupid we have to allocate a string here.
-        var result = Integer.parseInt(String.valueOf(_readBuffer, 0, read));
-        var _ = _reader.skip(read);
-        return result;
     }
 }

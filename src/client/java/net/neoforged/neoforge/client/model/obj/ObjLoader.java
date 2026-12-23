@@ -45,15 +45,15 @@ public final class ObjLoader {
         var builder = ObjModel.builder();
         while (reader.hasMoreData()) {
             switch (reader.readCommand()) {
-                case MaterialLibraryReference -> builder.setMaterialLibrary(reader.readString());
-                case Object -> builder.beginObject(reader.readString());
-                case VertexPosition -> builder.addVertexPosition(reader.readVertexPosition());
-                case VertexNormal -> builder.addVertexNormal(reader.readVertexNormal());
-                case VertexTexture -> builder.addVertexTextureCoordinate(reader.readTextureCoordinate());
-                case MaterialReference -> builder.setMaterial(reader.readString());
-                case SmoothingGroup -> builder.setSmoothingGroup(reader.readSmoothingGroup());
+                case MATERIAL_LIBRARY_REFERENCE -> builder.setMaterialLibrary(reader.readString());
+                case OBJECT -> builder.beginObject(reader.readString());
+                case VERTEX_POSITION -> builder.addVertexPosition(reader.readVertexPosition());
+                case VERTEX_NORMAL -> builder.addVertexNormal(reader.readVertexNormal());
+                case VERTEX_TEXTURE -> builder.addVertexTextureCoordinate(reader.readTextureCoordinate());
+                case MATERIAL_REFERENCE -> builder.setMaterial(reader.readString());
+                case SMOOTHING_GROUP -> builder.setSmoothingGroup(reader.readSmoothingGroup());
 
-                case Face -> {
+                case FACE -> {
                     var face = reader.readFace();
 
                     // Ensure we're only permitting OBJs with triangles or quads.
@@ -95,24 +95,22 @@ public final class ObjLoader {
         var builder = MaterialLibrary.builder();
         while (reader.hasMoreData()) {
             switch (reader.readCommand()) {
-                case NewMaterial -> builder.addMaterial(reader.readString());
-                case SpecularExponent -> builder.setSpecularExponent(reader.readFloat());
-                case OpticalDensity -> builder.setOpticalDensity(reader.readFloat());
-                case AmbientReflectivity -> builder.setAmbientReflectivity(reader.readColor());
-                case DiffuseReflectivity -> builder.setDiffuseReflectivity(reader.readColor());
-                case SpecularReflectivity -> builder.setSpecularReflectivity(reader.readColor());
-                case SpecularEmission -> builder.setSpecularEmission(reader.readColor());
-                case Dissolve -> builder.setDissolve(reader.readFloat());
-                case IlluminationModel -> builder.setIlluminationModel(reader.readInteger());
-                case MappedSpecularityExponent -> builder.setSpecularityExponentMap(reader.readString());
-                case MappedAmbientReflectivity -> builder.setAmbientReflectivityMap(reader.readString());
-                case MappedDiffuseReflectivity -> builder.setDiffuseReflectivityMap(reader.readString());
-                case MappedSpecularReflectivity -> builder.setSpecularReflectivityMap(reader.readString());
-                case MappedSpecularEmission -> builder.setSpecularEmissionMap(reader.readString());
-                case DisplacementMap -> builder.setDisplacementMap(reader.readString());
-                case BumpMap -> builder.setBumpMap(reader.readString());
-                case ReflectionMap -> builder.setReflectionMap(reader.readString());
-                case NeoForgeTintIndex -> builder.setNeoForgeTintIndex(reader.readInteger());
+                case NEW_MATERIAL -> builder.addMaterial(reader.readString());
+                case AMBIENT_REFLECTIVITY -> builder.setAmbientReflectivity(reader.readColor());
+                case DIFFUSE_REFLECTIVITY -> builder.setDiffuseReflectivity(reader.readColor());
+                case DISSOLVE -> builder.setDissolve(reader.readFloat());
+                case MAPPED_DIFFUSE_REFLECTIVITY -> builder.setDiffuseReflectivityMap(reader.readString());
+                case NEOFORGE_TINT_INDEX -> builder.setNeoForgeTintIndex(reader.readInteger());
+
+                case SPECULAR_EXPONENT, OPTICAL_DENSITY, REFLECTION_MAP, BUMP_MAP, DISPLACEMENT_MAP,
+                     MAPPED_SPECULAR_EMISSION,
+                     MAPPED_SPECULAR_REFLECTIVITY,
+                     MAPPED_AMBIENT_REFLECTIVITY,
+                     MAPPED_SPECULARITY_EXPONENT,
+                     ILLUMINATION_MODEL,
+                     SPECULAR_EMISSION,
+                     SPECULAR_REFLECTIVITY -> { /* no-op, these are valid commands but are unsupported by NeoForge */ }
+
                 case null -> { /* no-op, likely means we reached EOF */ }
             }
         }

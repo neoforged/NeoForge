@@ -5,6 +5,12 @@
 
 package net.neoforged.neoforge.client.model.obj;
 
+import it.unimi.dsi.fastutil.chars.Char2ReferenceArrayMap;
+import it.unimi.dsi.fastutil.chars.Char2ReferenceMap;
+import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
+import it.unimi.dsi.fastutil.objects.ReferenceReferencePair;
+import java.util.Arrays;
+import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
 /// A command within an OBJ file. This is designed for compatibility with OBJ
@@ -12,26 +18,51 @@ import org.jspecify.annotations.Nullable;
 /// unsupported.
 public enum ObjCommand {
     /// A material libary reference (mtllib)
-    MaterialLibraryReference,
+    MATERIAL_LIBRARY_REFERENCE("mtllib"),
 
     /// An object (o)
-    Object,
+    OBJECT("o"),
 
     /// A vertex position (v)
-    VertexPosition,
+    VERTEX_POSITION("v"),
     /// A vertex normal (vn)
-    VertexNormal,
+    VERTEX_NORMAL("vn"),
     /// A vertex texture coordinate (vt)
-    VertexTexture,
+    VERTEX_TEXTURE("vt"),
 
     /// A face element (f)
-    Face,
+    FACE("f"),
 
     /// A material reference (usemtl)
-    MaterialReference,
+    MATERIAL_REFERENCE("usemtl"),
 
     /// A smoothing group (s)
-    SmoothingGroup;
+    SMOOTHING_GROUP("s");
+
+    final String[] names;
+
+    ObjCommand(String... names) {
+        this.names = names;
+    }
+
+    // A small lookup of commands, based on their first character.
+    private static final Char2ReferenceMap<ReferenceArrayList<ReferenceReferencePair<char[], ObjCommand>>> COMMAND_LOOKUP = Util.make(() -> {
+        // Because the total number of keys is limited, using a linear search is almost certain to be faster.
+        var result = new Char2ReferenceArrayMap<ReferenceArrayList<ReferenceReferencePair<char[], ObjCommand>>>();
+
+        for (var command : values()) {
+            assert command.names.length > 0;
+
+            for (var name : command.names) {
+                assert !name.isEmpty();
+
+                var commands = result.computeIfAbsent(name.charAt(0), (_) -> new ReferenceArrayList<>());
+                commands.add(ReferenceReferencePair.of(name.toCharArray(), command));
+            }
+        }
+
+        return result;
+    });
 
     public static ObjCommand parse(char[] command, int start, int length) {
         var parsed = tryParse(command, start, length);
@@ -44,52 +75,15 @@ public enum ObjCommand {
     public static @Nullable ObjCommand tryParse(char[] command, int start, int length) {
         var maxIndex = start + length;
         if (maxIndex >= command.length)
-            throw new IllegalArgumentException(
-                    "The maximum possible index (" + maxIndex +
-                            ") is larger than the length of the array (" +
-                            command.length + ")");
+            throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + command.length + ")");
 
-        return switch (length) {
-            case 1 -> parseSingle(command[start]);
-            case 2 -> parseDouble(command[start], command[start + 1]);
-            case 6 -> parseHex(command[start], command[start + 1],
-                    command[start + 2], command[start + 3],
-                    command[start + 4], command[start + 5]);
-            default -> null;
-        };
-    }
-
-    private static @Nullable ObjCommand parseSingle(char value) {
-        return switch (value) {
-            // There appears to be some discrepancies in how various software handles groups:
-            // - Some software exports all objects as groups of vertices
-            // - Some software only export as top-level objects
-            // - Some software treats 'g' as top-level groups of objects
-            // - Some software treats 'g' as face groupings
-            // To alleviate this, we're going to take the easy way out and translate everything into top-level objects instead.
-            case 'o', 'g' -> Object;
-            case 'v' -> VertexPosition;
-            case 'f' -> Face;
-            case 's' -> SmoothingGroup;
-            default -> null;
-        };
-    }
-
-    private static @Nullable ObjCommand parseDouble(char first, char second) {
-        if (first != 'v') return null;
-
-        return switch (second) {
-            case 'n' -> VertexNormal;
-            case 't' -> VertexTexture;
-            default -> null;
-        };
-    }
-
-    private static @Nullable ObjCommand parseHex(char first, char second,
-            char third, char fourth,
-            char fifth, char sixth) {
-        if (first == 'm' && second == 't' && third == 'l' && fourth == 'l' && fifth == 'i' && sixth == 'b') return MaterialLibraryReference;
-        if (first == 'u' && second == 's' && third == 'e' && fourth == 'm' && fifth == 't' && sixth == 'l') return MaterialReference;
+        var values = COMMAND_LOOKUP.getOrDefault(command[start], ReferenceArrayList.of());
+        for (var possibleCommand : values) {
+            var key = possibleCommand.first();
+            if (Arrays.equals(key, 0, key.length, command, start, start + length)) {
+                return possibleCommand.second();
+            }
+        }
 
         return null;
     }
