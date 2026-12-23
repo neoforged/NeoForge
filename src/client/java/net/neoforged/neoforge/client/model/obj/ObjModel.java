@@ -111,9 +111,9 @@ public class ObjModel {
         public ObjModel build() {
             if (_objectName != null) {
                 _objects.add(new Object(
-                    _objectName, _material, _smoothingGroup,
-                    _vertexPositions, _vertexNormals, _vertexUvs,
-                    new ReferenceArrayList<>(_objectFaces)));
+                        _objectName, _material, _smoothingGroup,
+                        _vertexPositions, _vertexNormals, _vertexUvs,
+                        new ReferenceArrayList<>(_objectFaces)));
             }
 
             return new ObjModel(null, _objects);
