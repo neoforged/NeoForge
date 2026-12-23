@@ -32,7 +32,7 @@
          this.title = title;
          this.messages = messages;
          this.narration = narration;
-@@ -77,11 +_,44 @@
+@@ -77,11 +_,61 @@
      }
  
      public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item) {
@@ -77,6 +77,23 @@
 +    /// Neo: {@return the item the tooltip was created for if one exists}
 +    public ItemStack getTooltipItem() {
 +        return this.item;
++    }
++
++    /// Neo: {@return the title, if any, and messages of the tooltip before any line splitting}
++    public List<Component> getLines() {
++        if (this.title == null) {
++            return this.messages;
++        }
++
++        List<Component> lines = new ArrayList<>(this.messages.size() + 1);
++        lines.add(this.title);
++        lines.addAll(this.messages);
++        return lines;
++    }
++
++    /// Neo: {@return the width the lines are split at, or `-1` if they are not split}
++    public int getMaxWidth() {
++        return this.splitLines ? MAX_WIDTH : -1;
      }
  
      public Optional<TooltipComponent> component() {

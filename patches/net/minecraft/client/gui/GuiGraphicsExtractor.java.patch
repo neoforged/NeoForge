@@ -36,7 +36,12 @@
              xo,
              yo,
              DefaultTooltipPositioner.INSTANCE,
-@@ -1043,9 +_,12 @@
+@@ -1040,12 +_,17 @@
+             false,
+             1
+         );
++        // Neo: release source stack
++        this.tooltipStack = ItemStack.EMPTY;
      }
  
      public void setTooltipForNextFrame(Font font, ItemStack itemStack, ClientTooltipPositioner positioner, int xo, int yo) {
@@ -59,7 +64,7 @@
      }
  
      public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, int xo, int yo) {
-@@ -1060,9 +_,33 @@
+@@ -1060,9 +_,53 @@
      }
  
      public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, int xo, int yo, @Nullable Identifier style) {
@@ -83,6 +88,26 @@
 +    ) {
 +        this.tooltipStack = stack;
 +        this.setTooltipForNextFrameInternal(font, createTooltipComponents(texts, optionalImage, xo, font), xo, yo, DefaultTooltipPositioner.INSTANCE, style, false, linesBeforeExtraSpace);
++        this.tooltipStack = ItemStack.EMPTY;
++    }
++
++    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, ClientTooltipPositioner, int, int, boolean, Identifier, int)] with stack context, which fires [net.neoforged.neoforge.client.event.RenderTooltipEvent.GatherComponents] with the unsplit lines
++    public void setTooltipForNextFrame(
++        Font font,
++        List<Component> texts,
++        Optional<TooltipComponent> optionalImage,
++        ItemStack stack,
++        int maxWidth,
++        ClientTooltipPositioner positioner,
++        int xo,
++        int yo,
++        boolean replaceExisting,
++        @Nullable Identifier style,
++        int linesBeforeExtraSpace
++    ) {
++        this.tooltipStack = stack;
++        List<ClientTooltipComponent> components = net.neoforged.neoforge.client.ClientHooks.gatherTooltipComponents(stack, texts, optionalImage, maxWidth, false, xo, this.guiWidth(), this.guiHeight(), font);
++        this.setTooltipForNextFrameInternal(font, components, xo, yo, positioner, style, replaceExisting, linesBeforeExtraSpace);
 +        this.tooltipStack = ItemStack.EMPTY;
 +    }
 +
