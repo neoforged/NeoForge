@@ -683,15 +683,23 @@ public class ClientHooks {
     }
 
     public static List<ClientTooltipComponent> gatherTooltipComponents(ItemStack stack, List<? extends FormattedText> textElements, Optional<TooltipComponent> itemComponent, int mouseX, int screenWidth, int screenHeight, Font fallbackFont) {
+        return gatherTooltipComponents(stack, textElements, itemComponent, -1, true, mouseX, screenWidth, screenHeight, fallbackFont);
+    }
+
+    public static List<ClientTooltipComponent> gatherTooltipComponents(ItemStack stack, List<? extends FormattedText> textElements, Optional<TooltipComponent> itemComponent, int maxWidth, boolean fitToScreen, int mouseX, int screenWidth, int screenHeight, Font fallbackFont) {
         List<Either<FormattedText, TooltipComponent>> elements = textElements.stream()
                 .map((Function<FormattedText, Either<FormattedText, TooltipComponent>>) Either::left)
                 .collect(Collectors.toCollection(ArrayList::new));
         itemComponent.ifPresent(c -> elements.add(elements.isEmpty() ? 0 : 1, Either.right(c)));
-        return gatherTooltipComponentsFromElements(stack, elements, mouseX, screenWidth, screenHeight, fallbackFont);
+        return gatherTooltipComponentsFromElements(stack, elements, maxWidth, fitToScreen, mouseX, screenWidth, screenHeight, fallbackFont);
     }
 
     public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements, int mouseX, int screenWidth, int screenHeight, Font font) {
-        var event = new RenderTooltipEvent.GatherComponents(stack, screenWidth, screenHeight, elements, -1);
+        return gatherTooltipComponentsFromElements(stack, elements, -1, true, mouseX, screenWidth, screenHeight, font);
+    }
+
+    public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements, int maxWidth, boolean fitToScreen, int mouseX, int screenWidth, int screenHeight, Font font) {
+        var event = new RenderTooltipEvent.GatherComponents(stack, screenWidth, screenHeight, elements, maxWidth);
         NeoForge.EVENT_BUS.post(event);
         if (event.isCanceled()) return List.of();
 
@@ -701,10 +709,13 @@ public class ClientHooks {
                 .max()
                 .orElse(0);
 
-        boolean needsWrap = false;
+        // always split when a maximum width was requested, so line breaks in the text are respected
+        boolean needsWrap = maxWidth > 0;
+        // vanilla does not fit widget tooltips to the screen, only do so if the maximum width was changed
+        boolean checkScreen = fitToScreen || event.getMaxWidth() != maxWidth;
 
         int tooltipX = mouseX + 12;
-        if (tooltipX + tooltipTextWidth + 4 > screenWidth) {
+        if (checkScreen && tooltipX + tooltipTextWidth + 4 > screenWidth) {
             tooltipX = mouseX - 16 - tooltipTextWidth;
             if (tooltipX < 4) // if the tooltip doesn't fit on the screen
             {
