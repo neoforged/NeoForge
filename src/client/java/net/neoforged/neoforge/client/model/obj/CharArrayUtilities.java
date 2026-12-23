@@ -18,10 +18,7 @@ final class CharArrayUtilities {
         var maxIndex = start + length;
 
         if (maxIndex > buffer.length)
-            throw new IllegalArgumentException(
-                    "The maximum possible index (" + maxIndex +
-                            ") is larger than the length of the array (" +
-                            buffer.length + ")");
+            throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + buffer.length + ")");
 
         var foundIndex = -1;
         for (int i = start; i < maxIndex; i++) {
@@ -44,10 +41,7 @@ final class CharArrayUtilities {
         var maxIndex = start + length;
 
         if (maxIndex > buffer.length)
-            throw new IllegalArgumentException(
-                    "The maximum possible index (" + maxIndex +
-                            ") is larger than the length of the array (" +
-                            buffer.length + ")");
+            throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + buffer.length + ")");
 
         var foundIndex = -1;
         for (int i = start; i < maxIndex; i++) {
@@ -72,10 +66,7 @@ final class CharArrayUtilities {
         var maxIndex = start + length;
 
         if (maxIndex > buffer.length)
-            throw new IllegalArgumentException(
-                    "The maximum possible index (" + maxIndex +
-                            ") is larger than the length of the array (" +
-                            buffer.length + ")");
+            throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + buffer.length + ")");
 
         var foundIndex = -1;
         for (int i = start; i < maxIndex; i++) {
