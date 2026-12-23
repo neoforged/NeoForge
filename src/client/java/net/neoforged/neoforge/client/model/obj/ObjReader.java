@@ -9,7 +9,6 @@ import com.google.common.primitives.Ints;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
-import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -33,14 +32,12 @@ public class ObjReader implements AutoCloseable {
                     FLOAT_READ_AHEAD_LIMIT,
                     COMMENT_READ_AHEAD_LIMIT));
 
-    private final Resource _resource;
     private final BufferedReader _reader;
 
     private final char[] _readBuffer;
 
-    public ObjReader(Resource resource) throws IOException {
-        _resource = resource;
-        _reader = resource.openAsReader();
+    public ObjReader(BufferedReader resource) throws IOException {
+        _reader = resource;
 
         _readBuffer = new char[READ_BUFFER_SIZE];
     }

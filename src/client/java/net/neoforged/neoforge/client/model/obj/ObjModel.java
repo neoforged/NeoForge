@@ -109,6 +109,13 @@ public class ObjModel {
         private Builder() {}
 
         public ObjModel build() {
+            if (_objectName != null) {
+                _objects.add(new Object(
+                    _objectName, _material, _smoothingGroup,
+                    _vertexPositions, _vertexNormals, _vertexUvs,
+                    new ReferenceArrayList<>(_objectFaces)));
+            }
+
             return new ObjModel(null, _objects);
         }
 
@@ -134,7 +141,7 @@ public class ObjModel {
         }
 
         public Builder beginObject(String name) {
-            if (_objectName != null) {
+            if (_objectName != null && !_objectFaces.isEmpty()) {
                 _objects.add(new Object(
                         _objectName, _material, _smoothingGroup,
                         _vertexPositions, _vertexNormals, _vertexUvs,

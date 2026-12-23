@@ -72,7 +72,7 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
         return (origin, name) -> {
             // Assume it's a resource location with an absolute location if possible.
             if (name.indexOf(Identifier.NAMESPACE_SEPARATOR) > 0) {
-                return manager.getResourceOrThrow(Identifier.parse(name));
+                return manager.getResourceOrThrow(Identifier.parse(name)).openAsReader();
             }
 
             // Otherwise, attempt to load it as if it were a relative path
@@ -84,7 +84,7 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
                 resource = manager.getResourceOrThrow(loc);
             }
 
-            return resource;
+            return resource.openAsReader();
         };
     }
 

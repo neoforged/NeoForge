@@ -6,10 +6,10 @@
 package net.neoforged.neoforge.client.model.obj;
 
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.Collections;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.Resource;
 import net.neoforged.neoforge.client.model.obj.ObjModel.Builder;
 import net.neoforged.neoforge.client.model.obj.ObjModel.Face;
 import net.neoforged.neoforge.client.model.obj.ObjModel.Face.Vertex;
@@ -19,18 +19,19 @@ public final class ObjLoader {
 
     @FunctionalInterface
     public interface ResourceLocator {
-        Resource apply(Identifier origin, String name) throws IOException;
+        BufferedReader apply(Identifier origin, String name) throws IOException;
     }
 
-    public static ObjModel load(Identifier origin, Resource resource, ResourceLocator locator) throws IOException {
+    public static ObjModel load(Identifier origin, BufferedReader stream, ResourceLocator locator) throws IOException {
         Builder model;
-        try (var reader = new ObjReader(resource)) {
+        try (var reader = new ObjReader(stream)) {
             model = process(reader);
         }
 
-        if (model.materialLibrary() != null) {
+        var materialLibrary = model.materialLibrary();
+        if (materialLibrary != null) {
             MaterialLibrary materials;
-            try (var reader = new MtlReader(locator.apply(origin, model.materialLibrary()))) {
+            try (var reader = new MtlReader(locator.apply(origin, materialLibrary))) {
                 materials = process(reader).build();
             }
 
