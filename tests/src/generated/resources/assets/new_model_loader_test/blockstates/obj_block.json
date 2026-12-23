@@ -2,21 +2,17 @@
   "variants": {
     "facing=east": {
       "model": "new_model_loader_test:block/obj_block",
-      "uvlock": true,
       "y": 90
     },
     "facing=north": {
-      "model": "new_model_loader_test:block/obj_block",
-      "uvlock": true
+      "model": "new_model_loader_test:block/obj_block"
     },
     "facing=south": {
       "model": "new_model_loader_test:block/obj_block",
-      "uvlock": true,
       "y": 180
     },
     "facing=west": {
       "model": "new_model_loader_test:block/obj_block",
-      "uvlock": true,
       "y": 270
     }
   }
