@@ -16,15 +16,7 @@ public class ObjModelBuilder extends CustomLoaderBuilder {
     @Nullable
     private Identifier modelLocation;
     @Nullable
-    private Boolean automaticCulling;
-    @Nullable
-    private Boolean shadeQuads;
-    @Nullable
     private Boolean flipV;
-    @Nullable
-    private Boolean emissiveAmbient;
-    @Nullable
-    private Identifier mtlOverride;
 
     public ObjModelBuilder() {
         super(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "obj"), false);
@@ -36,29 +28,8 @@ public class ObjModelBuilder extends CustomLoaderBuilder {
         return this;
     }
 
-    public ObjModelBuilder automaticCulling(boolean automaticCulling) {
-        this.automaticCulling = automaticCulling;
-        return this;
-    }
-
-    public ObjModelBuilder shadeQuads(boolean shadeQuads) {
-        this.shadeQuads = shadeQuads;
-        return this;
-    }
-
     public ObjModelBuilder flipV(boolean flipV) {
         this.flipV = flipV;
-        return this;
-    }
-
-    public ObjModelBuilder emissiveAmbient(boolean ambientEmissive) {
-        this.emissiveAmbient = ambientEmissive;
-        return this;
-    }
-
-    public ObjModelBuilder overrideMaterialLibrary(Identifier mtlOverride) {
-        Preconditions.checkNotNull(mtlOverride, "mtlOverride must not be null");
-        this.mtlOverride = mtlOverride;
         return this;
     }
 
@@ -66,11 +37,7 @@ public class ObjModelBuilder extends CustomLoaderBuilder {
     protected CustomLoaderBuilder copyInternal() {
         ObjModelBuilder builder = new ObjModelBuilder();
         builder.modelLocation = this.modelLocation;
-        builder.automaticCulling = this.automaticCulling;
-        builder.shadeQuads = this.shadeQuads;
         builder.flipV = this.flipV;
-        builder.emissiveAmbient = this.emissiveAmbient;
-        builder.mtlOverride = this.mtlOverride;
         return builder;
     }
 
@@ -82,20 +49,8 @@ public class ObjModelBuilder extends CustomLoaderBuilder {
 
         json.addProperty("model", modelLocation.toString());
 
-        if (automaticCulling != null)
-            json.addProperty("automatic_culling", automaticCulling);
-
-        if (shadeQuads != null)
-            json.addProperty("shade_quads", shadeQuads);
-
         if (flipV != null)
             json.addProperty("flip_v", flipV);
-
-        if (emissiveAmbient != null)
-            json.addProperty("emissive_ambient", emissiveAmbient);
-
-        if (mtlOverride != null)
-            json.addProperty("mtl_override", mtlOverride.toString());
 
         return json;
     }
