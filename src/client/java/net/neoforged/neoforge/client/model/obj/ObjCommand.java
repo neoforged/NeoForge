@@ -20,8 +20,15 @@ public enum ObjCommand {
     /// A material libary reference (mtllib)
     MATERIAL_LIBRARY_REFERENCE("mtllib"),
 
+    // There appears to be some discrepancies in how various software handles groups:
+    // - Some software exports all objects as groups of vertices
+    // - Some software only export as top-level objects
+    // - Some software treats 'g' as top-level groups of objects
+    // - Some software treats 'g' as face groupings
+    // To alleviate this, we're going to take the easy way out and translate everything into top-level objects instead.
+
     /// An object (o)
-    OBJECT("o"),
+    OBJECT("o", "g"),
 
     /// A vertex position (v)
     VERTEX_POSITION("v"),

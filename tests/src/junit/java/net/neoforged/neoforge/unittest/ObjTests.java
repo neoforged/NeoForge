@@ -33,7 +33,7 @@ public class ObjTests {
             Assertions.assertNotNull(objStream, "failed to find obj resource");
             ObjModel objGeometry = ObjLoader.load(Identifier.fromNamespaceAndPath("neoforge_tests", objFile), new BufferedReader(new InputStreamReader(objStream)), (_, _) -> null);
 
-            List<String> rootComponentNames = objGeometry.objects().stream().map(it -> it.name).sorted(Comparator.naturalOrder()).toList();
+            List<String> rootComponentNames = objGeometry.objects.stream().map(it -> it.name).sorted(Comparator.naturalOrder()).toList();
             Assertions.assertIterableEquals(expectedComponents, rootComponentNames, "expected root components not found");
         }
     }
