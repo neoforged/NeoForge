@@ -60,15 +60,15 @@ public class ObjModel {
         }
 
         public Vector3fc position(int reference) {
-            return vertexPositions.get(reference - 1);
+            return vertexPositions.get(reference);
         }
 
         public Vector3fc normal(int reference) {
-            return vertexNormals.get(reference - 1);
+            return vertexNormals.get(reference);
         }
 
         public Vector3fc uv(int reference) {
-            return vertexUvs.get(reference - 1);
+            return vertexUvs.get(reference);
         }
     }
 
@@ -82,8 +82,10 @@ public class ObjModel {
         public Direction computeApproximateDirection(ModelObject object, Vector3f overallNormal) {
             overallNormal.zero();
 
-            for (var vertex : vertices) {
-                if (vertex.normalReference() != null) overallNormal.add(object.normal(vertex.normalReference()));
+            for (ObjModel.Face.Vertex vertex : vertices) {
+                if (vertex.normalReference() != null) {
+                    overallNormal.add(object.normal(vertex.normalReference()));
+                }
             }
 
             overallNormal.div(vertices.size());
@@ -112,6 +114,12 @@ public class ObjModel {
             return build(null);
         }
 
+        public ObjModel build(@Nullable MaterialLibrary materialLibrary) {
+            finishLastObject();
+
+            return new ObjModel(materialLibrary, objects);
+        }
+
         private void finishLastObject() {
             if (objectName != null && !objectFaces.isEmpty()) {
                 objects.add(
@@ -124,12 +132,6 @@ public class ObjModel {
                                 vertexUvs,
                                 objectFaces));
             }
-        }
-
-        public ObjModel build(@Nullable MaterialLibrary materialLibrary) {
-            finishLastObject();
-
-            return new ObjModel(materialLibrary, objects);
         }
 
         public Builder setMaterialLibrary(String materialLibrary) {

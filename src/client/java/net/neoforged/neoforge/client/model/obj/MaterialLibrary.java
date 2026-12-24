@@ -40,90 +40,90 @@ public class MaterialLibrary {
             @Nullable Integer tintIndex) {}
 
     public static class Builder {
-        private final List<Material> _materials = new ReferenceArrayList<>();
+        private final List<Material> materials = new ReferenceArrayList<>();
 
-        private @Nullable String _materialName;
+        private @Nullable String materialName;
         @Nullable
-        private Vector3fc _ambientReflectivity;
+        private Vector3fc ambientReflectivity;
         @Nullable
-        private Vector3fc _diffuseReflectivity;
-        private float _dissolve;
-
-        @Nullable
-        private String _diffuseReflectivityMap;
+        private Vector3fc diffuseReflectivity;
+        private float dissolve;
 
         @Nullable
-        private Integer _tintIndex;
+        private String diffuseReflectivityMap;
+
+        @Nullable
+        private Integer tintIndex;
 
         private Builder() {}
 
         private void finishLastMaterial() {
-            if (_materialName != null) {
-                _materials.add(
+            if (materialName != null) {
+                materials.add(
                         new Material(
-                                _materialName,
+                                materialName,
 
-                                _ambientReflectivity,
-                                _diffuseReflectivity,
-                                _dissolve,
+                                ambientReflectivity,
+                                diffuseReflectivity,
+                                dissolve,
 
-                                _diffuseReflectivityMap,
+                                diffuseReflectivityMap,
 
-                                _tintIndex));
+                                tintIndex));
 
-                _materialName = null;
+                materialName = null;
             }
         }
 
         public MaterialLibrary build() {
             finishLastMaterial();
 
-            var materials = new Object2ReferenceOpenHashMap<String, Material>();
-            for (var material : _materials) {
+            Object2ReferenceOpenHashMap<String, Material> materials = new Object2ReferenceOpenHashMap<>();
+            for (Material material : this.materials) {
                 materials.put(material.name(), material);
             }
 
-            _materials.clear();
+            this.materials.clear();
             return new MaterialLibrary(materials);
         }
 
         public Builder addMaterial(final String name) {
             finishLastMaterial();
-            _materialName = name;
+            materialName = name;
 
-            _ambientReflectivity = null;
-            _diffuseReflectivity = null;
-            _dissolve = 1;
+            ambientReflectivity = null;
+            diffuseReflectivity = null;
+            dissolve = 1;
 
-            _diffuseReflectivityMap = null;
+            diffuseReflectivityMap = null;
 
-            _tintIndex = null;
+            tintIndex = null;
 
             return this;
         }
 
         public Builder setAmbientReflectivity(final Vector3fc ambient) {
-            _ambientReflectivity = ambient;
+            ambientReflectivity = ambient;
             return this;
         }
 
         public Builder setDiffuseReflectivity(final Vector3fc diffuse) {
-            _diffuseReflectivity = diffuse;
+            diffuseReflectivity = diffuse;
             return this;
         }
 
         public Builder setDissolve(final float dissolve) {
-            _dissolve = dissolve;
+            this.dissolve = dissolve;
             return this;
         }
 
         public Builder setDiffuseReflectivityMap(final String map) {
-            _diffuseReflectivityMap = map;
+            diffuseReflectivityMap = map;
             return this;
         }
 
         public Builder setNeoForgeTintIndex(final int index) {
-            _tintIndex = index;
+            tintIndex = index;
             return this;
         }
     }

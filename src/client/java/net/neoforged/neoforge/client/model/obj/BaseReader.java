@@ -13,7 +13,7 @@ abstract class BaseReader implements AutoCloseable {
     protected static final int COMMENT_READ_AHEAD_LIMIT = 64;
     // An integer is at most 11 characters (10 digits and the minus sign)
     protected static final int INTEGER_READ_AHEAD_LIMIT = 11;
-    // A float is at most 112 characters (112 digits and the minus sign)
+    // A float is at most 114 characters (112 digits and the minus sign)
     protected static final int FLOAT_READ_AHEAD_LIMIT = 113;
 
     protected final BufferedReader reader;
@@ -31,7 +31,7 @@ abstract class BaseReader implements AutoCloseable {
 
     public boolean hasMoreData() throws IOException {
         reader.mark(2);
-        var read = reader.read();
+        int read = reader.read();
         reader.reset();
 
         return read != -1;
@@ -42,7 +42,7 @@ abstract class BaseReader implements AutoCloseable {
     /// Returns `true` if the next value is a `/` character.
     protected boolean readSlash() throws IOException {
         reader.mark(1);
-        var read = reader.read();
+        int read = reader.read();
         if (read == '/') {
             return true;
         }
@@ -62,7 +62,7 @@ abstract class BaseReader implements AutoCloseable {
     /// Returns true if the next character in the stream is an integer.
     protected boolean isInteger() throws IOException {
         reader.mark(1);
-        var read = reader.read();
+        int read = reader.read();
         reader.reset();
 
         return (read >= '0' && read <= '9');
@@ -73,20 +73,20 @@ abstract class BaseReader implements AutoCloseable {
     /// Throws `NumberFormatException` if there was no valid integer.
     protected int readInteger() throws IOException {
         reader.mark(INTEGER_READ_AHEAD_LIMIT);
-        var read = reader.read(readBuffer, 0, INTEGER_READ_AHEAD_LIMIT);
+        int read = reader.read(readBuffer, 0, INTEGER_READ_AHEAD_LIMIT);
         reader.reset();
 
         if (read < 0) {
             throw new IOException("Couldn't read a number");
         }
-        var firstNonDigit = CharArrayUtilities.findFirstNonInteger(readBuffer, 0, read);
+        int firstNonDigit = CharArrayUtilities.findFirstNonInteger(readBuffer, 0, read);
         if (firstNonDigit >= 0) {
             read = firstNonDigit;
         }
 
         // Unfortunately because Java is stupid we have to allocate a string here.
-        var result = Integer.parseInt(String.valueOf(readBuffer, 0, read));
-        var _ = reader.skip(read);
+        int result = Integer.parseInt(String.valueOf(readBuffer, 0, read));
+        reader.skip(read);
         return result;
     }
 
@@ -95,20 +95,20 @@ abstract class BaseReader implements AutoCloseable {
     /// Throws `NumberFormatException` if there was no valid number.
     protected float readFloat() throws IOException {
         reader.mark(FLOAT_READ_AHEAD_LIMIT);
-        var read = reader.read(readBuffer, 0, FLOAT_READ_AHEAD_LIMIT);
+        int read = reader.read(readBuffer, 0, FLOAT_READ_AHEAD_LIMIT);
         reader.reset();
 
         if (read < 0) {
             throw new IOException("Couldn't read a number");
         }
-        var firstNonDigit = CharArrayUtilities.findFirstNonFloat(readBuffer, 0, read);
+        int firstNonDigit = CharArrayUtilities.findFirstNonFloat(readBuffer, 0, read);
         if (firstNonDigit >= 0) {
             read = firstNonDigit;
         }
 
         // Unfortunately because Java is stupid we have to allocate a string here.
-        var result = Float.parseFloat(String.valueOf(readBuffer, 0, read));
-        var _ = reader.skip(read);
+        float result = Float.parseFloat(String.valueOf(readBuffer, 0, read));
+        reader.skip(read);
         return result;
     }
 
@@ -116,20 +116,20 @@ abstract class BaseReader implements AutoCloseable {
     protected float readOptionalFloat(float defaultValue) throws IOException {
         try {
             reader.mark(FLOAT_READ_AHEAD_LIMIT);
-            var read = reader.read(readBuffer, 0, FLOAT_READ_AHEAD_LIMIT);
+            int read = reader.read(readBuffer, 0, FLOAT_READ_AHEAD_LIMIT);
             reader.reset();
 
             if (read < 0) {
                 return defaultValue;
             }
-            var firstNonDigit = CharArrayUtilities.findFirstNonFloat(readBuffer, 0, read);
+            int firstNonDigit = CharArrayUtilities.findFirstNonFloat(readBuffer, 0, read);
             if (firstNonDigit >= 0) {
                 read = firstNonDigit;
             }
 
             // Unfortunately because Java is stupid we have to allocate a string here.
-            var result = Float.parseFloat(String.valueOf(readBuffer, 0, read));
-            var _ = reader.skip(read);
+            float result = Float.parseFloat(String.valueOf(readBuffer, 0, read));
+            reader.skip(read);
             return result;
         } catch (NumberFormatException _) {
             return defaultValue;
@@ -140,27 +140,23 @@ abstract class BaseReader implements AutoCloseable {
     protected void skipWhitespace() throws IOException {
         while (true) {
             reader.mark(2);
-            var c = reader.read();
+            int c = reader.read();
 
-            // Skip any regular whitespace
             if (c == '\n' || c == ' ') {
+                // Skip any regular whitespace
                 continue;
-            }
-
-            // CRLF are only valid if they're a complete sequence
-            else if (c == '\r') {
-                var c2 = reader.read();
+            } else if (c == '\r') {
+                // CRLF are only valid if they're a complete sequence
+                int c2 = reader.read();
                 if (c2 != '\n') {
                     // If it's not a '\n', we know it's invalid syntax
                     throw new IOException("Invalid line terminator");
                 }
 
                 continue;
-            }
-
-            // Skip any valid comments
-            else if (c == '#') {
-                var c2 = reader.read();
+            } else if (c == '#') {
+                // Skip any valid comments
+                int c2 = reader.read();
                 if (c2 == ' ') {
                     skipComment(reader, readBuffer);
                     continue;
@@ -177,7 +173,7 @@ abstract class BaseReader implements AutoCloseable {
     protected static void skipComment(BufferedReader reader, char[] readBuffer) throws IOException {
         while (true) {
             reader.mark(COMMENT_READ_AHEAD_LIMIT);
-            var read = reader.read(readBuffer, 0, COMMENT_READ_AHEAD_LIMIT);
+            int read = reader.read(readBuffer, 0, COMMENT_READ_AHEAD_LIMIT);
             reader.reset();
 
             if (read < 0) {
@@ -187,16 +183,16 @@ abstract class BaseReader implements AutoCloseable {
             // Skip the first character
             for (int i = 0; i < read; i++) {
                 if ((i < read - 1) && (readBuffer[i] == '\r') && (readBuffer[i + 1] == '\n')) {
-                    var _ = reader.skip(i + 2);
+                    reader.skip(i + 2);
                     return;
                 } else if (readBuffer[i] == '\n') {
-                    var _ = reader.skip(i + 1);
+                    reader.skip(i + 1);
                     return;
                 }
             }
 
             // If there was no newline, skip forward to read the next block.
-            var _ = reader.skip(read);
+            reader.skip(read);
         }
     }
 }

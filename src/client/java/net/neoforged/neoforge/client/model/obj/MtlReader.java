@@ -31,7 +31,7 @@ public class MtlReader extends BaseReader {
         if (!hasMoreData()) return null;
 
         reader.mark(MTL_COMMAND_READ_AHEAD_LIMIT);
-        var read = reader.read(readBuffer, 0, MTL_COMMAND_READ_AHEAD_LIMIT);
+        int read = reader.read(readBuffer, 0, MTL_COMMAND_READ_AHEAD_LIMIT);
         reader.reset();
 
         if (read < 0) throw new IOException("Couldn't read command");
@@ -39,8 +39,8 @@ public class MtlReader extends BaseReader {
         if (read < 0) throw new IOException("Unable to tokenize command");
 
         // The read command is now between [0, read)
-        var cmd = MtlCommand.parse(readBuffer, 0, read);
-        var _ = reader.skip(read);
+        MtlCommand cmd = MtlCommand.parse(readBuffer, 0, read);
+        reader.skip(read);
         return cmd;
     }
 
@@ -48,11 +48,11 @@ public class MtlReader extends BaseReader {
         // Before reading anything, skip any whitespace tokens so we're aligned correctly.
         skipWhitespace();
 
-        var r = readFloat();
+        float r = readFloat();
         skipWhitespace();
-        var g = readFloat();
+        float g = readFloat();
         skipWhitespace();
-        var b = readFloat();
+        float b = readFloat();
         skipWhitespace();
 
         return new Vector3f(r, g, b);

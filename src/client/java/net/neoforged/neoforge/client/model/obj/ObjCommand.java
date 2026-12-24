@@ -8,7 +8,6 @@ package net.neoforged.neoforge.client.model.obj;
 import it.unimi.dsi.fastutil.chars.Char2ReferenceArrayMap;
 import it.unimi.dsi.fastutil.chars.Char2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceReferencePair;
 import java.util.Arrays;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
@@ -52,19 +51,21 @@ public enum ObjCommand {
         this.names = names;
     }
 
-    // A small lookup of commands, based on their first character.
-    private static final Char2ReferenceMap<ReferenceArrayList<ReferenceReferencePair<char[], ObjCommand>>> COMMAND_LOOKUP = Util.make(() -> {
-        // Because the total number of keys is limited, using a linear search is almost certain to be faster.
-        var result = new Char2ReferenceArrayMap<ReferenceArrayList<ReferenceReferencePair<char[], ObjCommand>>>();
+    private record CommandKeyValue(char[] key, ObjCommand value) {}
 
-        for (var command : values()) {
+    // A small lookup of commands, based on their first character.
+    private static final Char2ReferenceMap<ReferenceArrayList<CommandKeyValue>> COMMAND_LOOKUP = Util.make(() -> {
+        // Because the total number of keys is limited, using a linear search is almost certain to be faster.
+        Char2ReferenceArrayMap<ReferenceArrayList<CommandKeyValue>> result = new Char2ReferenceArrayMap<>();
+
+        for (ObjCommand command : values()) {
             assert command.names.length > 0;
 
-            for (var name : command.names) {
+            for (String name : command.names) {
                 assert !name.isEmpty();
 
-                var commands = result.computeIfAbsent(name.charAt(0), (_) -> new ReferenceArrayList<>());
-                commands.add(ReferenceReferencePair.of(name.toCharArray(), command));
+                ReferenceArrayList<CommandKeyValue> commands = result.computeIfAbsent(name.charAt(0), (_) -> new ReferenceArrayList<>());
+                commands.add(new CommandKeyValue(name.toCharArray(), command));
             }
         }
 
@@ -72,23 +73,25 @@ public enum ObjCommand {
     });
 
     public static ObjCommand parse(char[] command, int start, int length) {
-        var parsed = tryParse(command, start, length);
-        if (parsed == null)
+        ObjCommand parsed = tryParse(command, start, length);
+        if (parsed == null) {
             throw new IllegalArgumentException("Unable to parse command '" + String.valueOf(command, start, length) + "'");
+        }
 
         return parsed;
     }
 
     public static @Nullable ObjCommand tryParse(char[] command, int start, int length) {
-        var maxIndex = start + length;
-        if (maxIndex >= command.length)
+        int maxIndex = start + length;
+        if (maxIndex >= command.length) {
             throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + command.length + ")");
+        }
 
-        var values = COMMAND_LOOKUP.getOrDefault(command[start], ReferenceArrayList.of());
-        for (var possibleCommand : values) {
-            var key = possibleCommand.first();
+        ReferenceArrayList<CommandKeyValue> values = COMMAND_LOOKUP.getOrDefault(command[start], ReferenceArrayList.of());
+        for (CommandKeyValue possibleCommand : values) {
+            char[] key = possibleCommand.key();
             if (Arrays.equals(key, 0, key.length, command, start, start + length)) {
-                return possibleCommand.second();
+                return possibleCommand.value();
             }
         }
 

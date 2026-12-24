@@ -18,10 +18,12 @@ import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelDebugName;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
-import net.minecraft.client.resources.model.sprite.Material.Baked;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.resources.model.sprite.TextureSlots;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.Mth;
@@ -31,36 +33,36 @@ import net.neoforged.neoforge.client.model.ExtendedUnbakedGeometry;
 import net.neoforged.neoforge.client.model.NeoForgeModelProperties;
 import net.neoforged.neoforge.client.model.StandardModelParameters;
 import net.neoforged.neoforge.client.model.UnbakedModelLoader;
+import net.neoforged.neoforge.client.model.obj.MaterialLibrary;
 import net.neoforged.neoforge.client.model.obj.ObjLoader;
-import net.neoforged.neoforge.client.model.obj.ObjLoader.ResourceLocator;
 import net.neoforged.neoforge.client.model.obj.ObjModel;
-import net.neoforged.neoforge.client.model.obj.ObjModel.Face;
-import net.neoforged.neoforge.client.model.obj.ObjModel.ModelObject;
-import net.neoforged.neoforge.client.model.obj.loader.ObjModelLoader.Unbaked;
 import net.neoforged.neoforge.client.model.quad.BakedColors;
 import net.neoforged.neoforge.client.model.quad.MutableQuad;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
-public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
+public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked> {
     private ObjModelLoader() {};
 
     public static ObjModelLoader INSTANCE = new ObjModelLoader();
 
     @Override
     public Unbaked read(final JsonObject jsonObject, final JsonDeserializationContext deserializationContext) throws JsonParseException {
-        if (!jsonObject.has("model"))
+        if (!jsonObject.has("model")) {
             throw new JsonParseException("OBJ Loader requires a 'model' key that points to a valid .OBJ model.");
+        }
 
-        var resourceMapper = getResourceMapper();
-        var origin = Identifier.parse(jsonObject.get("model").getAsString());
-        var flipV = GsonHelper.getAsBoolean(jsonObject, "flip_v", true);
+        ObjLoader.ResourceLocator resourceMapper = getResourceMapper();
+        Identifier origin = Identifier.parse(jsonObject.get("model").getAsString());
+        boolean flipV = GsonHelper.getAsBoolean(jsonObject, "flip_v", true);
 
-        var modelParameters = StandardModelParameters.parse(jsonObject, deserializationContext);
+        StandardModelParameters modelParameters = StandardModelParameters.parse(jsonObject, deserializationContext);
         try {
             // TODO: a geometry cache may be necessary here
-            var geometry = ObjLoader.load(origin, resourceMapper.apply(origin, origin.getPath()), resourceMapper);
+            ObjModel geometry = ObjLoader.load(origin, resourceMapper.apply(origin, origin.getPath()), resourceMapper);
 
             return new Unbaked(modelParameters, geometry, flipV);
         } catch (IOException e) {
@@ -68,8 +70,8 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
         }
     }
 
-    private static ResourceLocator getResourceMapper() {
-        var manager = Minecraft.getInstance().getResourceManager();
+    private static ObjLoader.ResourceLocator getResourceMapper() {
+        ResourceManager manager = Minecraft.getInstance().getResourceManager();
         return (origin, name) -> {
             // Assume it's a resource location with an absolute location if possible.
             if (name.indexOf(Identifier.NAMESPACE_SEPARATOR) > 0) {
@@ -77,8 +79,8 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
             }
 
             // Otherwise, attempt to load it as if it were a relative path
-            var loc = origin.withPath(path -> path.substring(0, path.lastIndexOf('/') + 1) + name);
-            var resource = manager.getResource(loc).orElse(null);
+            Identifier loc = origin.withPath(path -> path.substring(0, path.lastIndexOf('/') + 1) + name);
+            Resource resource = manager.getResource(loc).orElse(null);
             if (resource == null) {
                 // If that fails, attempt to load it as if it were an absolute path.
                 loc = origin.withPath(name);
@@ -125,57 +127,50 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
                 final ModelState state,
                 final ModelDebugName debugName,
                 final ContextMap additionalProperties) {
-            var result = new QuadCollection.Builder();
-            var visibilityMap = additionalProperties.getOrDefault(NeoForgeModelProperties.PART_VISIBILITY, Map.of());
-            var transform = additionalProperties.getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.IDENTITY);
+            QuadCollection.Builder result = new QuadCollection.Builder();
+            Map<String, Boolean> visibilityMap = additionalProperties.getOrDefault(NeoForgeModelProperties.PART_VISIBILITY, Map.of());
+            Transformation transform = additionalProperties.getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.IDENTITY);
             transform = state.transformation().compose(transform).blockCenterToCorner();
 
-            for (var object : rawModel.objects) {
-                bakeObject(result, object, textureSlots, baker, state, debugName, visibilityMap, transform);
+            for (ObjModel.ModelObject object : rawModel.objects) {
+                if (!visibilityMap.getOrDefault(object.name, true)) {
+                    continue;
+                }
+
+                for (ObjModel.Face face : object.faces()) {
+                    bakeFace(result, object, face, textureSlots, baker, state, debugName, transform);
+                }
             }
 
             return result.build();
         }
 
-        private void bakeObject(
-                QuadCollection.Builder result,
-                ModelObject object,
-                TextureSlots slots,
-                ModelBaker baker,
-                ModelState state,
-                ModelDebugName debugName,
-                Map<String, Boolean> visibilityMap,
-                Transformation transform) {
-            if (!visibilityMap.getOrDefault(object.name, true)) return;
-
-            for (var face : object.faces()) {
-                bakeFace(result, object, face, slots, baker, state, debugName, transform);
-            }
-        }
-
         private void bakeFace(
                 QuadCollection.Builder result,
-                ModelObject object,
-                Face face,
+                ObjModel.ModelObject object,
+                ObjModel.Face face,
                 TextureSlots slots,
                 ModelBaker baker,
                 ModelState state,
                 ModelDebugName debugName,
                 Transformation transform) {
-            var numberOfVertices = face.vertices().size();
-            if (numberOfVertices != 3 && numberOfVertices != 4)
+            int numberOfVertices = face.vertices().size();
+            if (numberOfVertices != 3 && numberOfVertices != 4) {
                 throw new IllegalStateException("Only triangles and quads are permitted");
+            }
 
-            Baked material = null;
+            Material.Baked material = null;
 
-            var materialName = object.material;
-            if (materialName == null) materialName = object.name;
+            String materialName = object.material;
+            if (materialName == null) {
+                materialName = object.name;
+            }
 
             if (rawModel.materialLibrary != null) {
                 // If the OBJ has an associated material library, apply its properties.
-                var mtlMaterial = rawModel.materialLibrary.getMaterial(materialName);
+                MaterialLibrary.Material mtlMaterial = rawModel.materialLibrary.getMaterial(materialName);
                 if (mtlMaterial != null) {
-                    var diffuseMap = mtlMaterial.diffuseReflectivityMap();
+                    String diffuseMap = mtlMaterial.diffuseReflectivityMap();
                     if (diffuseMap != null) {
                         material = baker.materials().resolveSlot(slots, diffuseMap, debugName);
                     }
@@ -185,7 +180,7 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
                     }
 
                     if (mtlMaterial.ambientReflectivity() != null) {
-                        var avgLight = (mtlMaterial.ambientReflectivity().x() + mtlMaterial.ambientReflectivity().y() + mtlMaterial.ambientReflectivity().z()) / 3;
+                        float avgLight = (mtlMaterial.ambientReflectivity().x() + mtlMaterial.ambientReflectivity().y() + mtlMaterial.ambientReflectivity().z()) / 3;
                         scratchQuad.setLightEmission((int) (avgLight * 15));
                     }
 
@@ -210,16 +205,18 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
             }
 
             scratchQuad.setSprite(material);
-            var direction = face.computeApproximateDirection(object, overallNormal);
+            Direction direction = face.computeApproximateDirection(object, overallNormal);
             scratchQuad.setDirection(direction);
 
             for (int i = 0; i < 4; i++) {
                 // If this face only forms a triangle, emit a copy of the last vertex in order to create a degenerate quad.
-                var vertexIndex = i;
-                if (numberOfVertices == 3 && i == 3) vertexIndex--;
+                int vertexIndex = i;
+                if (numberOfVertices == 3 && i == 3) {
+                    vertexIndex--;
+                }
 
-                var vertex = face.vertices().get(vertexIndex);
-                var position = object.position(vertex.positionReference());
+                ObjModel.Face.Vertex vertex = face.vertices().get(vertexIndex);
+                Vector3fc position = object.position(vertex.positionReference());
                 scratchQuad.setPosition(i, position);
 
                 if (vertex.normalReference() != null) {
@@ -228,12 +225,12 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
 
                 if (vertex.textureCoordinateReference() != null) {
                     // Models exported by the likes of Blender often have an inverted Y axis for UV coordinates, so we invert it here.
-                    var uv = object.uv(vertex.textureCoordinateReference());
-                    var u = uv.x();
-                    var v = flipV ? (1 - uv.y()) : uv.y();
+                    Vector3fc uv = object.uv(vertex.textureCoordinateReference());
+                    float u = uv.x();
+                    float v = flipV ? (1 - uv.y()) : uv.y();
 
                     // Apply UV transformations in order to support uvlock
-                    var uvTransform = state.inverseFaceTransformation(direction);
+                    Matrix4fc uvTransform = state.inverseFaceTransformation(direction);
                     if (!MatrixUtil.isIdentity(uvTransform)) {
                         transformedUv.set(u - 0.5f, v - 0.5f, 0.0f);
                         uvTransform.transformPosition(transformedUv);
@@ -251,26 +248,27 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
             }
 
             // If the face is practically touching the block boundary, it can typically be culled.
-            var cullFace = estimateCullFace(scratchQuad, direction);
-            if (cullFace != null)
+            Direction cullFace = estimateCullFace(scratchQuad, direction);
+            if (cullFace != null) {
                 result.addCulledFace(direction, scratchQuad.toBakedQuad());
-            else
+            } else {
                 result.addUnculledFace(scratchQuad.toBakedQuad());
+            }
         }
 
         private @Nullable Direction estimateCullFace(MutableQuad quad, Direction facing) {
-            var centroid = computeCentroid(quad, this.centroid);
+            Vector3fc centroid = computeCentroid(quad, this.centroid);
 
             // Block bounds are between 0 and 1 in object space.
-            var positionOfFace = switch (facing.getAxisDirection()) {
-                case POSITIVE -> 1.0;
-                case NEGATIVE -> 0.0;
+            float positionOfFace = switch (facing.getAxisDirection()) {
+                case POSITIVE -> 1.0f;
+                case NEGATIVE -> 0.0f;
             };
 
             // If the centroid is close to the target face, assume the entire quad is.
             // Technically, this will mark some extreme geometry as being close to the face,
             // but we're going to assume that the average model won't have geometry like that.
-            var isCloseToFace = switch (facing.getAxis()) {
+            boolean isCloseToFace = switch (facing.getAxis()) {
                 case X -> Mth.equal(centroid.x(), positionOfFace);
                 case Y -> Mth.equal(centroid.y(), positionOfFace);
                 case Z -> Mth.equal(centroid.z(), positionOfFace);
@@ -281,8 +279,9 @@ public class ObjModelLoader implements UnbakedModelLoader<Unbaked> {
 
         private static Vector3f computeCentroid(MutableQuad quad, Vector3f output) {
             output.set(0, 0, 0);
-            for (int vertex = 0; vertex < 4; vertex++)
+            for (int vertex = 0; vertex < 4; vertex++) {
                 output.add(quad.x(vertex), quad.y(vertex), quad.z(vertex));
+            }
 
             output.div(4);
             return output;

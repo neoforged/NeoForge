@@ -30,19 +30,25 @@ public class ObjReader extends BaseReader {
         // Before reading anything, skip any whitespace tokens so we're aligned correctly.
         skipWhitespace();
         // Return early if we've reached the end of the file.
-        if (!hasMoreData()) return null;
+        if (!hasMoreData()) {
+            return null;
+        }
 
         reader.mark(OBJ_COMMAND_READ_AHEAD_LIMIT);
-        var read = reader.read(readBuffer, 0, OBJ_COMMAND_READ_AHEAD_LIMIT);
+        int read = reader.read(readBuffer, 0, OBJ_COMMAND_READ_AHEAD_LIMIT);
         reader.reset();
 
-        if (read < 0) throw new IOException("Couldn't read command");
+        if (read < 0) {
+            throw new IOException("Couldn't read command");
+        }
         read = CharArrayUtilities.findFirstWhitespace(readBuffer, 0, read);
-        if (read < 0) throw new IOException("Unable to tokenize command");
+        if (read < 0) {
+            throw new IOException("Unable to tokenize command");
+        }
 
         // The read command is now between [0, read)
-        var cmd = ObjCommand.parse(readBuffer, 0, read);
-        var _ = reader.skip(read);
+        ObjCommand cmd = ObjCommand.parse(readBuffer, 0, read);
+        reader.skip(read);
         return cmd;
     }
 
@@ -51,14 +57,14 @@ public class ObjReader extends BaseReader {
         // Before reading anything, skip any whitespace tokens so we're aligned correctly.
         skipWhitespace();
 
-        var x = readFloat();
+        float x = readFloat();
         skipWhitespace();
-        var y = readFloat();
+        float y = readFloat();
         skipWhitespace();
-        var z = readFloat();
+        float z = readFloat();
         skipWhitespace();
         // OBJ specifies xyz[w] for the 'v' command, where w defaults to 1.0
-        var w = readOptionalFloat(1.0f);
+        float w = readOptionalFloat(1.0f);
         skipWhitespace();
 
         if (w != 1.0f) {
@@ -75,11 +81,11 @@ public class ObjReader extends BaseReader {
         // Before reading anything, skip any whitespace tokens so we're aligned correctly.
         skipWhitespace();
 
-        var x = readFloat();
+        float x = readFloat();
         skipWhitespace();
-        var y = readFloat();
+        float y = readFloat();
         skipWhitespace();
-        var z = readFloat();
+        float z = readFloat();
         skipWhitespace();
 
         return new Vector3f(x, y, z);
@@ -90,12 +96,12 @@ public class ObjReader extends BaseReader {
         // Before reading anything, skip any whitespace tokens so we're aligned correctly.
         skipWhitespace();
 
-        var u = readFloat();
+        float u = readFloat();
         skipWhitespace();
         // OBJ specifies u[v[w]] for the 'vt' command, where both default to 0
-        var v = readOptionalFloat(0.0f);
+        float v = readOptionalFloat(0.0f);
         skipWhitespace();
-        var w = readOptionalFloat(0.0f);
+        float w = readOptionalFloat(0.0f);
         skipWhitespace();
 
         return new Vector3f(u, v, w);
@@ -113,7 +119,7 @@ public class ObjReader extends BaseReader {
         // Before reading anything, skip any whitespace tokens so we're aligned correctly.
         skipWhitespace();
 
-        var vertices = new ArrayList<Face.Vertex>();
+        ArrayList<Face.Vertex> vertices = new ArrayList<>();
         while (isInteger()) {
             vertices.add(readVertexReference());
             skipWhitespace();
@@ -125,25 +131,26 @@ public class ObjReader extends BaseReader {
     /// Reads a vertex reference in the stream.
     private Face.Vertex readVertexReference() throws IOException {
         // The position is always present.
-        var position = readInteger();
+        int position = readInteger();
 
         // No whitespace is permitted as a separator (including comments).
 
         // e.g. `f 1 2 3`
-        if (!readSlash())
+        if (!readSlash()) {
             return new Face.Vertex(position, null, null);
+        }
 
         // e.g. `f 1//2 2//3`
         if (readSlash()) {
-            var normal = readInteger();
+            int normal = readInteger();
             return new Face.Vertex(position, null, normal);
         }
 
-        var texCoord = readInteger();
+        int texCoord = readInteger();
 
         // e.g. `f 1/2/3 2/3/4'
         if (readSlash()) {
-            var normal = readInteger();
+            int normal = readInteger();
             return new Face.Vertex(position, texCoord, normal);
         }
 
@@ -156,19 +163,23 @@ public class ObjReader extends BaseReader {
         skipWhitespace();
 
         // If the first character is a digit, then assume it's an integer.
-        if (isInteger()) return readInteger();
+        if (isInteger()) {
+            return readInteger();
+        }
 
         // Otherwise, check for 'off'.
         reader.mark(3);
-        var read = reader.read(readBuffer, 0, 3);
+        int read = reader.read(readBuffer, 0, 3);
         reader.reset();
 
-        if (read < 3) throw new IOException("Couldn't read smoothing group");
+        if (read < 3) {
+            throw new IOException("Couldn't read smoothing group");
+        }
         if (readBuffer[0] != 'o' || readBuffer[1] != 'f' || readBuffer[2] != 'f') {
             throw new IOException("Invalid smoothing group specification");
         }
 
-        var _ = reader.skip(3);
+        reader.skip(3);
         return 0;
     }
 }

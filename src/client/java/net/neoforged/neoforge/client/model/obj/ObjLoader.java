@@ -10,7 +10,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.Collections;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.obj.ObjModel.Builder;
 import net.neoforged.neoforge.client.model.obj.ObjModel.Face;
 import net.neoforged.neoforge.client.model.obj.ObjModel.Face.Vertex;
 
@@ -23,15 +22,15 @@ public final class ObjLoader {
     }
 
     public static ObjModel load(Identifier origin, BufferedReader stream, ResourceLocator locator) throws IOException {
-        Builder model;
-        try (var reader = new ObjReader(stream)) {
+        ObjModel.Builder model;
+        try (ObjReader reader = new ObjReader(stream)) {
             model = process(reader);
         }
 
-        var materialLibrary = model.materialLibrary();
+        String materialLibrary = model.materialLibrary();
         if (materialLibrary != null) {
             MaterialLibrary materials;
-            try (var reader = new MtlReader(locator.apply(origin, materialLibrary))) {
+            try (MtlReader reader = new MtlReader(locator.apply(origin, materialLibrary))) {
                 materials = process(reader).build();
             }
 
@@ -41,8 +40,8 @@ public final class ObjLoader {
         return model.build();
     }
 
-    private static Builder process(ObjReader reader) throws IOException {
-        var builder = ObjModel.builder();
+    private static ObjModel.Builder process(ObjReader reader) throws IOException {
+        ObjModel.Builder builder = ObjModel.builder();
         while (reader.hasMoreData()) {
             switch (reader.readCommand()) {
                 case MATERIAL_LIBRARY_REFERENCE -> builder.setMaterialLibrary(reader.readString());
@@ -54,31 +53,32 @@ public final class ObjLoader {
                 case SMOOTHING_GROUP -> builder.setSmoothingGroup(reader.readSmoothingGroup());
 
                 case FACE -> {
-                    var face = reader.readFace();
+                    ObjReader.Face face = reader.readFace();
 
                     // Ensure we're only permitting OBJs with triangles or quads.
-                    var numberOfVertices = face.vertices().length;
-                    var vertices = new ReferenceArrayList<Vertex>(numberOfVertices);
+                    int numberOfVertices = face.vertices().length;
+                    ReferenceArrayList<Vertex> vertices = new ReferenceArrayList<>(numberOfVertices);
                     for (int i = 0; i < numberOfVertices; i++) {
-                        var originalVertex = face.vertices()[i];
+                        ObjReader.Face.Vertex originalVertex = face.vertices()[i];
 
-                        if (originalVertex.positionIndex() < 0 || originalVertex.positionIndex() > builder.vertexPositionCount())
+                        if (originalVertex.positionIndex() <= 0 || originalVertex.positionIndex() > builder.vertexPositionCount()) {
                             throw new IllegalStateException("Invalid face: vertex index " + i + " references invalid position " + originalVertex.positionIndex());
+                        }
 
-                        if (originalVertex.normalIndex() != null &&
-                                (originalVertex.normalIndex() < 0 || originalVertex.normalIndex() > builder.vertexNormalCount()))
-
+                        if (originalVertex.normalIndex() != null && (originalVertex.normalIndex() <= 0 || originalVertex.normalIndex() > builder.vertexNormalCount())) {
                             throw new IllegalStateException("Invalid face: vertex index " + i + " references invalid normal " + originalVertex.positionIndex());
+                        }
 
-                        if (originalVertex.textureCoordinateIndex() != null &&
-                                (originalVertex.textureCoordinateIndex() < 0 || originalVertex.textureCoordinateIndex() > builder.vertexTextureCoordinateCount()))
-
+                        if (originalVertex.textureCoordinateIndex() != null && (originalVertex.textureCoordinateIndex() <= 0 || originalVertex.textureCoordinateIndex() > builder.vertexTextureCoordinateCount())) {
                             throw new IllegalStateException("Invalid face: vertex index " + i + " references invalid texture coordinate " + originalVertex.positionIndex());
+                        }
 
-                        vertices.add(new Vertex(
-                                originalVertex.positionIndex(),
-                                originalVertex.textureCoordinateIndex(),
-                                originalVertex.normalIndex()));
+                        // OBJs use 1-indexed references for faces, so we need to translate them to 0-indexed references, if specified.
+                        vertices.add(
+                                new Vertex(
+                                        originalVertex.positionIndex() - 1,
+                                        originalVertex.textureCoordinateIndex() == null ? null : originalVertex.textureCoordinateIndex() - 1,
+                                        originalVertex.normalIndex() == null ? null : originalVertex.normalIndex() - 1));
                     }
 
                     builder.addFace(new Face(Collections.unmodifiableList(vertices)));
@@ -92,7 +92,7 @@ public final class ObjLoader {
     }
 
     private static MaterialLibrary.Builder process(MtlReader reader) throws IOException {
-        var builder = MaterialLibrary.builder();
+        MaterialLibrary.Builder builder = MaterialLibrary.builder();
         while (reader.hasMoreData()) {
             switch (reader.readCommand()) {
                 case NEW_MATERIAL -> builder.addMaterial(reader.readString());

@@ -15,12 +15,12 @@ final class CharArrayUtilities {
     /// @param start  The index to start searching from
     /// @param length The maximum number of characters to read
     public static int findFirstWhitespace(char[] buffer, int start, int length) {
-        var maxIndex = start + length;
+        int maxIndex = start + length;
 
         if (maxIndex > buffer.length)
             throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + buffer.length + ")");
 
-        var foundIndex = -1;
+        int foundIndex = -1;
         for (int i = start; i < maxIndex; i++) {
             if (buffer[i] == ' ') {
                 foundIndex = i;
@@ -38,7 +38,7 @@ final class CharArrayUtilities {
     /// @param start  The index to start searching from
     /// @param length The maximum number of characters to read
     public static int findFirstNonInteger(char[] buffer, int start, int length) {
-        var maxIndex = start + length;
+        int maxIndex = start + length;
 
         if (maxIndex > buffer.length)
             throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + buffer.length + ")");
@@ -61,7 +61,7 @@ final class CharArrayUtilities {
     /// @param start  The index to start searching from
     /// @param length The maximum number of characters to read
     public static int findFirstNonFloat(char[] buffer, int start, int length) {
-        var maxIndex = start + length;
+        int maxIndex = start + length;
 
         if (maxIndex > buffer.length)
             throw new IllegalArgumentException("The maximum possible index (" + maxIndex + ") is larger than the length of the array (" + buffer.length + ")");
