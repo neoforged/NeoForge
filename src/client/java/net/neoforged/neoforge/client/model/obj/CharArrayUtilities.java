@@ -68,8 +68,8 @@ final class CharArrayUtilities {
 
         for (int i = start; i < maxIndex; i++) {
             if (buffer[i] != 'e' && buffer[i] != 'E' && // Scientific notation
-                buffer[i] != '-' && buffer[i] != '.' && // Negative values and decimal point
-                (buffer[i] < '0' || buffer[i] > '9')    // Regular digits
+                    buffer[i] != '-' && buffer[i] != '.' && // Negative values and decimal point
+                    (buffer[i] < '0' || buffer[i] > '9')    // Regular digits
             ) {
                 return i;
             }
