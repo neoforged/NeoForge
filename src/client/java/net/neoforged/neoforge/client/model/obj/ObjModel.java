@@ -120,7 +120,7 @@ public class ObjModel {
         }
 
         private void finishLastObject() {
-            if (objectName != null) {
+            if (objectName != null && !objectFaces.isEmpty()) {
                 objects.add(
                         new ModelObject(
                                 objectName,
@@ -132,6 +132,7 @@ public class ObjModel {
                                 objectFaces));
 
                 objectFaces.clear();
+                objectName = null;
             }
         }
 
