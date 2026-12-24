@@ -57,4 +57,18 @@ public class MtlReader extends BaseReader {
 
         return new Vector3f(r, g, b);
     }
+
+    public int readTintIndex() throws IOException {
+        // Before reading anything, skip any whitespace tokens so we're aligned correctly.
+        skipWhitespace();
+
+        return readInteger();
+    }
+
+    public float readDissolve() throws IOException {
+        // Before reading anything, skip any whitespace tokens so we're aligned correctly.
+        skipWhitespace();
+
+        return readFloat();
+    }
 }

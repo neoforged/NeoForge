@@ -98,9 +98,9 @@ public final class ObjLoader {
                 case NEW_MATERIAL -> builder.addMaterial(reader.readString());
                 case AMBIENT_REFLECTIVITY -> builder.setAmbientReflectivity(reader.readColor());
                 case DIFFUSE_REFLECTIVITY -> builder.setDiffuseReflectivity(reader.readColor());
-                case DISSOLVE -> builder.setDissolve(reader.readFloat());
+                case DISSOLVE -> builder.setDissolve(reader.readDissolve());
                 case MAPPED_DIFFUSE_REFLECTIVITY -> builder.setDiffuseReflectivityMap(reader.readString());
-                case NEOFORGE_TINT_INDEX -> builder.setNeoForgeTintIndex(reader.readInteger());
+                case NEOFORGE_TINT_INDEX -> builder.setNeoForgeTintIndex(reader.readTintIndex());
 
                 case SPECULAR_EXPONENT, OPTICAL_DENSITY, REFLECTION_MAP, BUMP_MAP, DISPLACEMENT_MAP, MAPPED_SPECULAR_EMISSION, MAPPED_SPECULAR_REFLECTIVITY, MAPPED_AMBIENT_REFLECTIVITY, MAPPED_SPECULARITY_EXPONENT, ILLUMINATION_MODEL, SPECULAR_EMISSION, SPECULAR_REFLECTIVITY -> { /* no-op, these are valid commands but are unsupported by NeoForge */ }
 

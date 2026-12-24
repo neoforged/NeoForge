@@ -30,7 +30,7 @@ abstract class BaseReader implements AutoCloseable {
     }
 
     public boolean hasMoreData() throws IOException {
-        reader.mark(1);
+        reader.mark(2);
         var read = reader.read();
         reader.reset();
 
@@ -71,7 +71,7 @@ abstract class BaseReader implements AutoCloseable {
     /// Reads a required integer in the stream.
     ///
     /// Throws `NumberFormatException` if there was no valid integer.
-    public int readInteger() throws IOException {
+    protected int readInteger() throws IOException {
         reader.mark(INTEGER_READ_AHEAD_LIMIT);
         var read = reader.read(readBuffer, 0, INTEGER_READ_AHEAD_LIMIT);
         reader.reset();
@@ -79,7 +79,7 @@ abstract class BaseReader implements AutoCloseable {
         if (read < 0) {
             throw new IOException("Couldn't read a number");
         }
-        var firstNonDigit = CharArrayUtilities.findFirstNonDigit(readBuffer, 0, read);
+        var firstNonDigit = CharArrayUtilities.findFirstNonInteger(readBuffer, 0, read);
         if (firstNonDigit >= 0) {
             read = firstNonDigit;
         }
@@ -93,7 +93,7 @@ abstract class BaseReader implements AutoCloseable {
     /// Reads a required float in the stream.
     ///
     /// Throws `NumberFormatException` if there was no valid number.
-    public float readFloat() throws IOException {
+    protected float readFloat() throws IOException {
         reader.mark(FLOAT_READ_AHEAD_LIMIT);
         var read = reader.read(readBuffer, 0, FLOAT_READ_AHEAD_LIMIT);
         reader.reset();
