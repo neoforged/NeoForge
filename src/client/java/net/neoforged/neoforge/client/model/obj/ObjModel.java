@@ -5,8 +5,7 @@
 
 package net.neoforged.neoforge.client.model.obj;
 
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceLists;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Direction;
 import org.joml.Vector3f;
@@ -20,7 +19,7 @@ public class ObjModel {
 
     private ObjModel(@Nullable MaterialLibrary materialLibrary, List<ModelObject> objects) {
         this.materialLibrary = materialLibrary;
-        this.objects = ReferenceLists.unmodifiable(new ReferenceArrayList<>(objects));
+        this.objects = List.copyOf(objects);
     }
 
     public static Builder builder() {
@@ -52,7 +51,7 @@ public class ObjModel {
             vertexPositions = positions;
             vertexNormals = normals;
             vertexUvs = uvs;
-            this.faces = faces;
+            this.faces = List.copyOf(faces);
         }
 
         public List<Face> faces() {
@@ -98,13 +97,13 @@ public class ObjModel {
         @Nullable
         private String materialLibrary = null;
 
-        private final List<Vector3fc> vertexPositions = new ReferenceArrayList<>();
-        private final List<Vector3fc> vertexNormals = new ReferenceArrayList<>();
-        private final List<Vector3fc> vertexUvs = new ReferenceArrayList<>();
-        private final List<ModelObject> objects = new ReferenceArrayList<>();
+        private final List<Vector3fc> vertexPositions = new ArrayList<>();
+        private final List<Vector3fc> vertexNormals = new ArrayList<>();
+        private final List<Vector3fc> vertexUvs = new ArrayList<>();
+        private final List<ModelObject> objects = new ArrayList<>();
 
         private @Nullable String objectName = null;
-        private final List<Face> objectFaces = new ReferenceArrayList<>();
+        private final List<Face> objectFaces = new ArrayList<>();
         private @Nullable String material = null;
         private int smoothingGroup;
 
@@ -121,7 +120,7 @@ public class ObjModel {
         }
 
         private void finishLastObject() {
-            if (objectName != null && !objectFaces.isEmpty()) {
+            if (objectName != null) {
                 objects.add(
                         new ModelObject(
                                 objectName,
@@ -130,7 +129,11 @@ public class ObjModel {
                                 vertexPositions,
                                 vertexNormals,
                                 vertexUvs,
-                                objectFaces));
+                                objectFaces
+                        )
+                );
+
+                objectFaces.clear();
             }
         }
 
@@ -148,7 +151,6 @@ public class ObjModel {
             finishLastObject();
 
             objectName = name;
-            objectFaces.clear();
             smoothingGroup = 0;
             return this;
         }

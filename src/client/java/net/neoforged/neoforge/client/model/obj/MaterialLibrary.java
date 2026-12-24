@@ -5,19 +5,19 @@
 
 package net.neoforged.neoforge.client.model.obj;
 
-import it.unimi.dsi.fastutil.objects.Object2ReferenceMap;
-import it.unimi.dsi.fastutil.objects.Object2ReferenceMaps;
-import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 public class MaterialLibrary {
-    private final Object2ReferenceMap<String, Material> materialMap;
+    private final Map<String, Material> materialMap;
 
-    private MaterialLibrary(Object2ReferenceMap<String, Material> materials) {
-        materialMap = Object2ReferenceMaps.unmodifiable(materials);
+    private MaterialLibrary(Map<String, Material> materials) {
+        materialMap = Map.copyOf(materials);
     }
 
     public static Builder builder() {
@@ -40,7 +40,7 @@ public class MaterialLibrary {
             @Nullable Integer tintIndex) {}
 
     public static class Builder {
-        private final List<Material> materials = new ReferenceArrayList<>();
+        private final List<Material> materials = new ArrayList<>();
 
         private @Nullable String materialName;
         @Nullable
@@ -78,7 +78,7 @@ public class MaterialLibrary {
         public MaterialLibrary build() {
             finishLastMaterial();
 
-            Object2ReferenceOpenHashMap<String, Material> materials = new Object2ReferenceOpenHashMap<>();
+            HashMap<String, Material> materials = new HashMap<>();
             for (Material material : this.materials) {
                 materials.put(material.name(), material);
             }

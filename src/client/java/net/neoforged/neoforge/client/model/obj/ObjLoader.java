@@ -78,7 +78,9 @@ public final class ObjLoader {
                                 new Vertex(
                                         originalVertex.positionIndex() - 1,
                                         originalVertex.textureCoordinateIndex() == null ? null : originalVertex.textureCoordinateIndex() - 1,
-                                        originalVertex.normalIndex() == null ? null : originalVertex.normalIndex() - 1));
+                                        originalVertex.normalIndex() == null ? null : originalVertex.normalIndex() - 1
+                                )
+                        );
                     }
 
                     builder.addFace(new Face(Collections.unmodifiableList(vertices)));
@@ -102,7 +104,19 @@ public final class ObjLoader {
                 case MAPPED_DIFFUSE_REFLECTIVITY -> builder.setDiffuseReflectivityMap(reader.readString());
                 case NEOFORGE_TINT_INDEX -> builder.setNeoForgeTintIndex(reader.readTintIndex());
 
-                case SPECULAR_EXPONENT, OPTICAL_DENSITY, REFLECTION_MAP, BUMP_MAP, DISPLACEMENT_MAP, MAPPED_SPECULAR_EMISSION, MAPPED_SPECULAR_REFLECTIVITY, MAPPED_AMBIENT_REFLECTIVITY, MAPPED_SPECULARITY_EXPONENT, ILLUMINATION_MODEL, SPECULAR_EMISSION, SPECULAR_REFLECTIVITY -> { /* no-op, these are valid commands but are unsupported by NeoForge */ }
+                // These fields are supported for reading, and are still validated, but we do not use their results so they get discarded.
+                case SPECULAR_EXPONENT, OPTICAL_DENSITY -> {
+                    reader.skipWhitespace();
+                    reader.readFloat();
+                }
+                case SPECULAR_REFLECTIVITY, SPECULAR_EMISSION -> reader.readColor();
+                case ILLUMINATION_MODEL -> {
+                    reader.skipWhitespace();
+                    reader.readInteger();
+                }
+                case MAPPED_SPECULARITY_EXPONENT, MAPPED_AMBIENT_REFLECTIVITY, REFLECTION_MAP, BUMP_MAP,
+                     DISPLACEMENT_MAP, MAPPED_SPECULAR_EMISSION, MAPPED_SPECULAR_REFLECTIVITY -> reader.readString();
+
 
                 case null -> { /* no-op, likely means we reached EOF */ }
             }
