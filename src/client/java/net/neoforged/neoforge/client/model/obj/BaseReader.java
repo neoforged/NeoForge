@@ -13,7 +13,7 @@ abstract class BaseReader implements AutoCloseable {
     protected static final int COMMENT_READ_AHEAD_LIMIT = 64;
     // An integer is at most 11 characters (10 digits and the minus sign)
     protected static final int INTEGER_READ_AHEAD_LIMIT = 11;
-    // A float is at most 114 characters (112 digits and the minus sign)
+    // A float is at most 113 characters (112 digits and the minus sign)
     protected static final int FLOAT_READ_AHEAD_LIMIT = 113;
 
     protected final BufferedReader reader;
