@@ -64,7 +64,7 @@ import net.neoforged.neoforge.client.model.block.CompositeBlockModel;
 import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
 import net.neoforged.neoforge.client.model.item.DynamicFluidContainerModel;
 import net.neoforged.neoforge.client.model.item.TrimmedArmorModel;
-import net.neoforged.neoforge.client.model.obj.ObjLoader;
+import net.neoforged.neoforge.client.model.obj.loader.ObjModelLoader;
 import net.neoforged.neoforge.client.recipebook.RecipeDisplayResultIdExtractor;
 import net.neoforged.neoforge.client.recipebook.RecipeDisplayResultTooltipExtractor;
 import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
@@ -152,7 +152,7 @@ public class ClientNeoForgeMod {
         BLOCK_STATE_MODEL_TYPES.register("composite", () -> CompositeBlockModel.Unbaked.MAP_CODEC);
 
         UNBAKED_MODEL_LOADERS.register("empty", () -> EmptyModel.LOADER);
-        UNBAKED_MODEL_LOADERS.register("obj", () -> ObjLoader.INSTANCE);
+        UNBAKED_MODEL_LOADERS.register("obj", () -> ObjModelLoader.INSTANCE);
         UNBAKED_MODEL_LOADERS.register("composite", () -> CompositeUnbakedModel.Loader.INSTANCE);
         UNBAKED_MODEL_LOADERS.register("conditional", () -> ConditionalModelLoader.INSTANCE);
 
@@ -258,7 +258,7 @@ public class ClientNeoForgeMod {
         // These run before vanilla reload listeners.
         event.addDependency(NeoForgeReloadListeners.BRANDING, VanillaClientListeners.FIRST);
 
-        event.addListener(NeoForgeReloadListeners.OBJ_LOADER, ObjLoader.INSTANCE);
+        //event.addListener(NeoForgeReloadListeners.OBJ_LOADER, ObjModelLoader.INSTANCE);
 
         event.addListener(NeoForgeReloadListeners.ENTITY_ANIMATIONS, AnimationLoader.INSTANCE);
         // Animations need to be loaded before entity renderers are instantiated

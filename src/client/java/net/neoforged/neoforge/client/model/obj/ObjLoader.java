@@ -1,84 +1,123 @@
 /*
- * Copyright (c) Forge Development LLC and contributors
+ * Copyright (c) NeoForged and contributors
  * SPDX-License-Identifier: LGPL-2.1-only
  */
 
 package net.neoforged.neoforge.client.model.obj;
 
-import com.google.common.collect.Maps;
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import java.io.FileNotFoundException;
-import java.util.Map;
-import net.minecraft.client.Minecraft;
+import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.util.Collections;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraft.util.GsonHelper;
-import net.neoforged.neoforge.client.model.StandardModelParameters;
-import net.neoforged.neoforge.client.model.UnbakedModelLoader;
+import net.neoforged.neoforge.client.model.obj.ObjModel.Face;
+import net.neoforged.neoforge.client.model.obj.ObjModel.Face.Vertex;
 
-/**
- * A loader for {@link ObjModel OBJ models}.
- * <p>
- * Allows the user to enable automatic face culling, toggle quad shading, flip UVs, render emissively and specify a
- * {@link ObjMaterialLibrary material library} override.
- */
-public class ObjLoader implements UnbakedModelLoader<ObjModel>, ResourceManagerReloadListener {
-    public static ObjLoader INSTANCE = new ObjLoader();
+public final class ObjLoader {
+    private ObjLoader() {}
 
-    private final Map<ObjGeometry.Settings, ObjGeometry> geometryCache = Maps.newConcurrentMap();
-    private final Map<Identifier, ObjMaterialLibrary> materialCache = Maps.newConcurrentMap();
-
-    @Override
-    public void onResourceManagerReload(ResourceManager resourceManager) {
-        geometryCache.clear();
-        materialCache.clear();
+    @FunctionalInterface
+    public interface ResourceLocator {
+        BufferedReader apply(Identifier origin, String name) throws IOException;
     }
 
-    @Override
-    public ObjModel read(JsonObject jsonObject, JsonDeserializationContext jsonDeserializationContext) throws JsonParseException {
-        if (!jsonObject.has("model"))
-            throw new JsonParseException("OBJ Loader requires a 'model' key that points to a valid .OBJ model.");
+    public static ObjModel load(Identifier origin, BufferedReader stream, ResourceLocator locator) throws IOException {
+        ObjModel.Builder model;
+        try (ObjReader reader = new ObjReader(stream)) {
+            model = process(reader);
+        }
 
-        String modelLocation = jsonObject.get("model").getAsString();
-
-        boolean automaticCulling = GsonHelper.getAsBoolean(jsonObject, "automatic_culling", true);
-        boolean shadeQuads = GsonHelper.getAsBoolean(jsonObject, "shade_quads", true);
-        boolean flipV = GsonHelper.getAsBoolean(jsonObject, "flip_v", false);
-        boolean emissiveAmbient = GsonHelper.getAsBoolean(jsonObject, "emissive_ambient", true);
-        String mtlOverride = GsonHelper.getAsString(jsonObject, "mtl_override", null);
-        StandardModelParameters parameters = StandardModelParameters.parse(jsonObject, jsonDeserializationContext);
-
-        var geometry = loadGeometry(new ObjGeometry.Settings(Identifier.parse(modelLocation), automaticCulling, shadeQuads, flipV, emissiveAmbient, mtlOverride));
-        return new ObjModel(parameters, geometry);
-    }
-
-    public ObjGeometry loadGeometry(ObjGeometry.Settings settings) {
-        return geometryCache.computeIfAbsent(settings, (data) -> {
-            Resource resource = Minecraft.getInstance().getResourceManager().getResource(settings.modelLocation()).orElseThrow();
-            try (ObjTokenizer tokenizer = new ObjTokenizer(resource.open())) {
-                return ObjGeometry.parse(tokenizer, data);
-            } catch (FileNotFoundException e) {
-                throw new RuntimeException("Could not find OBJ model", e);
-            } catch (Exception e) {
-                throw new RuntimeException("Could not read OBJ model", e);
+        String materialLibrary = model.materialLibrary();
+        if (materialLibrary != null) {
+            MaterialLibrary materials;
+            try (MtlReader reader = new MtlReader(locator.apply(origin, materialLibrary))) {
+                materials = process(reader).build();
             }
-        });
+
+            return model.build(materials);
+        }
+
+        return model.build();
     }
 
-    public ObjMaterialLibrary loadMaterialLibrary(Identifier materialLocation) {
-        return materialCache.computeIfAbsent(materialLocation, (location) -> {
-            Resource resource = Minecraft.getInstance().getResourceManager().getResource(location).orElseThrow();
-            try (ObjTokenizer rdr = new ObjTokenizer(resource.open())) {
-                return new ObjMaterialLibrary(rdr);
-            } catch (FileNotFoundException e) {
-                throw new RuntimeException("Could not find OBJ material library", e);
-            } catch (Exception e) {
-                throw new RuntimeException("Could not read OBJ material library", e);
+    private static ObjModel.Builder process(ObjReader reader) throws IOException {
+        ObjModel.Builder builder = ObjModel.builder();
+        while (reader.hasMoreData()) {
+            switch (reader.readCommand()) {
+                case MATERIAL_LIBRARY_REFERENCE -> builder.setMaterialLibrary(reader.readString());
+                case OBJECT -> builder.beginObject(reader.readString());
+                case VERTEX_POSITION -> builder.addVertexPosition(reader.readVertexPosition());
+                case VERTEX_NORMAL -> builder.addVertexNormal(reader.readVertexNormal());
+                case VERTEX_TEXTURE -> builder.addVertexTextureCoordinate(reader.readTextureCoordinate());
+                case MATERIAL_REFERENCE -> builder.setMaterial(reader.readString());
+                case SMOOTHING_GROUP -> builder.setSmoothingGroup(reader.readSmoothingGroup());
+
+                case FACE -> {
+                    ObjReader.Face face = reader.readFace();
+
+                    // Ensure we're only permitting OBJs with triangles or quads.
+                    int numberOfVertices = face.vertices().length;
+                    ReferenceArrayList<Vertex> vertices = new ReferenceArrayList<>(numberOfVertices);
+                    for (int i = 0; i < numberOfVertices; i++) {
+                        ObjReader.Face.Vertex originalVertex = face.vertices()[i];
+
+                        if (originalVertex.positionIndex() <= 0 || originalVertex.positionIndex() > builder.vertexPositionCount()) {
+                            throw new IllegalStateException("Invalid face: vertex index " + i + " references invalid position " + originalVertex.positionIndex());
+                        }
+
+                        if (originalVertex.normalIndex() != null && (originalVertex.normalIndex() <= 0 || originalVertex.normalIndex() > builder.vertexNormalCount())) {
+                            throw new IllegalStateException("Invalid face: vertex index " + i + " references invalid normal " + originalVertex.positionIndex());
+                        }
+
+                        if (originalVertex.textureCoordinateIndex() != null && (originalVertex.textureCoordinateIndex() <= 0 || originalVertex.textureCoordinateIndex() > builder.vertexTextureCoordinateCount())) {
+                            throw new IllegalStateException("Invalid face: vertex index " + i + " references invalid texture coordinate " + originalVertex.positionIndex());
+                        }
+
+                        // OBJs use 1-indexed references for faces, so we need to translate them to 0-indexed references, if specified.
+                        vertices.add(
+                                new Vertex(
+                                        originalVertex.positionIndex() - 1,
+                                        originalVertex.textureCoordinateIndex() == null ? null : originalVertex.textureCoordinateIndex() - 1,
+                                        originalVertex.normalIndex() == null ? null : originalVertex.normalIndex() - 1));
+                    }
+
+                    builder.addFace(new Face(Collections.unmodifiableList(vertices)));
+                }
+
+                case null -> { /* no-op, likely means we reached EOF */ }
             }
-        });
+        }
+
+        return builder;
+    }
+
+    private static MaterialLibrary.Builder process(MtlReader reader) throws IOException {
+        MaterialLibrary.Builder builder = MaterialLibrary.builder();
+        while (reader.hasMoreData()) {
+            switch (reader.readCommand()) {
+                case NEW_MATERIAL -> builder.addMaterial(reader.readString());
+                case AMBIENT_REFLECTIVITY -> builder.setAmbientReflectivity(reader.readColor());
+                case DIFFUSE_REFLECTIVITY -> builder.setDiffuseReflectivity(reader.readColor());
+                case DISSOLVE -> builder.setDissolve(reader.readDissolve());
+                case MAPPED_DIFFUSE_REFLECTIVITY -> builder.setDiffuseReflectivityMap(reader.readString());
+                case NEOFORGE_TINT_INDEX -> builder.setNeoForgeTintIndex(reader.readTintIndex());
+
+                // These fields are supported for reading, and are still validated, but we do not use their results so they get discarded.
+                case SPECULAR_EXPONENT, OPTICAL_DENSITY -> {
+                    reader.skipWhitespace();
+                    reader.readFloat();
+                }
+                case SPECULAR_REFLECTIVITY, SPECULAR_EMISSION -> reader.readColor();
+                case ILLUMINATION_MODEL -> {
+                    reader.skipWhitespace();
+                    reader.readInteger();
+                }
+                case MAPPED_SPECULARITY_EXPONENT, MAPPED_AMBIENT_REFLECTIVITY, REFLECTION_MAP, BUMP_MAP, DISPLACEMENT_MAP, MAPPED_SPECULAR_EMISSION, MAPPED_SPECULAR_REFLECTIVITY -> reader.readString();
+
+                case null -> { /* no-op, likely means we reached EOF */ }
+            }
+        }
+
+        return builder;
     }
 }
