@@ -78,9 +78,7 @@ public final class ObjLoader {
                                 new Vertex(
                                         originalVertex.positionIndex() - 1,
                                         originalVertex.textureCoordinateIndex() == null ? null : originalVertex.textureCoordinateIndex() - 1,
-                                        originalVertex.normalIndex() == null ? null : originalVertex.normalIndex() - 1
-                                )
-                        );
+                                        originalVertex.normalIndex() == null ? null : originalVertex.normalIndex() - 1));
                     }
 
                     builder.addFace(new Face(Collections.unmodifiableList(vertices)));
@@ -114,9 +112,7 @@ public final class ObjLoader {
                     reader.skipWhitespace();
                     reader.readInteger();
                 }
-                case MAPPED_SPECULARITY_EXPONENT, MAPPED_AMBIENT_REFLECTIVITY, REFLECTION_MAP, BUMP_MAP,
-                     DISPLACEMENT_MAP, MAPPED_SPECULAR_EMISSION, MAPPED_SPECULAR_REFLECTIVITY -> reader.readString();
-
+                case MAPPED_SPECULARITY_EXPONENT, MAPPED_AMBIENT_REFLECTIVITY, REFLECTION_MAP, BUMP_MAP, DISPLACEMENT_MAP, MAPPED_SPECULAR_EMISSION, MAPPED_SPECULAR_REFLECTIVITY -> reader.readString();
 
                 case null -> { /* no-op, likely means we reached EOF */ }
             }

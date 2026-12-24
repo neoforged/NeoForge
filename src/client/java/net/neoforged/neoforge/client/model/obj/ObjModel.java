@@ -129,9 +129,7 @@ public class ObjModel {
                                 vertexPositions,
                                 vertexNormals,
                                 vertexUvs,
-                                objectFaces
-                        )
-                );
+                                objectFaces));
 
                 objectFaces.clear();
             }
