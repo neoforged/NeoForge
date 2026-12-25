@@ -115,6 +115,11 @@ public class RegistryManager {
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void registerToRootRegistry(Registry<? extends Registry<?>> rootRegistry, Registry<?> registry) {
         Identifier registryName = registry.key().identifier();
+
+        if (!registry.key().isFor(rootRegistry.key())) {
+            throw new IllegalArgumentException("Attempted registration of registry " + registryName + " with mismatched root registry" + registry.key().registry() + ", expected root registry " + rootRegistry.key().identifier());
+        }
+
         if (rootRegistry.containsKey(registryName)) {
             throw new IllegalStateException("Attempted duplicate registration of registry " + registryName);
         }
