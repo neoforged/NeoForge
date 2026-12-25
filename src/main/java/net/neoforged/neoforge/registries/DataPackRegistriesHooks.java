@@ -46,7 +46,7 @@ public final class DataPackRegistriesHooks {
     static <T> void addWorldRegistry(NewDatapackRegistryEvent.RegistryData<T> data) {
         WORLD_REGISTRIES.add(data.loaderData());
         if (data.networkCodec() != null) {
-            SYNCED_REGISTRIES.add(new RegistryDataLoader.RegistryData<>(data.loaderData().key(), data.networkCodec(), RegistryValidator.none()));
+            SYNCED_REGISTRIES.add(new RegistryDataLoader.RegistryData<>(data.loaderData().key(), data.networkCodec(), RegistryValidator.none(), data.loaderData().registryBuilderConsumer()));
         }
     }
 
