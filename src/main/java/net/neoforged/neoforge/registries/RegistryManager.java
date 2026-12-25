@@ -116,9 +116,8 @@ public class RegistryManager {
     private static void registerToRootRegistry(Registry<? extends Registry<?>> rootRegistry, Registry<?> registry) {
         Identifier registryName = registry.key().identifier();
 
-        Identifier rootRegistryName = rootRegistry.key().identifier();
-        if (!rootRegistryName.equals(registry.key().registry())) {
-            throw new IllegalStateException("Attempted registration of registry " + registryName + " to " + rootRegistryName);
+        if (!registry.key().isFor(rootRegistry.key())) {
+            throw new IllegalArgumentException("Attempted registration of registry " + registryName + " with mismatched root registry" + registry.key().registry() + ", expected root registry " + rootRegistry.key().identifier());
         }
 
         if (rootRegistry.containsKey(registryName)) {
