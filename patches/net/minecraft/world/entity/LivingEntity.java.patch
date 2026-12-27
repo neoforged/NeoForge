@@ -158,18 +158,22 @@
          float f = this.getHealth();
          if (f > 0.0F) {
              this.setHealth(f + p_21116_);
-@@ -1090,23 +_,30 @@
+@@ -1090,23 +_,34 @@
          } else if (p_21016_.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
              return false;
          } else {
 +            this.damageContainers.push(new net.neoforged.neoforge.common.damagesource.DamageContainer(p_21016_, p_21017_));
-+            if (net.neoforged.neoforge.common.CommonHooks.onEntityIncomingDamage(this, this.damageContainers.peek())) return false;
++            if (net.neoforged.neoforge.common.CommonHooks.onEntityIncomingDamage(this, this.damageContainers.peek())) {
++                this.damageContainers.pop();
++                return false;
++            }
++
              if (this.isSleeping() && !this.level().isClientSide) {
                  this.stopSleeping();
              }
  
              this.noActionTime = 0;
-+            p_21017_ = this.damageContainers.peek().getNewDamage(); //Neo: enforce damage container as source of truth for damage amount
++            p_21017_ = this.damageContainers.peek().getNewDamage(); // Neo: enforce damage container as source of truth for damage amount
              float f = p_21017_;
              boolean flag = false;
              float f1 = 0.0F;
@@ -194,36 +198,39 @@
              }
  
              if (p_21016_.is(DamageTypeTags.IS_FREEZING) && this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
-@@ -1118,24 +_,28 @@
+@@ -1118,20 +_,29 @@
                  p_21017_ *= 0.75F;
              }
  
-+            this.damageContainers.peek().setNewDamage(p_21017_); //update container with vanilla changes
++            this.damageContainers.peek().setNewDamage(p_21017_); // Update container with vanilla changes
              this.walkAnimation.setSpeed(1.5F);
              boolean flag1 = true;
              if ((float)this.invulnerableTime > 10.0F && !p_21016_.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
                  if (p_21017_ <= this.lastHurt) {
++                    // Neo: Pop the container when vanilla would abort the incoming damage due to the invulnerability ticks.
 +                    this.damageContainers.pop();
                      return false;
                  }
  
++                // If we are going to do damage despite invulnerability (due to the damage being higher than prior), we need to setup the container differently.
++                this.damageContainers.peek().setPostAttackInvulnerabilityTicks(this.invulnerableTime);
 +                this.damageContainers.peek().setReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.INVULNERABILITY, this.lastHurt);
                  this.actuallyHurt(p_21016_, p_21017_ - this.lastHurt);
-                 this.lastHurt = p_21017_;
+-                this.lastHurt = p_21017_;
++                // lastHurt, in both blocks, needs to always be set to the value of `p_21017_` since it is pre-reduction. Using a post reduction value invalidates iframes.
++                // Since we're in the "damage while invuln is active" block, we need to make sure we don't reduce the lastHurt amount.
++                this.lastHurt = java.lang.Math.max(this.lastHurt, p_21017_);
++                this.invulnerableTime = this.damageContainers.peek().getPostAttackInvulnerabilityTicks();
                  flag1 = false;
              } else {
-                 this.lastHurt = p_21017_;
+-                this.lastHurt = p_21017_;
 -                this.invulnerableTime = 20;
-+                this.invulnerableTime = this.damageContainers.peek().getPostAttackInvulnerabilityTicks();
                  this.actuallyHurt(p_21016_, p_21017_);
++                this.lastHurt = p_21017_;
++                this.invulnerableTime = this.damageContainers.peek().getPostAttackInvulnerabilityTicks();
                  this.hurtDuration = 10;
                  this.hurtTime = this.hurtDuration;
              }
- 
-+            p_21017_ = this.damageContainers.peek().getNewDamage(); //update local with container value
-             Entity entity = p_21016_.getEntity();
-             if (entity != null) {
-                 if (entity instanceof LivingEntity livingentity1
 @@ -1147,9 +_,9 @@
                  if (entity instanceof Player player1) {
                      this.lastHurtByPlayerTime = 100;
@@ -236,10 +243,13 @@
                          this.lastHurtByPlayer = player;
                      } else {
                          this.lastHurtByPlayer = null;
-@@ -1220,6 +_,7 @@
+@@ -1220,6 +_,10 @@
                  CriteriaTriggers.PLAYER_HURT_ENTITY.trigger((ServerPlayer)entity, this, p_21016_, f, p_21017_, flag);
              }
  
++            // Neo: Fire our post-damage event hooks. As usual, fire the extension method first, then the event version.
++            this.onDamageTaken(this.damageContainers.peek());
++            net.neoforged.neoforge.common.CommonHooks.onLivingDamagePost(this, this.damageContainers.peek());
 +            this.damageContainers.pop();
              return flag2;
          }
@@ -269,14 +279,15 @@
                  this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 900, 1));
                  this.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
                  this.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
-@@ -1326,6 +_,7 @@
-     }
+@@ -1327,6 +_,8 @@
  
      public void die(DamageSource p_21014_) {
-+        if (net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, p_21014_)) return;
          if (!this.isRemoved() && !this.dead) {
++            // Neo: Fire the LivingDeathEvent after validating that the entity isn't already dead, but before trying to kill it.
++            if (net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, p_21014_)) return;
              Entity entity = p_21014_.getEntity();
              LivingEntity livingentity = this.getKillCredit();
+             if (this.deathScore >= 0 && livingentity != null) {
 @@ -1361,7 +_,7 @@
          if (!this.level().isClientSide) {
              boolean flag = false;
@@ -396,7 +407,7 @@
                  }
  
                  return p_21194_;
-@@ -1679,11 +_,14 @@
+@@ -1679,21 +_,38 @@
  
      protected void actuallyHurt(DamageSource p_21240_, float p_21241_) {
          if (!this.isInvulnerableTo(p_21240_)) {
@@ -405,9 +416,21 @@
 -            float f1 = Math.max(p_21241_ - this.getAbsorptionAmount(), 0.0F);
 -            this.setAbsorptionAmount(this.getAbsorptionAmount() - (p_21241_ - f1));
 -            float f = p_21241_ - f1;
++            // Neo (ImplNote): Keep this in-sync with the equivalent patches in Player#actuallyHurt.
++            // Neo: Primary damage pipeline hooks. Compute the armor and enchantment reductions against the "original" damage, and then fire LivingDamageEvent.Pre
 +            this.damageContainers.peek().setReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ARMOR, this.damageContainers.peek().getNewDamage() - this.getDamageAfterArmorAbsorb(p_21240_, this.damageContainers.peek().getNewDamage()));
 +            this.getDamageAfterMagicAbsorb(p_21240_, this.damageContainers.peek().getNewDamage());
++
++            // LivingDamageEvent.Pre is then able to mutate the container to change the reductions and change the "real" damage that will be inflicted.
 +            float damage = net.neoforged.neoforge.common.CommonHooks.onLivingDamagePre(this, this.damageContainers.peek());
++            // Throw an exception if someone kills the entity during Pre. Vanilla is going to kill any entity which isDeadOrDying() when it bubbles back up to hurt, so it dying early is invalid.
++            com.google.common.base.Preconditions.checkArgument(!this.dead, "It is invalid to have killed an entity during LivingDamageEvent.Pre. Use LivingIncomingDamageEvent or LivingDamageEvent.Post instead.");
++
++            // Store a copy of the "true" inflicted damage so we can propagate it back to hurt.
++            this.damageContainers.peek().captureInflictedDamage();
++
++            // Next we attribute damage to absorption hearts. We record the amount blocked by absorption in the container for later calculations.
++            // Mods reduction functions may adjust the split of damage between absorption and health, so we need to first apply the reductions and then compute the amounts that go to each pool.
 +            this.damageContainers.peek().setReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ABSORPTION, Math.min(this.getAbsorptionAmount(), damage));
 +            float absorbed = Math.min(damage, this.damageContainers.peek().getReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.ABSORPTION));
 +            this.setAbsorptionAmount(Math.max(0, this.getAbsorptionAmount() - absorbed));
@@ -416,15 +439,16 @@
              if (f > 0.0F && f < 3.4028235E37F && p_21240_.getEntity() instanceof ServerPlayer serverplayer) {
                  serverplayer.awardStat(Stats.DAMAGE_DEALT_ABSORBED, Math.round(f * 10.0F));
              }
-@@ -1691,9 +_,10 @@
+ 
++            // Last thing here, inflict damage to the entity's health, based on how much damage is remaining after absorption has been processes.
              if (f1 != 0.0F) {
                  this.getCombatTracker().recordDamage(p_21240_, f1);
                  this.setHealth(this.getHealth() - f1);
 -                this.setAbsorptionAmount(this.getAbsorptionAmount() - f1);
                  this.gameEvent(GameEvent.ENTITY_DAMAGE);
-+                this.onDamageTaken(this.damageContainers.peek());
              }
-+            net.neoforged.neoforge.common.CommonHooks.onLivingDamagePost(this, this.damageContainers.peek());
++
++            // Neo: Now we go back to hurt, where we'll update various metadata fields, process the side effects of damage (i.e. killing the entity), and firing LivingDamageEvent.Post
          }
      }
  
