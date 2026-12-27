@@ -96,7 +96,7 @@ public class DataMapHooks {
             //noinspection deprecation
             HoneycombItem.WAX_OFF_BY_BLOCK.get().forEach((after, before) -> {
                 if (!INVERSE_WAXABLES_DATAMAP_INTERNAL.containsKey(after)) {
-                    INVERSE_OXIDIZABLES_DATAMAP_INTERNAL.put(after, before);
+                    INVERSE_WAXABLES_DATAMAP_INTERNAL.put(after, before);
                     didHaveToFallbackToVanillaMaps = true;
                 }
             });
