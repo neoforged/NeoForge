@@ -40,6 +40,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.neoforged.fml.Logging;
+import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -1232,6 +1233,9 @@ public class ModConfigSpec implements IConfigSpec {
         public T getRaw() {
             Preconditions.checkNotNull(spec, "Cannot get config value before spec is built");
             var loadedConfig = spec.loadedConfig;
+            if (loadedConfig == null && ModLoader.hasErrors()) {
+                return defaultSupplier.get();
+            }
             Preconditions.checkState(loadedConfig != null, "Cannot get config value before config is loaded.");
             return getRaw(loadedConfig.config(), path, defaultSupplier);
         }

@@ -47,6 +47,8 @@ public class ClientModLoader extends CommonModLoader {
     private static boolean loadingComplete;
     @Nullable
     private static ModLoadingException error;
+    @Nullable
+    private static File dumpedLocation;
 
     public static void begin(final Minecraft minecraft, final PackRepository defaultResourcePacks, final ReloadableResourceManager mcResourceManager) {
         // force log4j to shutdown logging in a shutdown hook. This is because we disable default shutdown hook so the server properly logs it's shutdown
@@ -59,7 +61,7 @@ public class ClientModLoader extends CommonModLoader {
         try {
             begin(ImmediateWindowHandler::renderTick, false);
         } catch (ModLoadingException e) {
-            error = e;
+            onLoadingError(e);
         }
         if (error == null) {
             ResourcePackLoader.populatePackRepository(defaultResourcePacks, PackType.CLIENT_RESOURCES, false);
@@ -84,8 +86,14 @@ public class ClientModLoader extends CommonModLoader {
         try {
             r.run();
         } catch (ModLoadingException e) {
-            if (error == null) error = e;
+            onLoadingError(e);
         }
+    }
+
+    private static void onLoadingError(ModLoadingException e) {
+        if (error != null) return;
+        error = e;
+        dumpedLocation = CrashReportExtender.dumpModLoadingCrashReport(LOGGER, e.getIssues(), mc.gameDirectory);
     }
 
     private static void startModLoading(Executor syncExecutor, Executor parallelExecutor) {
@@ -120,7 +128,6 @@ public class ClientModLoader extends CommonModLoader {
         if (error != null) {
             // Double check we have the langs loaded for forge
             LanguageHook.loadBuiltinLanguages();
-            File dumpedLocation = CrashReportExtender.dumpModLoadingCrashReport(LOGGER, error.getIssues(), mc.gameDirectory);
             // Ignore incoming initial screens task, the subsequent screens are unreachable in an error state
             return () -> mc.setScreen(new LoadingErrorScreen(error.getIssues(), dumpedLocation, () -> {}));
         }
