@@ -14,6 +14,7 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.util.ARGB;
 import net.neoforged.neoforge.client.model.quad.BakedNormals;
 import net.neoforged.neoforge.client.model.quad.MutableQuad;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -68,6 +69,16 @@ public interface IVertexConsumerExtension {
         if (!BakedNormals.isUnspecified(packed)) {
             BakedNormals.unpack(packed, generated);
             pose.transformNormal(generated, generated);
+        }
+    }
+
+    /// @deprecated causes incorrect lighting with certain transforms, use [#applyBakedNormals(Vector3f, BakedNormals, int, PoseStack.Pose)] instead
+    @Deprecated(forRemoval = true, since = "26.3")
+    default void applyBakedNormals(Vector3f generated, BakedNormals data, int vertex, Matrix3f normalTransform) {
+        int packed = data.normal(vertex);
+        if (!BakedNormals.isUnspecified(packed)) {
+            BakedNormals.unpack(packed, generated);
+            generated.mul(normalTransform);
         }
     }
 }
