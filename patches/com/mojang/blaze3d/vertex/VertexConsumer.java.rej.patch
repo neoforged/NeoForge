@@ -1,0 +1,29 @@
+--- /dev/null
++++ b/com/mojang/blaze3d/vertex/VertexConsumer.java.rej
+@@ -1,0 +_,26 @@
++diff a/projects/neoforge/src/client/java/com/mojang/blaze3d/vertex/VertexConsumer.java b/projects/neoforge/src/client/java/com/mojang/blaze3d/vertex/VertexConsumer.java	(rejected hunks)
++@@ -87,7 +87,7 @@ public interface VertexConsumer extends IVertexConsumerExtension {
++             float u = UVPair.unpackU(packedUv);
++             float v = UVPair.unpackV(packedUv);
++             // Neo: apply baked normals from the quad
++-            applyBakedNormals(normal, quad.bakedNormals(), vertex, pose.normal());
+++            applyBakedNormals(normal, quad.bakedNormals(), vertex, pose);
++             this.addVertex(pos.x(), pos.y(), pos.z(), vertexColor, u, v, instance.overlayCoords(), light, normal.x(), normal.y(), normal.z());
++         }
++     }
++@@ -103,11 +103,14 @@ public interface VertexConsumer extends IVertexConsumerExtension {
++         for (int vertex = 0; vertex < 4; vertex++) {
++             Vector3fc position = quad.position(vertex);
++             long packedUv = quad.packedUV(vertex);
++-            int vertexColor = instance.getColor(vertex);
+++            // Neo: apply baked color from the quad
+++            int vertexColor = net.minecraft.util.ARGB.multiply(instance.getColor(vertex), quad.bakedColors().color(vertex));
++             int light = instance.getLightCoordsWithEmission(vertex, lightEmission);
++             Vector3f pos = matrix.transformPosition(position, new Vector3f());
++             float u = UVPair.unpackU(packedUv);
++             float v = UVPair.unpackV(packedUv);
+++            // Neo: apply baked normals from the quad
+++            applyBakedNormals(normal, quad.bakedNormals(), vertex, pose);
++             this.addVertex(pos.x(), pos.y(), pos.z(), vertexColor, u, v, instance.overlayCoords(), light, normal.x(), normal.y(), normal.z());
++             SheetedDecalTextureGenerator.setSheetedDecalUv(pos, normal, cameraInversePose, normalInversePose, 0.0078125F, this);
++         }

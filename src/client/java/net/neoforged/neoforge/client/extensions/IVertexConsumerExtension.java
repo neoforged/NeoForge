@@ -55,7 +55,8 @@ public interface IVertexConsumerExtension {
             int packedNormal = quad.packedNormal(vertex);
             Vector3fc normal;
             if (!BakedNormals.isUnspecified(packedNormal)) {
-                normal = BakedNormals.unpack(packedNormal, new Vector3f()).mul(pose.normal());
+                Vector3f bakedNormal = BakedNormals.unpack(packedNormal, new Vector3f());
+                normal = pose.transformNormal(bakedNormal, bakedNormal);
             } else {
                 normal = faceNormal;
             }
@@ -63,6 +64,16 @@ public interface IVertexConsumerExtension {
         }
     }
 
+    default void applyBakedNormals(Vector3f generated, BakedNormals data, int vertex, PoseStack.Pose pose) {
+        int packed = data.normal(vertex);
+        if (!BakedNormals.isUnspecified(packed)) {
+            BakedNormals.unpack(packed, generated);
+            pose.transformNormal(generated, generated);
+        }
+    }
+
+    /// @deprecated causes incorrect lighting with certain transforms, use [#applyBakedNormals(Vector3f, BakedNormals, int, PoseStack.Pose)] instead
+    @Deprecated(forRemoval = true, since = "26.3")
     default void applyBakedNormals(Vector3f generated, BakedNormals data, int vertex, Matrix3f normalTransform) {
         int packed = data.normal(vertex);
         if (!BakedNormals.isUnspecified(packed)) {
