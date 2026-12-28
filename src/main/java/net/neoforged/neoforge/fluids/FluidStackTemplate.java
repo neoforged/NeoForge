@@ -17,7 +17,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FluidIds;
 import org.jspecify.annotations.Nullable;
 
 /// {@link Fluid} variant of {@link ItemStackTemplate}.
@@ -40,7 +40,7 @@ public record FluidStackTemplate(Holder<Fluid> fluid, int amount, DataComponentP
             FluidStackTemplate::new);
 
     public FluidStackTemplate {
-        if (fluid.is(Fluids.EMPTY.builtInRegistryHolder()) || amount <= 0) {
+        if (fluid.is(FluidIds.EMPTY) || amount <= 0) {
             throw new IllegalStateException("Fluid must be non-empty");
         }
     }

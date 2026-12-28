@@ -36,10 +36,8 @@ public record KnownRegistryDataMapsPayload(Map<ResourceKey<? extends Registry<?>
 
     public record KnownDataMap(Identifier id, boolean mandatory) {
         public static final StreamCodec<FriendlyByteBuf, KnownDataMap> STREAM_CODEC = StreamCodec.composite(
-                Identifier.STREAM_CODEC,
-                KnownDataMap::id,
-                ByteBufCodecs.BOOL,
-                KnownDataMap::mandatory,
+                Identifier.STREAM_CODEC, KnownDataMap::id,
+                ByteBufCodecs.BOOL, KnownDataMap::mandatory,
                 KnownDataMap::new);
     }
 }

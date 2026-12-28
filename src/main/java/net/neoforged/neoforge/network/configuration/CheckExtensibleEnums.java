@@ -232,12 +232,9 @@ public record CheckExtensibleEnums(ServerConfigurationPacketListener listener) i
 
     public record EnumEntry(String className, NetworkedEnum.NetworkCheck networkCheck, Optional<ExtensionData> data) {
         public static final StreamCodec<ByteBuf, EnumEntry> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8,
-                EnumEntry::className,
-                ByteBufCodecs.STRING_UTF8.map(NetworkedEnum.NetworkCheck::valueOf, NetworkedEnum.NetworkCheck::name),
-                EnumEntry::networkCheck,
-                ByteBufCodecs.optional(ExtensionData.STREAM_CODEC),
-                EnumEntry::data,
+                ByteBufCodecs.STRING_UTF8, EnumEntry::className,
+                ByteBufCodecs.STRING_UTF8.map(NetworkedEnum.NetworkCheck::valueOf, NetworkedEnum.NetworkCheck::name), EnumEntry::networkCheck,
+                ByteBufCodecs.optional(ExtensionData.STREAM_CODEC), EnumEntry::data,
                 EnumEntry::new);
 
         public boolean isClientbound() {
@@ -255,12 +252,9 @@ public record CheckExtensibleEnums(ServerConfigurationPacketListener listener) i
 
     public record ExtensionData(int vanillaCount, int totalCount, List<String> entries) {
         public static final StreamCodec<ByteBuf, ExtensionData> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT,
-                ExtensionData::vanillaCount,
-                ByteBufCodecs.VAR_INT,
-                ExtensionData::totalCount,
-                ByteBufCodecs.collection(ArrayList::new, ByteBufCodecs.STRING_UTF8),
-                ExtensionData::entries,
+                ByteBufCodecs.VAR_INT, ExtensionData::vanillaCount,
+                ByteBufCodecs.VAR_INT, ExtensionData::totalCount,
+                ByteBufCodecs.collection(ArrayList::new, ByteBufCodecs.STRING_UTF8), ExtensionData::entries,
                 ExtensionData::new);
     }
 

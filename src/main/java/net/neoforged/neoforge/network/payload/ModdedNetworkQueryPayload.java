@@ -33,7 +33,7 @@ public record ModdedNetworkQueryPayload(Map<ConnectionProtocol, Set<ModdedNetwor
     public static final Type<ModdedNetworkQueryPayload> TYPE = new Type<>(ID);
     public static StreamCodec<FriendlyByteBuf, ModdedNetworkQueryPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.map(IdentityHashMap::new,
-                    ByteBufCodecs.idMapper(b -> ConnectionProtocol.values()[b], ConnectionProtocol::ordinal),
+                    ByteBufCodecs.enumCodec(ConnectionProtocol.class, ConnectionProtocol::ordinal),
                     ByteBufCodecs.collection(HashSet::new, ModdedNetworkQueryComponent.STREAM_CODEC)),
             ModdedNetworkQueryPayload::queries, ModdedNetworkQueryPayload::new);
 
