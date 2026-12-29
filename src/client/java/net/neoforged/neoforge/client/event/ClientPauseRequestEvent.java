@@ -20,5 +20,4 @@ import net.neoforged.neoforge.common.NeoForge;
 ///
 /// This event is fired on the {@linkplain NeoForge#EVENT_BUS main Forge event bus},
 /// only on the {@linkplain LogicalSide#CLIENT logical client}.
-public class ClientPauseRequestEvent extends Event implements ICancellableEvent {
-}
+public class ClientPauseRequestEvent extends Event implements ICancellableEvent {}

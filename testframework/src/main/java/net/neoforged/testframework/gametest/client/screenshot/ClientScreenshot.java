@@ -237,7 +237,7 @@ public final class ClientScreenshot {
     /// cannot miss terrain that is still loading or building around the player.
     ///
     /// @param downscaleFactor The downscale factor passed to the screenshot capture
-    /// @param includeToasts Whether the toast HUD is left alone instead of being cleared
+    /// @param includeToasts   Whether the toast HUD is left alone instead of being cleared
     private static NativeImage captureScreen(int downscaleFactor, boolean includeToasts) {
         waitForVisibleChunksLoaded();
         CompletableFuture<NativeImage> future = new CompletableFuture<>();

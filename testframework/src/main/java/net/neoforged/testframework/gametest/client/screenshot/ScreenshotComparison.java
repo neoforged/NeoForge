@@ -218,7 +218,7 @@ public final class ScreenshotComparison {
     /// Computes the mean squared difference between two equally sized color images, as a fraction
     /// in {@code [0, 1]}: {@code 0} means the images are identical, {@code 1} means every channel
     /// - red, green, blue and alpha - differs by the maximum amount. Useful for reporting how far
-    /// apart two screenshots are.
+    ///   apart two screenshots are.
     ///
     /// @param left  The first image
     /// @param right The second image; must have the same dimensions as the first
