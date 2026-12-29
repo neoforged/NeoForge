@@ -7,11 +7,13 @@ package net.neoforged.neoforge.debug;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -166,6 +168,20 @@ public final class ClientGametestTests {
                 helper.setBlock(origin.offset(dx, dy, 2), Blocks.DIRT.defaultBlockState());
             }
         }
+        // Earlier tests can leave entity entities in the world: mock players from earlier
+        // test connections render as third-person sprites with nametags, floating in view,
+        // and they move between runs. The scene this test verifies contains no entities,
+        // so clear everything but the capturing player before capturing.
+        helper.runOnClient(() -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            var entities = new ArrayList<Entity>();
+            minecraft.level.entitiesForRendering().forEach(entities::add);
+            entities.forEach(entity -> {
+                if (entity != minecraft.player) {
+                    entity.discard();
+                }
+            });
+        });
         // Let the client see the wall and render a few frames before capturing.
         helper.waitTicks(2);
         // Compare only the world band: the HUD corners (debug text, toasts, advancement icons)
