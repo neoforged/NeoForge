@@ -9,7 +9,7 @@
                  MapId id = itemStack.get(DataComponents.MAP_ID);
 -                MapItemSavedData data = MapItem.getSavedData(id, this.level);
 +                // Neo: give items control over the source of the map data
-+                MapItemSavedData data = MapItem.getSavedData(itemStack, this.level);
++                MapItemSavedData data = id == null ? null : MapItem.getSavedData(itemStack, this.level);
                  if (data != null) {
                      for (ServerPlayer player : this.level.players()) {
                          data.tickCarriedBy(player, itemStack, frame);
