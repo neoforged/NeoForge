@@ -27,8 +27,9 @@ import org.jspecify.annotations.Nullable;
 /// assertion surface, so a client test takes the helper like any other game test and can use its
 /// sequences - client input steps are available through {@link ClientGameTestSequence}.
 ///
-/// Use it from game tests marked with {@link net.neoforged.testframework.gametest.GameTest#clientOnly()};
-/// those only run in a client game test run against the integrated world. Client state (screens,
+/// Use it from game tests whose {@link net.neoforged.testframework.gametest.GameTest#side()} is
+/// {@link net.neoforged.api.distmarker.Dist#CLIENT}; those only run in a client game test run against
+/// the integrated world. Client state (screens,
 /// rendering, input) lives on the render thread, while game test logic runs on the server thread:
 /// every client access is hopped to the render thread, and the integrated server keeps ticking on
 /// its own thread, so blocking the test thread does not freeze client rendering.

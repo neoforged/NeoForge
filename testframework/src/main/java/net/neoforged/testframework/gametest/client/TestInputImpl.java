@@ -34,6 +34,18 @@ public final class TestInputImpl implements TestInput {
     private static final Set<Integer> MOUSE_HELD = new HashSet<>();
     private static final boolean IS_MACOS = Util.getPlatform() == Util.OS.OSX;
 
+    /// Forgets every key and mouse button held by the simulation, along with the mirrored state
+    /// vanilla queries directly, so a test that failed mid-hold cannot leak its input into later
+    /// tests. Does nothing without a client instance, where no simulated input exists.
+    public static void resetHeldState() {
+        if (Minecraft.getInstance() == null) {
+            return;
+        }
+        KEYS_HELD.clear();
+        MOUSE_HELD.clear();
+        ClientGameTestHooks.clearTestKeys();
+    }
+
     @Override
     public void holdKey(KeyMapping keyMapping) {
         holdKey(boundKey(keyMapping, "hold"));

@@ -7,6 +7,7 @@ package net.neoforged.neoforge.client.gametest;
 
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.sounds.SoundSource;
@@ -23,7 +24,7 @@ public final class ClientGameTestOptions {
     public static void apply(Minecraft minecraft) {
         minecraft.options.tutorialStep = TutorialSteps.NONE;
         minecraft.options.cloudStatus().set(CloudStatus.OFF);
-        minecraft.options.maxAnisotropyBit().set(0);
+        minecraft.options.textureFiltering().set(TextureFilteringMethod.NONE);
         minecraft.options.chunkSectionFadeInTime().set(0D);
         minecraft.options.onboardAccessibility = false;
         minecraft.options.renderDistance().set(5);

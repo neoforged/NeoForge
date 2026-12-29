@@ -244,7 +244,7 @@ The runner also makes captured frames deterministic: chat is silenced and the te
 `helper.getInput()` simulates input: synthetic key and mouse events go through the same handler entry points real input uses, so key mappings, movement and screen clicks react exactly as they would to a real press. Held keys are also visible to vanilla's direct keyboard-state queries (`Minecraft#hasShiftDown` &amp; co) while a run is active; most reactions only happen on the next tick, so wait a tick before asserting. Sequences get input steps too - `thenHoldKey`, `thenReleaseKey` and `thenHoldKeyFor` - so simulated input composes with the rest of a sequence:
 
 ```java
-@GameTest(clientOnly = true)
+@GameTest(side = { Dist.CLIENT })
 @TestHolder(description = "Simulates holding the walk key")
 static void walkTest(final ClientGameTestHelper helper) {
     helper.startSequence()
@@ -258,7 +258,7 @@ Also available on `TestInput`: `pressKey`/`pressMouse` (press plus a tick wait),
 Screenshots compare a captured frame against a template image in your mod's resources, so rendering changes become visible test failures instead of manual eyeballing:
 
 ```java
-@GameTest(clientOnly = true)
+@GameTest(side = { Dist.CLIENT })
 @EmptyTemplate
 @TestHolder(description = "Asserts the GUI renders as expected")
 static void guiScreenshotTest(final ClientGameTestHelper helper) {
@@ -284,10 +284,10 @@ static void guiScreenshotTest(final ClientGameTestHelper helper) {
 
 `assertScreenshotEquals` captures the current frame and compares it against `templates/<name>.png` resolved from your mod's resources (classpath); the match is fuzzy (mean-squared-difference with a tolerance), grayscale and region restricted via `ScreenshotComparisonOptions`. When the template does not exist yet, the current frame is saved as the baseline (into your mod's resources directory when it is a writable source directory), which is how you generate baselines; compare them under the same rendering backend as CI (mesa software rendering) before committing. `assertScreenshotContains` searches the frame for a smaller template and returns the match position. Captured frames wait for the toast HUD to settle so baselines never depend on transient toasts; the options carry a toast control (`includeToasts`, or `withIncludeToasts()` for comparisons) for tests that verify toasts themselves, and mods can cancel `ToastAddEvent` in their own code to suppress toasts entirely.
 
-Tests using the helper should be marked `@GameTest(clientOnly = true)`: they are only registered when a client is present, and only run in a client game test run.
+Tests using the helper should be marked `@GameTest(side = { Dist.CLIENT })`: they are only registered when running as a client, and only run in a client game test run.
 
 ```java
-@GameTest(clientOnly = true)
+@GameTest(side = { Dist.CLIENT })
 @EmptyTemplate
 @TestHolder(description = "Asserts client state through the helper")
 static void clientStateTest(final ClientGameTestHelper helper) {
@@ -296,7 +296,7 @@ static void clientStateTest(final ClientGameTestHelper helper) {
 }
 ```
 
-Tests whose semantics only hold against a dedicated game test server - chunk event ordering, player permission changes - can misbehave against the integrated server that a client run uses. Mark them `@GameTest(serverOnly = true)`: they are only registered when a dedicated server is present, and client game test runs skip them.
+Tests whose semantics only hold against a dedicated game test server - chunk event ordering, player permission changes - can misbehave against the integrated server that a client run uses. Mark them `@GameTest(side = { Dist.DEDICATED_SERVER })`: they are only registered when running as a dedicated server, and client game test runs skip them.
 
 To run client game tests in your own mod, add a client run that passes `-Dneoforge.enableGameTest=true -Dneoforge.clientGametest=true` (or the equivalent `systemProperty` entries of your build script's run configuration), and run its task headless in CI - wrap it in `xvfb-run` if your stack's window layer needs a display - then upload the run's logs on failure:
 

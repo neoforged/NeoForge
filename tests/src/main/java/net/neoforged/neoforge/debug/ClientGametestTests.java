@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.EmptyTemplate;
@@ -34,7 +35,7 @@ public final class ClientGametestTests {
         verifyBlockRoundtrip(helper);
     }
 
-    @GameTest(clientOnly = true)
+    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
     @EmptyTemplate
     @TestHolder(description = "Verifies the client game test helper hops between the server and render thread")
     static void clientHelperSmoke(final ClientGameTestHelper helper) {
@@ -45,7 +46,7 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    @GameTest(clientOnly = true)
+    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
     @EmptyTemplate
     @TestHolder(description = "Verifies waiting for a screen to open on the client")
     static void waitForScreenTest(final ClientGameTestHelper helper) {
@@ -58,7 +59,7 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    @GameTest(clientOnly = true)
+    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
     @EmptyTemplate
     @TestHolder(description = "Verifies simulated input moves the player and toggles modifier state")
     static void inputSimulationTest(final ClientGameTestHelper helper) {
@@ -87,7 +88,7 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    @GameTest(clientOnly = true)
+    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
     @EmptyTemplate
     @TestHolder(description = "Verifies screenshot capture and template comparison")
     static void screenshotTest(final ClientGameTestHelper helper) {
@@ -103,7 +104,7 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    @GameTest(clientOnly = true)
+    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
     @EmptyTemplate
     @TestHolder(description = "Verifies a pause attempt is vetoed while a client game test run is in progress")
     static void pauseVetoTest(final ClientGameTestHelper helper) {

@@ -46,6 +46,7 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.StatAwardEvent;
 import net.neoforged.neoforge.event.entity.living.ArmorHurtEvent;
@@ -204,7 +205,7 @@ public class PlayerEventTests {
                 .thenSucceed());
     }
 
-    @GameTest(serverOnly = true)
+    @GameTest(side = { Dist.DEDICATED_SERVER })
     @EmptyTemplate
     @TestHolder(description = "Tests if the PermissionsChangedEvent is fired, by preventing players from being de-op'd")
     static void permissionsChangedEvent(final DynamicTest test) {

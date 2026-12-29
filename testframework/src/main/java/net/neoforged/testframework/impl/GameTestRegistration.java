@@ -10,11 +10,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,11 +28,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.testframework.Test;
 import net.neoforged.testframework.TestFramework;
 import net.neoforged.testframework.conf.Feature;
 import net.neoforged.testframework.gametest.GameTestData;
+import net.neoforged.testframework.gametest.client.TestInputImpl;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -55,6 +58,10 @@ public final class GameTestRegistration {
 
         @Override
         public void run(GameTestHelper helper) {
+            // A test that failed while holding simulated input would otherwise leak that input
+            // into later tests: forget the held state before every test runs. Without a client
+            // instance there is no simulated input, and this does nothing.
+            TestInputImpl.resetHeldState();
             var test = framework.tests().byId(testId).orElseThrow();
             var game = test.asGameTest();
             try {
@@ -148,15 +155,10 @@ public final class GameTestRegistration {
                 for (TestEntry testEntry : entry.getValue()) {
                     var test = testEntry.test;
                     var game = testEntry.gameTestData();
-                    // Client-only tests need a client to run against; on a dedicated server there is
-                    // none, so they are not registered at all.
-                    if (game.clientOnly() && Minecraft.getInstance() == null) {
-                        continue;
-                    }
-                    // Server-only tests assert dedicated game test server semantics that the
-                    // integrated server does not reproduce; on a client there is no dedicated
-                    // server, so they are not registered at all.
-                    if (game.serverOnly() && Minecraft.getInstance() != null) {
+                    // Only register the test on the dists it applies to: a test that needs a
+                    // client, or one that asserts dedicated game test server semantics, is
+                    // simply not registered on the other dist.
+                    if (!Arrays.asList(game.side()).contains(FMLEnvironment.getDist())) {
                         continue;
                     }
                     event.registerTest(
