@@ -19,12 +19,10 @@ import net.neoforged.testframework.gametest.ExtendedGameTestHelper;
 import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.client.ClientGameTestHelper;
 
-/**
- * Smoke tests for the client game test runner: the block roundtrip only uses server-side helper
- * functionality, so it passes both in the server game test run and, when
- * {@code neoforge.clientGametest} is set, in the client game test run against the integrated world.
- * The remaining tests are client-only and exercise the server-thread to render-thread hop and the client-side assertion surface.
- */
+/// Smoke tests for the client game test runner: the block roundtrip only uses server-side helper
+/// functionality, so it passes both in the server game test run and, when
+/// {@code neoforge.clientGametest} is set, in the client game test run against the integrated world.
+/// The remaining tests are client-only and exercise the server-thread to render-thread hop and the client-side assertion surface.
 @ForEachTest(groups = ClientGametestTests.GROUP)
 public final class ClientGametestTests {
     public static final String GROUP = "client_gametest";
@@ -125,10 +123,8 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    /**
-     * A screen that renders nothing but the vanilla screen background: identical on every driver
-     * within the comparison tolerance, so its screenshot is a stable baseline.
-     */
+    /// A screen that renders nothing but the vanilla screen background: identical on every driver
+    /// within the comparison tolerance, so its screenshot is a stable baseline.
     private static Screen blankScreen() {
         return new Screen(Component.translatable("menu.game")) {
             @Override

@@ -40,21 +40,17 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
-/**
- * Runs game tests on the client, against the integrated server's world, when
- * {@value #CLIENT_GAME_TEST_PROPERTY} is set to {@code true}.
- * <p>
- * Mirrors the lifecycle of {@link net.minecraft.gametest.framework.GameTestServer}, but instead of
- * creating a dedicated headless world, it waits until a singleplayer world with a joined player is
- * loaded, spawns the test structures in that world, and exits the JVM with the number of failed
- * required tests once all tests are done - the same exit code contract as the game test server.
- */
+/// Runs game tests on the client, against the integrated server's world, when
+/// {@value #CLIENT_GAME_TEST_PROPERTY} is set to {@code true}.
+///
+/// Mirrors the lifecycle of {@link net.minecraft.gametest.framework.GameTestServer}, but instead of
+/// creating a dedicated headless world, it waits until a singleplayer world with a joined player is
+/// loaded, spawns the test structures in that world, and exits the JVM with the number of failed
+/// required tests once all tests are done - the same exit code contract as the game test server.
 @ApiStatus.Internal
 public final class ClientGameTestRunner {
-    /**
-     * System property that enables running game tests on the client. Set by the
-     * {@code gameTestClient} run configurations, or manually via {@code -Dneoforge.clientGametest=true}.
-     */
+    /// System property that enables running game tests on the client. Set by the
+    /// {@code gameTestClient} run configurations, or manually via {@code -Dneoforge.clientGametest=true}.
     public static final String CLIENT_GAME_TEST_PROPERTY = "neoforge.clientGametest";
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -74,16 +70,12 @@ public final class ClientGameTestRunner {
 
     private ClientGameTestRunner() {}
 
-    /**
-     * @return whether client game tests should run in this JVM
-     */
+    /// @return whether client game tests should run in this JVM
     public static boolean isEnabled() {
         return Boolean.getBoolean(CLIENT_GAME_TEST_PROPERTY);
     }
 
-    /**
-     * Registers the tick listener that drives the runner. Called from the client mod constructor.
-     */
+    /// Registers the tick listener that drives the runner. Called from the client mod constructor.
     public static void initClient() {
         if (!isEnabled()) {
             return;
@@ -235,19 +227,15 @@ public final class ClientGameTestRunner {
         }
     }
 
-    /**
-     * @return whether client game tests are currently running
-     */
+    /// @return whether client game tests are currently running
     public static boolean isActive() {
         return tracker != null && !finished;
     }
 
-    /**
-     * Hard bound on the whole run: after the timeout, log where the run is stuck and pull the
-     * plug. Anything that hangs - a world creation that falls back to a menu, a render-thread
-     * hop that never completes, a tracker that never finishes - ends the job with a diagnosable
-     * failure instead of burning CI for hours.
-     */
+    /// Hard bound on the whole run: after the timeout, log where the run is stuck and pull the
+    /// plug. Anything that hangs - a world creation that falls back to a menu, a render-thread
+    /// hop that never completes, a tracker that never finishes - ends the job with a diagnosable
+    /// failure instead of burning CI for hours.
     private static void overallWatchdog() {
         try {
             TimeUnit.MILLISECONDS.sleep(TimeUnit.NANOSECONDS.toMillis(OVERALL_TIMEOUT_NANOS));

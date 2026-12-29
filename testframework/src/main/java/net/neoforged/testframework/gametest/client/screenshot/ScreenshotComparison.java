@@ -13,33 +13,29 @@ import net.minecraft.util.Mth;
 import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Image comparison algorithms for screenshot game tests: exact matching, fuzzy matching by mean
- * squared difference, and a sliding-window "contains" search.
- * <p>
- * Original code: <a href="https://github.com/FabricMC/fabric-api/blob/26.4.1/fabric-client-gametest-api-v1/src/client/java/net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms.java">FabricMC/fabric-api's TestScreenshotComparisonAlgorithms</a>
- * <p>
- * All searches treat the first image as the haystack and the second as the needle, and return the
- * position of the first match in row-major order, or {@code null} if the needle does not fit into
- * the haystack or no match exists. Images are read through {@link NativeImage}'s public pixel API;
- * both images must expose RGB pixels - screenshots and templates loaded through
- * {@link NativeImage#read(java.io.InputStream)} are RGBA and fine.
- * <p>
- * These methods are pure computation on pixel data and do not touch client state; they can be
- * called from any thread as long as the images are not being rendered into.
- */
+/// Image comparison algorithms for screenshot game tests: exact matching, fuzzy matching by mean
+/// squared difference, and a sliding-window "contains" search.
+///
+/// Original code: [FabricMC/fabric-api's TestScreenshotComparisonAlgorithms](https://github.com/FabricMC/fabric-api/blob/26.4.1/fabric-client-gametest-api-v1/src/client/java/net/fabricmc/fabric/impl/client/gametest/screenshot/TestScreenshotComparisonAlgorithms.java)
+///
+/// All searches treat the first image as the haystack and the second as the needle, and return the
+/// position of the first match in row-major order, or {@code null} if the needle does not fit into
+/// the haystack or no match exists. Images are read through {@link NativeImage}'s public pixel API;
+/// both images must expose RGB pixels - screenshots and templates loaded through
+/// {@link NativeImage#read(java.io.InputStream)} are RGBA and fine.
+///
+/// These methods are pure computation on pixel data and do not touch client state; they can be
+/// called from any thread as long as the images are not being rendered into.
 public final class ScreenshotComparison {
     private ScreenshotComparison() {}
 
-    /**
-     * Extracts the grayscale luminance of every pixel, using stb_image's integer approximation of
-     * the standard luminance formula: {@code (red * 77 + green * 150 + blue * 29) >> 8}.
-     * <p>
-     * The returned array is indexed by {@code y * image.getWidth() + x}.
-     *
-     * @param image The image to convert
-     * @return The luminance of each pixel
-     */
+    /// Extracts the grayscale luminance of every pixel, using stb_image's integer approximation of
+    /// the standard luminance formula: {@code (red * 77 + green * 150 + blue * 29) >> 8}.
+    ///
+    /// The returned array is indexed by {@code y * image.getWidth() + x}.
+    ///
+    /// @param image The image to convert
+    /// @return The luminance of each pixel
     public static byte[] luminance(NativeImage image) {
         int[] pixels = image.getPixels();
         byte[] result = new byte[pixels.length];
@@ -56,14 +52,12 @@ public final class ScreenshotComparison {
         return result;
     }
 
-    /**
-     * Searches for a pixel-exact match of the needle in the haystack. This is simpler and faster
-     * than a fuzzy match, but fails on even the slightest inconsistency between the images.
-     *
-     * @param haystack The image to search in
-     * @param needle   The image to search for
-     * @return The position of the first match, or {@code null} if there is no match
-     */
+    /// Searches for a pixel-exact match of the needle in the haystack. This is simpler and faster
+    /// than a fuzzy match, but fails on even the slightest inconsistency between the images.
+    ///
+    /// @param haystack The image to search in
+    /// @param needle   The image to search for
+    /// @return The position of the first match, or {@code null} if there is no match
     public static @Nullable Vector2i findExact(NativeImage haystack, NativeImage needle) {
         int[] haystackData = haystack.getPixels();
         int[] needleData = needle.getPixels();
@@ -87,14 +81,12 @@ public final class ScreenshotComparison {
         });
     }
 
-    /**
-     * Searches for a pixel-exact match of the needle in the haystack, comparing luminance instead
-     * of color. See {@link #luminance(NativeImage)} for the conversion.
-     *
-     * @param haystack The image to search in
-     * @param needle   The image to search for
-     * @return The position of the first match, or {@code null} if there is no match
-     */
+    /// Searches for a pixel-exact match of the needle in the haystack, comparing luminance instead
+    /// of color. See {@link #luminance(NativeImage)} for the conversion.
+    ///
+    /// @param haystack The image to search in
+    /// @param needle   The image to search for
+    /// @return The position of the first match, or {@code null} if there is no match
     public static @Nullable Vector2i findExactGrayscale(NativeImage haystack, NativeImage needle) {
         byte[] haystackData = luminance(haystack);
         byte[] needleData = luminance(needle);
@@ -118,20 +110,18 @@ public final class ScreenshotComparison {
         });
     }
 
-    /**
-     * Searches for a fuzzy match of the needle in the haystack using the mean squared difference
-     * (MSD) algorithm: the mean of the squared per-channel differences between the needle pixels
-     * and the corresponding haystack pixels must be less than the given threshold.
-     * <p>
-     * The threshold is a fraction in {@code [0, 1]}, where {@code 0} demands an exact match and
-     * {@code 0.005} tolerates a 0.5% mean squared difference. The search stops early at a
-     * position whose accumulated difference already exceeds the threshold.
-     *
-     * @param haystack                 The image to search in
-     * @param needle                   The image to search for
-     * @param maxMeanSquaredDifference The maximum mean squared difference for a match, as a fraction
-     * @return The position of the first match, or {@code null} if there is no match
-     */
+    /// Searches for a fuzzy match of the needle in the haystack using the mean squared difference
+    /// (MSD) algorithm: the mean of the squared per-channel differences between the needle pixels
+    /// and the corresponding haystack pixels must be less than the given threshold.
+    ///
+    /// The threshold is a fraction in {@code [0, 1]}, where {@code 0} demands an exact match and
+    /// {@code 0.005} tolerates a 0.5% mean squared difference. The search stops early at a
+    /// position whose accumulated difference already exceeds the threshold.
+    ///
+    /// @param haystack                 The image to search in
+    /// @param needle                   The image to search for
+    /// @param maxMeanSquaredDifference The maximum mean squared difference for a match, as a fraction
+    /// @return The position of the first match, or {@code null} if there is no match
     public static @Nullable Vector2i findMeanSquaredDifference(NativeImage haystack, NativeImage needle, double maxMeanSquaredDifference) {
         int[] haystackData = haystack.getPixels();
         int[] needleData = needle.getPixels();
@@ -169,16 +159,14 @@ public final class ScreenshotComparison {
         });
     }
 
-    /**
-     * Searches for a fuzzy match of the needle in the haystack using the mean squared difference
-     * (MSD) algorithm, comparing luminance instead of color. See {@link #luminance(NativeImage)}
-     * for the conversion.
-     *
-     * @param haystack                 The image to search in
-     * @param needle                   The image to search for
-     * @param maxMeanSquaredDifference The maximum mean squared difference for a match, as a fraction
-     * @return The position of the first match, or {@code null} if there is no match
-     */
+    /// Searches for a fuzzy match of the needle in the haystack using the mean squared difference
+    /// (MSD) algorithm, comparing luminance instead of color. See {@link #luminance(NativeImage)}
+    /// for the conversion.
+    ///
+    /// @param haystack                 The image to search in
+    /// @param needle                   The image to search for
+    /// @param maxMeanSquaredDifference The maximum mean squared difference for a match, as a fraction
+    /// @return The position of the first match, or {@code null} if there is no match
     public static @Nullable Vector2i findMeanSquaredDifferenceGrayscale(NativeImage haystack, NativeImage needle, double maxMeanSquaredDifference) {
         byte[] haystackData = luminance(haystack);
         byte[] needleData = luminance(needle);
@@ -214,16 +202,14 @@ public final class ScreenshotComparison {
         });
     }
 
-    /**
-     * Computes the mean squared difference between two equally sized color images, as a fraction
-     * in {@code [0, 1]}: {@code 0} means the images are identical, {@code 1} means every channel
-     * differs by the maximum amount. Useful for reporting how far apart two screenshots are.
-     *
-     * @param left  The first image
-     * @param right The second image; must have the same dimensions as the first
-     * @return The mean squared difference as a fraction
-     * @throws IllegalArgumentException if the images have different dimensions
-     */
+    /// Computes the mean squared difference between two equally sized color images, as a fraction
+    /// in {@code [0, 1]}: {@code 0} means the images are identical, {@code 1} means every channel
+    /// differs by the maximum amount. Useful for reporting how far apart two screenshots are.
+    ///
+    /// @param left  The first image
+    /// @param right The second image; must have the same dimensions as the first
+    /// @return The mean squared difference as a fraction
+    /// @throws IllegalArgumentException if the images have different dimensions
     public static double meanSquaredDifference(NativeImage left, NativeImage right) {
         requireSameSize(left, right);
         int[] leftData = left.getPixels();
@@ -243,16 +229,14 @@ public final class ScreenshotComparison {
         return (double) sumSquaredDifference / ((long) leftData.length * 3 * 255 * 255);
     }
 
-    /**
-     * Computes the mean squared difference between two equally sized images, as a fraction in
-     * {@code [0, 1]}, comparing luminance instead of color. See {@link #luminance(NativeImage)}
-     * for the conversion.
-     *
-     * @param left  The first image
-     * @param right The second image; must have the same dimensions as the first
-     * @return The mean squared difference as a fraction
-     * @throws IllegalArgumentException if the images have different dimensions
-     */
+    /// Computes the mean squared difference between two equally sized images, as a fraction in
+    /// {@code [0, 1]}, comparing luminance instead of color. See {@link #luminance(NativeImage)}
+    /// for the conversion.
+    ///
+    /// @param left  The first image
+    /// @param right The second image; must have the same dimensions as the first
+    /// @return The mean squared difference as a fraction
+    /// @throws IllegalArgumentException if the images have different dimensions
     public static double meanSquaredDifferenceGrayscale(NativeImage left, NativeImage right) {
         requireSameSize(left, right);
         byte[] leftData = luminance(left);
@@ -274,10 +258,8 @@ public final class ScreenshotComparison {
         }
     }
 
-    /**
-     * Sliding-window search: checks every position where the needle fits into the haystack,
-     * row by row, and returns the first position where the predicate matches.
-     */
+    /// Sliding-window search: checks every position where the needle fits into the haystack,
+    /// row by row, and returns the first position where the predicate matches.
     private static @Nullable Vector2i find(int haystackWidth, int haystackHeight, int needleWidth, int needleHeight, PositionPredicate predicate) {
         if (needleWidth > haystackWidth || needleHeight > haystackHeight) {
             return null;

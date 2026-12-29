@@ -33,73 +33,63 @@ import org.joml.Vector2i;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
-/**
- * Screenshot capture and comparison helpers for client game tests.
- * <p>
- * All methods are static and must be called on the game test (server) thread; every client access
- * is hopped to the render thread through {@link ClientGameTestHooks#computeOnClient(java.util.concurrent.Callable)},
- * and the capture itself is asynchronous on the render thread, so these methods block the calling
- * thread until the capture finished. Screenshots are saved to the game's {@code screenshots}
- * directory - the same place vanilla F2 screenshots go. Unless the options include toasts, a
- * capture first waits for the toast HUD to settle, so the pixels never depend on transient toast
- * content and stay comparable between runs.
- * <p>
- * Template images are resolved in this order, first hit wins:
- * <ol>
- * <li>Every mod's own resources, read straight from its mod file (a directory in development
- * workspaces, a jar for installed mods). Mod containers do not expose their class loaders
- * through the public API, so resources are read from the mod file location instead, which is
- * equivalent for resource lookup and additionally tells us where to write baselines back to.</li>
- * <li>This class's class loader - in development workspaces the test mod and
- * the test framework usually live on the same classpath.</li>
- * <li>The system class loader.</li>
- * </ol>
- * <p>
- * Comparisons follow the write-once baseline convention: when the template resource does not
- * exist yet, the current screen is captured and offered as the new baseline. The baseline is
- * written into the first mod whose mod file is a directory on disk (so it lands next to the
- * mod's own resources); failing that, into the test framework's own resources directory, which
- * works in development workspaces where everything shares one classpath. If neither is writable
- * (an installed mod shipped as a jar), the test fails and instructs the user to copy the saved
- * screenshot into the mod's resources.
- */
+/// Screenshot capture and comparison helpers for client game tests.
+///
+/// All methods are static and must be called on the game test (server) thread; every client access
+/// is hopped to the render thread through {@link ClientGameTestHooks#computeOnClient(java.util.concurrent.Callable)},
+/// and the capture itself is asynchronous on the render thread, so these methods block the calling
+/// thread until the capture finished. Screenshots are saved to the game's {@code screenshots}
+/// directory - the same place vanilla F2 screenshots go. Unless the options include toasts, a
+/// capture first waits for the toast HUD to settle, so the pixels never depend on transient toast
+/// content and stay comparable between runs.
+///
+/// Template images are resolved in this order, first hit wins:
+/// 1. Every mod's own resources, read straight from its mod file (a directory in development
+///    workspaces, a jar for installed mods). Mod containers do not expose their class loaders
+///    through the public API, so resources are read from the mod file location instead, which is
+///    equivalent for resource lookup and additionally tells us where to write baselines back to.
+/// 2. This class's class loader - in development workspaces the test mod and
+///    the test framework usually live on the same classpath.
+/// 3. The system class loader.
+///
+/// Comparisons follow the write-once baseline convention: when the template resource does not
+/// exist yet, the current screen is captured and offered as the new baseline. The baseline is
+/// written into the first mod whose mod file is a directory on disk (so it lands next to the
+/// mod's own resources); failing that, into the test framework's own resources directory, which
+/// works in development workspaces where everything shares one classpath. If neither is writable
+/// (an installed mod shipped as a jar), the test fails and instructs the user to copy the saved
+/// screenshot into the mod's resources.
 public final class ClientScreenshot {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /**
-     * How long to wait for an asynchronous screenshot capture to finish, in game ticks (75 s).
-     * <p>
-     * The capture itself may defer while the toast HUD is busy for up to
-     * {@link #TOAST_QUIET_TIMEOUT_MILLIS} of wall time; the game server ticks at 20 ticks per
-     * second regardless of render fps, so that window is at most 1200 ticks and this outer bound
-     * has to outlast it.
-     */
+    /// How long to wait for an asynchronous screenshot capture to finish, in game ticks (75 s).
+    ///
+    /// The capture itself may defer while the toast HUD is busy for up to
+    /// {@link #TOAST_QUIET_TIMEOUT_MILLIS} of wall time; the game server ticks at 20 ticks per
+    /// second regardless of render fps, so that window is at most 1200 ticks and this outer bound
+    /// has to outlast it.
     private static final int CAPTURE_TIMEOUT_TICKS = 1500;
 
-    /**
-     * How long the capture waits for the toast HUD to settle before giving up, in wall time.
-     * <p>
-     * Toasts display and queue in wall time, so the window has to outlast the toast residue of a
-     * queued chain: toasts queued by a test that just finished (advancement and recipe unlocks
-     * chain several toasts of several seconds each) can still be displaying when the next test
-     * starts capturing. 60 s covers such a chain; the capture still waits for quiet, it just
-     * waits long enough for residue from neighbouring tests to decay.
-     */
+    /// How long the capture waits for the toast HUD to settle before giving up, in wall time.
+    ///
+    /// Toasts display and queue in wall time, so the window has to outlast the toast residue of a
+    /// queued chain: toasts queued by a test that just finished (advancement and recipe unlocks
+    /// chain several toasts of several seconds each) can still be displaying when the next test
+    /// starts capturing. 60 s covers such a chain; the capture still waits for quiet, it just
+    /// waits long enough for residue from neighbouring tests to decay.
     private static final long TOAST_QUIET_TIMEOUT_MILLIS = 60_000L;
 
     private ClientScreenshot() {}
 
-    /**
-     * Captures a screenshot of the client window with the given options and saves it to the game's
-     * {@code screenshots} directory as {@code <name>.png}. An existing file with the same name is
-     * overwritten, which keeps repeated test runs reproducible.
-     * <p>
-     * Must be called on the game test (server) thread.
-     *
-     * @param options The screenshot options
-     * @return The path of the saved screenshot
-     * @throws AssertionError if the screenshot could not be captured or written
-     */
+    /// Captures a screenshot of the client window with the given options and saves it to the game's
+    /// {@code screenshots} directory as {@code <name>.png}. An existing file with the same name is
+    /// overwritten, which keeps repeated test runs reproducible.
+    ///
+    /// Must be called on the game test (server) thread.
+    ///
+    /// @param options The screenshot options
+    /// @return The path of the saved screenshot
+    /// @throws AssertionError if the screenshot could not be captured or written
     public static Path takeScreenshot(ScreenshotOptions options) {
         Objects.requireNonNull(options, "options");
 
@@ -108,26 +98,24 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * Asserts that the current screenshot matches the template image. The template is resolved
-     * from the mod's resources or the classpath (see the class documentation for the resolution
-     * order); when the tolerance is {@code 0} or less, the images must be pixel-identical,
-     * otherwise they must be within the given mean squared difference tolerance.
-     * <p>
-     * On mismatch, the captured screenshot is additionally saved to the {@code screenshots}
-     * directory as {@code <template-basename>.actual.png} so the difference can be inspected, and
-     * an {@link AssertionError} describing the difference is thrown.
-     * <p>
-     * If the template resource does not exist, the current screen (or region) is captured and
-     * offered as the new baseline - written into the mod's resources directory when one is
-     * writable - and the test passes; see {@link #assertScreenshotContains}.
-     * <p>
-     * Must be called on the game test (server) thread.
-     *
-     * @param options The comparison options
-     * @throws AssertionError if the template is not fully opaque, the screenshot does not match,
-     *                        or a missing baseline could not be written into the mod's resources
-     */
+    /// Asserts that the current screenshot matches the template image. The template is resolved
+    /// from the mod's resources or the classpath (see the class documentation for the resolution
+    /// order); when the tolerance is {@code 0} or less, the images must be pixel-identical,
+    /// otherwise they must be within the given mean squared difference tolerance.
+    ///
+    /// On mismatch, the captured screenshot is additionally saved to the {@code screenshots}
+    /// directory as {@code <template-basename>.actual.png} so the difference can be inspected, and
+    /// an {@link AssertionError} describing the difference is thrown.
+    ///
+    /// If the template resource does not exist, the current screen (or region) is captured and
+    /// offered as the new baseline - written into the mod's resources directory when one is
+    /// writable - and the test passes; see {@link #assertScreenshotContains}.
+    ///
+    /// Must be called on the game test (server) thread.
+    ///
+    /// @param options The comparison options
+    /// @throws AssertionError if the template is not fully opaque, the screenshot does not match,
+    ///                        or a missing baseline could not be written into the mod's resources
     public static void assertScreenshotEquals(ScreenshotComparisonOptions options) {
         Objects.requireNonNull(options, "options");
 
@@ -159,23 +147,21 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * Asserts that the current screenshot contains the template image, searching the whole
-     * screenshot or, when a region is given, only that region. The template is resolved from the
-     * mod's resources or the classpath (see the class documentation for the resolution order).
-     * <p>
-     * If the template resource does not exist, the current screen (or region) is captured and
-     * offered as the new baseline - written into the mod's resources directory when one is
-     * writable - and the position of the region's origin is returned as if the template were
-     * contained there; otherwise an {@link AssertionError} is thrown.
-     * <p>
-     * Must be called on the game test (server) thread.
-     *
-     * @param options The comparison options
-     * @return The position of the template in the screenshot, in window coordinates
-     * @throws AssertionError if the template is not fully opaque, is not contained in the
-     *                        screenshot, or a missing baseline could not be written into the mod's resources
-     */
+    /// Asserts that the current screenshot contains the template image, searching the whole
+    /// screenshot or, when a region is given, only that region. The template is resolved from the
+    /// mod's resources or the classpath (see the class documentation for the resolution order).
+    ///
+    /// If the template resource does not exist, the current screen (or region) is captured and
+    /// offered as the new baseline - written into the mod's resources directory when one is
+    /// writable - and the position of the region's origin is returned as if the template were
+    /// contained there; otherwise an {@link AssertionError} is thrown.
+    ///
+    /// Must be called on the game test (server) thread.
+    ///
+    /// @param options The comparison options
+    /// @return The position of the template in the screenshot, in window coordinates
+    /// @throws AssertionError if the template is not fully opaque, is not contained in the
+    ///                        screenshot, or a missing baseline could not be written into the mod's resources
     public static Vector2i assertScreenshotContains(ScreenshotComparisonOptions options) {
         Objects.requireNonNull(options, "options");
 
@@ -203,16 +189,14 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * Captures the client window on the render thread and waits for the asynchronous capture to
-     * finish. The returned image is owned by the caller and must be closed.
-     * <p>
-     * Unless toasts are included, the HUD is cleared and the capture defers while the toast HUD
-     * is busy - a toast queued for display or on screen - so the captured pixels never depend on
-     * transient HUD content, including toasts that failed to retire from an earlier test. The
-     * clear, the busy check and the capture happen in the same render-thread task, which is what
-     * makes the frame deterministic.
-     */
+    /// Captures the client window on the render thread and waits for the asynchronous capture to
+    /// finish. The returned image is owned by the caller and must be closed.
+    ///
+    /// Unless toasts are included, the HUD is cleared and the capture defers while the toast HUD
+    /// is busy - a toast queued for display or on screen - so the captured pixels never depend on
+    /// transient HUD content, including toasts that failed to retire from an earlier test. The
+    /// clear, the busy check and the capture happen in the same render-thread task, which is what
+    /// makes the frame deterministic.
     private static NativeImage captureScreen(int downscaleFactor, boolean includeToasts) {
         CompletableFuture<NativeImage> future = new CompletableFuture<>();
         ClientGameTestHooks.computeOnClient(() -> {
@@ -240,12 +224,10 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * Captures on the render thread once the toast HUD is quiet, or gives up after
-     * {@link #TOAST_QUIET_TIMEOUT_MILLIS} of wall time with a message pointing at the toast opt-out.
-     * Deferring re-queues the capture for the next render pass instead of blocking the render
-     * thread, so a toast displaying for its full duration does not stall the game.
-     */
+    /// Captures on the render thread once the toast HUD is quiet, or gives up after
+    /// {@link #TOAST_QUIET_TIMEOUT_MILLIS} of wall time with a message pointing at the toast opt-out.
+    /// Deferring re-queues the capture for the next render pass instead of blocking the render
+    /// thread, so a toast displaying for its full duration does not stall the game.
     private static void captureWhenHudQuiet(Minecraft minecraft, int downscaleFactor, boolean includeToasts,
             CompletableFuture<NativeImage> future, long[] firstBusyAt) {
         if (!includeToasts && minecraft.gui.toastManager().isToastHudBusy()) {
@@ -265,12 +247,10 @@ public final class ClientScreenshot {
         Screenshot.takeScreenshot(minecraft.gameRenderer.mainRenderTarget(), downscaleFactor, future::complete);
     }
 
-    /**
-     * Loads the template image, or returns {@code null} when no source provides the resource.
-     * Sources are consulted in this order: every mod's mod file (directory or jar), the test
-     * framework's class loader, and the system class loader. The template must be fully opaque;
-     * transparent pixels are not supported.
-     */
+    /// Loads the template image, or returns {@code null} when no source provides the resource.
+    /// Sources are consulted in this order: every mod's mod file (directory or jar), the test
+    /// framework's class loader, and the system class loader. The template must be fully opaque;
+    /// transparent pixels are not supported.
     private static @Nullable NativeImage loadTemplate(String templateResource) {
         // 1. Mod resources, read straight from each mod's mod file
         for (ModContainer container : modContainers()) {
@@ -305,11 +285,9 @@ public final class ClientScreenshot {
         return null;
     }
 
-    /**
-     * Reads the template resource from a mod's mod file: from the directory itself in development
-     * workspaces, or from the jar entry in installed mods. Returns {@code null} when the mod file
-     * is missing or does not contain the resource.
-     */
+    /// Reads the template resource from a mod's mod file: from the directory itself in development
+    /// workspaces, or from the jar entry in installed mods. Returns {@code null} when the mod file
+    /// is missing or does not contain the resource.
     private static @Nullable NativeImage readFromModFile(@Nullable Path modFile, String templateResource) throws IOException {
         if (modFile == null) {
             return null;
@@ -331,10 +309,8 @@ public final class ClientScreenshot {
         return null;
     }
 
-    /**
-     * All mod containers in load order. Returns an empty list when the mod list is not available,
-     * so callers can fall back to plain classpath lookups.
-     */
+    /// All mod containers in load order. Returns an empty list when the mod list is not available,
+    /// so callers can fall back to plain classpath lookups.
     private static List<ModContainer> modContainers() {
         try {
             return ModList.get().getSortedMods();
@@ -344,10 +320,8 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * The file of a mod's mod file, the location its resources are read from and written back to.
-     * Returns {@code null} when it cannot be determined.
-     */
+    /// The file of a mod's mod file, the location its resources are read from and written back to.
+    /// Returns {@code null} when it cannot be determined.
     private static @Nullable Path modFilePath(ModContainer container) {
         try {
             IModFile file = container.getModInfo().getOwningFile().getFile();
@@ -357,10 +331,8 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * Verifies that a loaded template image is fully opaque, closing it and failing with a
-     * descriptive error when it is not. Transparent templates cannot be compared reliably.
-     */
+    /// Verifies that a loaded template image is fully opaque, closing it and failing with a
+    /// descriptive error when it is not. Transparent templates cannot be compared reliably.
     private static NativeImage requireOpaque(NativeImage image, String templateResource) {
         if (!image.computeTransparency().isOpaque()) {
             image.close();
@@ -369,10 +341,8 @@ public final class ClientScreenshot {
         return image;
     }
 
-    /**
-     * Crops the screenshot to the comparison region, or copies it when no region is given. The
-     * returned image is owned by the caller and must be closed.
-     */
+    /// Crops the screenshot to the comparison region, or copies it when no region is given. The
+    /// returned image is owned by the caller and must be closed.
     private static NativeImage comparisonTarget(NativeImage screenshot, ScreenshotComparisonOptions.@Nullable Region region) {
         int x = region == null ? 0 : region.x();
         int y = region == null ? 0 : region.y();
@@ -389,11 +359,9 @@ public final class ClientScreenshot {
         return target;
     }
 
-    /**
-     * Chooses the comparison algorithm for the given options: exact matching for a tolerance of
-     * {@code 0} or less, mean squared difference matching otherwise. The tolerance is converted
-     * from percent to a fraction here.
-     */
+    /// Chooses the comparison algorithm for the given options: exact matching for a tolerance of
+    /// {@code 0} or less, mean squared difference matching otherwise. The tolerance is converted
+    /// from percent to a fraction here.
     private static @Nullable Vector2i findMatch(NativeImage haystack, NativeImage needle, ScreenshotComparisonOptions options) {
         if (options.tolerance() <= 0) {
             return options.grayscale()
@@ -407,13 +375,11 @@ public final class ClientScreenshot {
                 : ScreenshotComparison.findMeanSquaredDifference(haystack, needle, tolerance);
     }
 
-    /**
-     * Handles a missing template resource: captures the current screen (or region), saves it as
-     * {@code <template-basename>.actual.png} in the screenshots directory, and tries to write it
-     * as the new baseline into the mod's resources directory. When no writable directory could be
-     * located (an installed mod, for example), the test fails with instructions to copy the saved
-     * screenshot into the mod's resources.
-     */
+    /// Handles a missing template resource: captures the current screen (or region), saves it as
+    /// {@code <template-basename>.actual.png} in the screenshots directory, and tries to write it
+    /// as the new baseline into the mod's resources directory. When no writable directory could be
+    /// located (an installed mod, for example), the test fails with instructions to copy the saved
+    /// screenshot into the mod's resources.
     private static void onTemplateMissing(ScreenshotComparisonOptions options) {
         String templateResource = options.templateResource();
 
@@ -441,14 +407,12 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * Finds the directory a missing baseline should be written to: the source resources directory
-     * ({@code src/main/resources}) of the first mod whose mod file is a development mod project
-     * directory, so the baseline lands in the mod's committed resources instead of a build output.
-     * Returns {@code null} when no mod looks like a dev project or no baseline can be placed
-     * safely - an installed mod shipped as a jar, for example - and the caller then fails the test
-     * with instructions to copy the saved screenshot by hand.
-     */
+    /// Finds the directory a missing baseline should be written to: the source resources directory
+    /// ({@code src/main/resources}) of the first mod whose mod file is a development mod project
+    /// directory, so the baseline lands in the mod's committed resources instead of a build output.
+    /// Returns {@code null} when no mod looks like a dev project or no baseline can be placed
+    /// safely - an installed mod shipped as a jar, for example - and the caller then fails the test
+    /// with instructions to copy the saved screenshot by hand.
     private static @Nullable Path findBaselineDirectory() {
         for (ModContainer container : modContainers()) {
             Path modFile = modFilePath(container);
@@ -465,11 +429,9 @@ public final class ClientScreenshot {
         return null;
     }
 
-    /**
-     * Finds the directory backing the classpath entry of the given class, when that entry is a
-     * directory on the file-system classpath. Returns {@code null} when the entry is a jar, a
-     * remote URL, or cannot be resolved.
-     */
+    /// Finds the directory backing the classpath entry of the given class, when that entry is a
+    /// directory on the file-system classpath. Returns {@code null} when the entry is a jar, a
+    /// remote URL, or cannot be resolved.
     private static @Nullable Path directoryCodeSource(Class<?> marker) {
         ProtectionDomain protectionDomain = marker.getProtectionDomain();
         if (protectionDomain == null) {
@@ -494,10 +456,8 @@ public final class ClientScreenshot {
         }
     }
 
-    /**
-     * Saves the image to the game's {@code screenshots} directory under the given file name,
-     * overwriting an existing file.
-     */
+    /// Saves the image to the game's {@code screenshots} directory under the given file name,
+    /// overwriting an existing file.
     private static Path saveScreenshot(NativeImage image, String fileName) {
         Path directory = screenshotDirectory();
         Path file = directory.resolve(fileName + ".png");
@@ -512,24 +472,18 @@ public final class ClientScreenshot {
         return file;
     }
 
-    /**
-     * The game's {@code screenshots} directory, the same place vanilla F2 screenshots go.
-     */
+    /// The game's {@code screenshots} directory, the same place vanilla F2 screenshots go.
     private static Path screenshotDirectory() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve(Screenshot.SCREENSHOT_DIR);
     }
 
-    /**
-     * Replaces every character outside {@code [A-Za-z0-9_.-]} with an underscore.
-     */
+    /// Replaces every character outside {@code [A-Za-z0-9_.-]} with an underscore.
     private static String sanitizeFileName(String name) {
         return name.replaceAll("[^A-Za-z0-9_.-]", "_");
     }
 
-    /**
-     * Extracts the file name without extension from a classpath resource path, e.g.
-     * {@code templates/gui.png} yields {@code gui}.
-     */
+    /// Extracts the file name without extension from a classpath resource path, e.g.
+    /// {@code templates/gui.png} yields {@code gui}.
     private static String templateBaseName(String templateResource) {
         String fileName = templateResource.substring(templateResource.lastIndexOf('/') + 1);
         int dot = fileName.lastIndexOf('.');

@@ -23,13 +23,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.gametest.ClientGameTestHooks;
 import org.jetbrains.annotations.ApiStatus;
 
-/**
- * Simulation of client input for client game tests: synthetic key and mouse events are dispatched
- * through the same handler entry points real SDL input uses, and held keys are mirrored into
- * {@link ClientGameTestHooks} so vanilla's direct keyboard-state queries see them while a run is
- * active. The held sets are only touched from the thread the test runs on, which calls the methods
- * sequentially; the mirrored state is maintained on the render thread, where vanilla reads it.
- */
+/// Simulation of client input for client game tests: synthetic key and mouse events are dispatched
+/// through the same handler entry points real SDL input uses, and held keys are mirrored into
+/// {@link ClientGameTestHooks} so vanilla's direct keyboard-state queries see them while a run is
+/// active. The held sets are only touched from the thread the test runs on, which calls the methods
+/// sequentially; the mirrored state is maintained on the render thread, where vanilla reads it.
 @ApiStatus.Internal
 public final class TestInputImpl implements TestInput {
     private static final Set<Integer> KEYS_HELD = new HashSet<>();
@@ -261,18 +259,14 @@ public final class TestInputImpl implements TestInput {
         });
     }
 
-    /**
-     * GUI coordinates to window pixel coordinates: widgets are laid out in GUI space, the mouse
-     * handlers speak window pixels, and the two differ by the GUI scale.
-     */
+    /// GUI coordinates to window pixel coordinates: widgets are laid out in GUI space, the mouse
+    /// handlers speak window pixels, and the two differ by the GUI scale.
     private static double toWindowScale(Window window) {
         return window.getScreenWidth() / (double) window.getGuiScaledWidth();
     }
 
-    /**
-     * Dispatches a synthetic press or release through the same handler entry points real SDL input
-     * uses, mirroring held keyboard keys into the test-held state vanilla queries directly.
-     */
+    /// Dispatches a synthetic press or release through the same handler entry points real SDL input
+    /// uses, mirroring held keyboard keys into the test-held state vanilla queries directly.
     private static void dispatch(InputConstants.Key key, int action) {
         ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();

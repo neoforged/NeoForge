@@ -92,11 +92,9 @@ public abstract class RunProductionClient extends JavaExec {
     @Input
     public abstract Property<Integer> getJavaRuntimeVersion();
 
-    /**
-     * The graphics backend to force through the vanilla {@code --graphicsBackend} launch argument,
-     * e.g. so CI can run the self-test once per software backend. Empty leaves vanilla's default
-     * backend selection in place.
-     */
+    /// The graphics backend to force through the vanilla {@code --graphicsBackend} launch argument,
+    /// e.g. so CI can run the self-test once per software backend. Empty leaves vanilla's default
+    /// backend selection in place.
     @Input
     @Optional
     public abstract Property<String> getGraphicsBackend();

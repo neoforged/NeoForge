@@ -10,8 +10,8 @@
          this.queued.add(toast);
 +    }
 +
-+    /** Whether a toast is queued for display or currently visible; the client game test framework
-+     * waits for a quiet HUD before capturing screenshots. */
++    /// Whether a toast is queued for display or currently visible; the client game test framework
++    /// waits for a quiet HUD before capturing screenshots.
 +    public boolean isToastHudBusy() {
 +        return !this.queued.isEmpty() || !this.visibleToasts.isEmpty();
      }
