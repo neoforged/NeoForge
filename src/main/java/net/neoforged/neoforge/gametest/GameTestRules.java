@@ -13,6 +13,8 @@ import net.minecraft.world.level.gamerules.GameRules;
 /// Deterministic game rules for game test worlds: mob spawning and weather cycling are disabled,
 /// the same conditions the vanilla game test server applies to its own world. Shared by the game
 /// test server and the client game test runner, so both run against identical world rules.
+/// Modders can adjust them through
+/// {@link net.neoforged.neoforge.event.GameTestRulesSetupEvent} before the world loads.
 public final class GameTestRules {
     private static final FeatureFlagSet TEST_FEATURE_FLAGS = FeatureFlags.REGISTRY
             .allFlags()

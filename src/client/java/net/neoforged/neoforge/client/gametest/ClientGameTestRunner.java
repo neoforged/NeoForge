@@ -31,11 +31,13 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.client.event.ClientPauseChangeEvent;
 import net.neoforged.neoforge.client.event.ClientPauseRequestEvent;
 import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.GameTestRulesSetupEvent;
 import net.neoforged.neoforge.gametest.GameTestRules;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
@@ -212,6 +214,7 @@ public final class ClientGameTestRunner {
             // The integrated world is a normal world: apply the same deterministic rules the game test
             // server uses, so tests see identical world conditions on client and server runs.
             GameTestRules.apply(server.getGameRules());
+            ModLoader.postEvent(new GameTestRulesSetupEvent(server.getGameRules(), server, true));
             // Vanilla's game test server anchors the structure grid far from the world origin and
             // respawns the player there; tests such as the boat dispenser test assert distance from
             // the origin and can never pass with the grid at the default spawn. Anchor at a fixed

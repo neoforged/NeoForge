@@ -9,11 +9,12 @@
              Proxy.NO_PROXY,
              DataFixers.getDataFixer(),
              NO_SERVICES,
-@@ -177,9 +_,11 @@
+@@ -177,9 +_,12 @@
      protected boolean initServer() {
          this.setPlayerList(new PlayerList(this, this.registries(), this.playerDataStorage, new EmptyNotificationService()) {});
          Gizmos.withCollector(GizmoCollector.NOOP);
 +        net.neoforged.neoforge.server.ServerLifecycleHooks.handleServerAboutToStart(this);
++        net.neoforged.fml.ModLoader.postEvent(new net.neoforged.neoforge.event.GameTestRulesSetupEvent(this.getGameRules(), this, false));
          this.loadLevel();
          this.testBatches = this.evaluateTestsToRun(this);
          LOGGER.info("Started game test server");
