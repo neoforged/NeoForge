@@ -140,6 +140,39 @@ public final class ClientGametestTests {
 
     @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
     @EmptyTemplate
+    @TestHolder(description = "Verifies a screenshot of the 3D world environment captures deterministically")
+    static void worldScreenshotTest(final ClientGameTestHelper helper) {
+        helper.waitFor(() -> Minecraft.getInstance().player != null, 100);
+        // Pin the clock to the noon marker: sky light shading is driven by the world clock's
+        // day curve, and noon sits on the flat top of that curve, so the shading stays
+        // identical for the whole run - and between runs - no matter when the test happens to
+        // execute. The test world has no mobs and clear weather, so nothing else shades the
+        // frame differently either.
+        helper.setTime(6000);
+        // Face south and look straight ahead: the runner teleports the player but leaves the
+        // facing free, so the test fixes it to make the captured frame reproducible.
+        helper.runOnClient(() -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            minecraft.player.setYRot(0f);
+            minecraft.player.setXRot(0f);
+        });
+        // A two-high dirt wall two blocks ahead: building it mid-test exercises the capture
+        // settle against a world change - light update and section recompile - instead of
+        // only pre-loaded terrain.
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = 0; dy <= 1; dy++) {
+                helper.setBlock(origin.offset(dx, dy, 2), Blocks.DIRT.defaultBlockState());
+            }
+        }
+        // Let the client see the wall and render a few frames before capturing.
+        helper.waitTicks(2);
+        helper.assertScreenshotEquals("templates/world_screen.png");
+        helper.succeed();
+    }
+
+    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
+    @EmptyTemplate
     @TestHolder(description = "Verifies a pause attempt is vetoed while a client game test run is in progress")
     static void pauseVetoTest(final ClientGameTestHelper helper) {
         Screen screenUnderTest = blankScreen();

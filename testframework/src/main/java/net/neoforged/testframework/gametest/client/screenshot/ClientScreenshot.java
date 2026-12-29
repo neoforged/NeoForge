@@ -45,8 +45,9 @@ import org.slf4j.Logger;
 /// directory - the same place vanilla F2 screenshots go. Unless the options include toasts, a
 /// capture first waits for the toast HUD to settle, so the pixels never depend on transient toast
 /// content and stay comparable between runs. A capture also waits for every chunk visible from
-/// the player - the chunks within the current render distance - to be loaded client-side, so the
-/// captured frame never contains missing or half-built terrain around the player.
+/// the player - the chunks within the current render distance - to be loaded client-side and
+/// compiled for rendering, so the captured frame never contains missing or half-built terrain
+/// around the player.
 ///
 /// Template images are resolved in this order, first hit wins:
 /// 1. Every mod's own resources, read straight from its mod file (a directory in development
@@ -195,10 +196,10 @@ public final class ClientScreenshot {
     }
 
     /// Waits until every chunk that can be visible from the player - the chunks within the
-    /// current render distance - is loaded client-side, so a capture never grabs a frame with
-    /// missing or half-built terrain around the player. The condition is polled on the render
-    /// thread and passes immediately when there is no world yet, leaving the degenerate
-    /// pre-bootstrap case to the capture itself.
+    /// current render distance - is loaded client-side and finished compiling for rendering,
+    /// so a capture never grabs a frame with missing or half-built terrain around the player.
+    /// The condition is polled on the render thread and passes immediately when there is no
+    /// world yet, leaving the degenerate pre-bootstrap case to the capture itself.
     private static void waitForVisibleChunksLoaded() {
         ClientGameTestHooks.waitFor(() -> {
             Minecraft minecraft = Minecraft.getInstance();
@@ -218,7 +219,7 @@ public final class ClientScreenshot {
                     }
                 }
             }
-            return true;
+            return minecraft.levelRenderer == null || minecraft.levelRenderer.hasRenderedAllSections();
         });
     }
 
@@ -232,8 +233,8 @@ public final class ClientScreenshot {
     /// makes the frame deterministic.
     ///
     /// Before the capture task is queued, {@link #waitForVisibleChunksLoaded()} waits for the
-    /// chunks visible from the player to be loaded, so the frame cannot miss terrain that is
-    /// still loading around the player.
+    /// chunks visible from the player to be loaded and compiled for rendering, so the frame
+    /// cannot miss terrain that is still loading or building around the player.
     ///
     /// @param downscaleFactor The downscale factor passed to the screenshot capture
     /// @param includeToasts Whether the toast HUD is left alone instead of being cleared
