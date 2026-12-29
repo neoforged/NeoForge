@@ -109,7 +109,7 @@ public final class FluidStack implements MutableDataComponentHolder, FluidInstan
     /// @apiNote Fluid equivalent of the old `ItemStack#SINGLE_ITEM_CODEC`
     public static Codec<FluidStack> fixedAmountCodec(int amount) {
         return Codec.lazyInitialized(() -> RecordCodecBuilder.create(instance -> instance.group(
-                FLUID_HOLDER_CODEC.fieldOf(FIELD_ID).forGetter(FluidStack::typeHolder),
+                FLUID_HOLDER_CODEC_WITH_BOUND_COMPONENTS.fieldOf(FIELD_ID).forGetter(FluidStack::typeHolder),
                 DataComponentPatch.CODEC.optionalFieldOf(FIELD_COMPONENTS, DataComponentPatch.EMPTY)
                         .forGetter(stack -> stack.components.asPatch()))
                 .apply(instance, (holder, patch) -> new FluidStack(holder, amount, patch))));

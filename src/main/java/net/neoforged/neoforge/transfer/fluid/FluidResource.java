@@ -42,7 +42,7 @@ public final class FluidResource implements DataComponentHolderResource<Fluid> {
     /// 
     /// @apiNote Does **not** accept empty resources.
     public static final Codec<FluidResource> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(i -> i.group(
-            FluidInstance.FLUID_HOLDER_CODEC.fieldOf(FluidInstance.FIELD_ID).forGetter(FluidResource::typeHolder),
+            FluidInstance.FLUID_HOLDER_CODEC_WITH_BOUND_COMPONENTS.fieldOf(FluidInstance.FIELD_ID).forGetter(FluidResource::typeHolder),
             DataComponentPatch.CODEC.optionalFieldOf(FluidInstance.FIELD_COMPONENTS, DataComponentPatch.EMPTY).forGetter(FluidResource::getComponentsPatch))
             .apply(i, FluidResource::of)));
 

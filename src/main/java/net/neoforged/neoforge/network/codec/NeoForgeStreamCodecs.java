@@ -9,12 +9,9 @@ import com.mojang.serialization.Codec;
 import io.netty.handler.codec.DecoderException;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.NullOps;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
@@ -66,13 +63,6 @@ public final class NeoForgeStreamCodecs {
                 streamCodec.encode(output, value);
             }
         };
-    }
-
-    /**
-     * Creates a stream codec to encode and decode a {@link ResourceKey} that identifies a registry.
-     */
-    public static <B extends FriendlyByteBuf> StreamCodec<B, ResourceKey<? extends Registry<?>>> registryKey() {
-        return StreamCodec.of(FriendlyByteBuf::writeResourceKey, FriendlyByteBuf::readRegistryKey);
     }
 
     /**

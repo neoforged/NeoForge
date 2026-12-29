@@ -47,7 +47,7 @@ public final class ItemResource implements DataComponentHolderResource<Item> {
     /// 
     /// @apiNote Does **not** accept empty resources.
     public static final Codec<ItemResource> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(i -> i.group(
-            Item.CODEC.fieldOf(ItemInstance.FIELD_ID).forGetter(ItemResource::typeHolder),
+            Item.CODEC_WITH_BOUND_COMPONENTS.fieldOf(ItemInstance.FIELD_ID).forGetter(ItemResource::typeHolder),
             DataComponentPatch.CODEC.optionalFieldOf(ItemInstance.FIELD_COMPONENTS, DataComponentPatch.EMPTY).forGetter(ItemResource::getComponentsPatch))
             .apply(i, ItemResource::of)));
 
