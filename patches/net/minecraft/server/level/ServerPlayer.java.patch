@@ -74,7 +74,7 @@
      private void synchronizeSpecialItemUpdates(ItemStack itemStack) {
          MapId mapId = itemStack.get(DataComponents.MAP_ID);
 -        MapItemSavedData data = MapItem.getSavedData(mapId, this.level());
-+        MapItemSavedData data = MapItem.getSavedData(itemStack, this.level());
++        MapItemSavedData data = mapId == null ? null : MapItem.getSavedData(itemStack, this.level());
          if (data != null) {
              Packet<?> packet = data.getUpdatePacket(mapId, this);
              if (packet != null) {
