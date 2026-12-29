@@ -7,6 +7,7 @@ package net.neoforged.neoforge.network.filters;
 
 import com.google.common.collect.ImmutableMap;
 import io.netty.channel.ChannelPipeline;
+import io.netty.channel.EventLoop;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -28,6 +29,14 @@ public class NetworkFilters {
             GenericPacketSplitter.CHANNEL_HANDLER_NAME, connectionType -> new GenericPacketSplitter());
 
     public static void injectIfNecessary(Connection manager) {
+        // Two threads must not replace the filters at the same time, so this always happens on the event loop.
+        // Packets are sent from the event loop too, so those sent after this call still go through the new filters.
+        EventLoop eventLoop = manager.channel().eventLoop();
+        if (!eventLoop.inEventLoop()) {
+            eventLoop.execute(() -> injectIfNecessary(manager));
+            return;
+        }
+
         cleanIfNecessary(manager);
 
         // Inject the filters right "after" the encoder (but "before" the unbundler if it exists).
