@@ -12,7 +12,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.commands.suggestions.CustomSuggestion;
@@ -83,7 +83,8 @@ class CommandTreeCleaner {
      */
     public static <S> RootCommandNode<S> cleanArgumentTypes(RootCommandNode<S> root, Predicate<ArgumentType<?>> argumentTypeFilter) {
         Predicate<CommandNode<?>> nodeFilter = node -> !(node instanceof ArgumentCommandNode<?, ?> argNode) || argumentTypeFilter.test(argNode.getType());
-        return (RootCommandNode<S>) processCommandNode(root, nodeFilter, new HashMap<>());
+        // Equal nodes can still have different redirects and suggestions, so they are compared by identity
+        return (RootCommandNode<S>) processCommandNode(root, nodeFilter, new IdentityHashMap<>());
     }
 
     private static <S> CommandNode<S> processCommandNode(CommandNode<S> node, Predicate<CommandNode<?>> nodeFilter, Map<CommandNode<S>, CommandNode<S>> newNodes) {

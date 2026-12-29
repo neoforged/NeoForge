@@ -1,7 +1,11 @@
 --- a/net/minecraft/commands/SuggestionBox.java
 +++ b/net/minecraft/commands/SuggestionBox.java
-@@ -98,10 +_,13 @@
-         Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new HashMap<>();
+@@ -95,13 +_,16 @@
+     }
+ 
+     public ClientboundCommandsPacket toPacket(ServerPlayer player) {
+-        Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new HashMap<>();
++        Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new java.util.IdentityHashMap<>(); // Neo: Equal nodes can still have different redirects and suggestions
          RootCommandNode<SuggestionContext> root = new RootCommandNode<>();
          playerCommands.put(this.dispatcher.getRoot(), root);
 -        fillUsableCommands(this.dispatcher.getRoot(), root, new ServerPlayerSuggestionContext(player), playerCommands);
