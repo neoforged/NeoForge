@@ -239,6 +239,7 @@ public final class RenderPearlRenderBackend extends ELSRenderBackend {
 
     @Override
     public void close() {
+        super.close();
         this.pipelines.values().forEach(CompiledRenderPipeline::close);
     }
 

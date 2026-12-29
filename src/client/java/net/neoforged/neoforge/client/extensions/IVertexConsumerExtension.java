@@ -14,7 +14,6 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.util.ARGB;
 import net.neoforged.neoforge.client.model.quad.BakedNormals;
 import net.neoforged.neoforge.client.model.quad.MutableQuad;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -57,7 +56,8 @@ public interface IVertexConsumerExtension {
             int packedNormal = quad.packedNormal(vertex);
             Vector3fc normal;
             if (!BakedNormals.isUnspecified(packedNormal)) {
-                normal = BakedNormals.unpack(packedNormal, new Vector3f()).mul(pose.normal());
+                Vector3f bakedNormal = BakedNormals.unpack(packedNormal, new Vector3f());
+                normal = pose.transformNormal(bakedNormal, bakedNormal);
             } else {
                 normal = faceNormal;
             }
@@ -65,11 +65,11 @@ public interface IVertexConsumerExtension {
         }
     }
 
-    default void applyBakedNormals(Vector3f generated, BakedNormals data, int vertex, Matrix3f normalTransform) {
+    default void applyBakedNormals(Vector3f generated, BakedNormals data, int vertex, PoseStack.Pose pose) {
         int packed = data.normal(vertex);
         if (!BakedNormals.isUnspecified(packed)) {
             BakedNormals.unpack(packed, generated);
-            generated.mul(normalTransform);
+            pose.transformNormal(generated, generated);
         }
     }
 }
