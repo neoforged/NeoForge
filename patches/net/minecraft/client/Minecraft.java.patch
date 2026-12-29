@@ -232,9 +232,9 @@
  
      public void pauseGame(boolean suppressPauseMenuIfWeReallyArePausing) {
          boolean canGameReallyBePaused = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();
-+        // Neo: let listeners veto a pause before the pause menu replaces the current screen, so a
-+        // cancelled pause leaves the game clock running and the screen under test untouched
-+        if (net.neoforged.neoforge.client.ClientHooks.onClientPauseChangePre(true)) {
++        // Neo: let listeners veto a pause request before the pause menu replaces the current
++        // screen, so a cancelled request leaves the game clock running and the screen untouched
++        if (net.neoforged.neoforge.client.ClientHooks.onClientPauseRequest()) {
 +            return;
 +        }
          this.gui.setPauseScreen(suppressPauseMenuIfWeReallyArePausing, canGameReallyBePaused);

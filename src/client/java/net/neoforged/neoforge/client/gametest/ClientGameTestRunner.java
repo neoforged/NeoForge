@@ -32,6 +32,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.neoforge.client.event.ClientPauseChangeEvent;
+import net.neoforged.neoforge.client.event.ClientPauseRequestEvent;
 import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -93,8 +94,14 @@ public final class ClientGameTestRunner {
         // A pause would stall the integrated server's game clock and swap the screen under test
         // for the pause menu. Veto every pause attempt for the whole run, including the world
         // load before the first test starts: vanilla routes the Escape hotkey and lost-focus
-        // pauses through pauseGame, and screen-derived pauses through the pause derivation,
-        // both of which fire this event.
+        // pauses through pauseGame, which fires ClientPauseRequestEvent, and screen-derived
+        // pauses through the pause derivation at the tail of the tick, which fires
+        // ClientPauseChangeEvent.Pre.
+        NeoForge.EVENT_BUS.addListener(ClientPauseRequestEvent.class, event -> {
+            if (ClientGameTestHooks.isClientGameTestRunning()) {
+                event.setCanceled(true);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(ClientPauseChangeEvent.Pre.class, event -> {
             if (ClientGameTestHooks.isClientGameTestRunning() && event.isPaused()) {
                 event.setCanceled(true);

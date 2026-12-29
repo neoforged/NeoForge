@@ -111,7 +111,7 @@ public final class ClientGametestTests {
         Screen screenUnderTest = blankScreen();
         // A pause attempt - e.g. a stray Escape mid-test - must not swap the screen under test
         // for the pause menu nor stall the integrated server's game clock: pauseGame fires
-        // ClientPauseChangeEvent.Pre, which the runner cancels for the duration of the run.
+        // ClientPauseRequestEvent, which the runner cancels for the duration of the run.
         try (var screenHandle = helper.setAndWaitFor(screenUnderTest)) {
             Boolean[] outcome = helper.computeOnClient(() -> {
                 Minecraft minecraft = Minecraft.getInstance();
