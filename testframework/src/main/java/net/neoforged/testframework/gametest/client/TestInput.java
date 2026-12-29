@@ -117,6 +117,16 @@ public interface TestInput {
     /// and waits until that finished.
     void holdMouseFor(int button, int ticks);
 
+    /// Runs the given action with the given key mappings held down, releasing exactly those when the
+    /// action completes - also when it fails - so a key combination can be held across a block of
+    /// test logic without manual release pairs. Mappings must be bound. A key or mouse button already
+    /// held before the call stays held by its holder afterwards.
+    void withKeysDown(Runnable action, KeyMapping... keyMappings);
+
+    /// Runs the given action with the given keys or mouse buttons held down, releasing exactly those
+    /// when the action completes - also when it fails.
+    void withKeysDown(Runnable action, InputConstants.Key... keys);
+
     /// Types a code point, as if the user had typed it. For text widgets; not for pressing keys for
     /// other purposes.
     void typeChar(int codePoint);

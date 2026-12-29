@@ -59,13 +59,7 @@ public final class TestInputImpl implements TestInput {
 
     @Override
     public void holdKey(InputConstants.Key key) {
-        if (key.getType() == InputConstants.Type.MOUSE) {
-            holdMouse(key.getValue());
-            return;
-        }
-        if (KEYS_HELD.add(key.getValue())) {
-            dispatch(key, InputConstants.PRESS);
-        }
+        acquireKey(key);
     }
 
     @Override
@@ -201,6 +195,41 @@ public final class TestInputImpl implements TestInput {
     }
 
     @Override
+    public void withKeysDown(Runnable action, KeyMapping... keyMappings) {
+        Set<InputConstants.Key> acquired = new HashSet<>();
+        for (KeyMapping keyMapping : keyMappings) {
+            InputConstants.Key key = boundKey(keyMapping, "hold");
+            if (acquireKey(key)) {
+                acquired.add(key);
+            }
+        }
+        runAndRelease(acquired, action);
+    }
+
+    @Override
+    public void withKeysDown(Runnable action, InputConstants.Key... keys) {
+        Set<InputConstants.Key> acquired = new HashSet<>();
+        for (InputConstants.Key key : keys) {
+            if (acquireKey(key)) {
+                acquired.add(key);
+            }
+        }
+        runAndRelease(acquired, action);
+    }
+
+    /// Runs the action with the acquired keys held, releasing exactly the acquired set when it
+    /// completes - also when it fails.
+    private void runAndRelease(Set<InputConstants.Key> acquired, Runnable action) {
+        try {
+            action.run();
+        } finally {
+            for (InputConstants.Key key : acquired) {
+                releaseKey(key);
+            }
+        }
+    }
+
+    @Override
     public void lookAt(float yaw, float pitch) {
         ClientGameTestHooks.runOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();
@@ -275,6 +304,18 @@ public final class TestInputImpl implements TestInput {
     /// handlers speak window pixels, and the two differ by the GUI scale.
     private static double toWindowScale(Window window) {
         return window.getScreenWidth() / (double) window.getGuiScaledWidth();
+    }
+
+    /// Holds the given key or mouse button and reports whether this call newly started holding it,
+    /// so a scope can release exactly what it acquired and no more.
+    private static boolean acquireKey(InputConstants.Key key) {
+        boolean held = key.getType() == InputConstants.Type.MOUSE
+                ? MOUSE_HELD.add(key.getValue())
+                : KEYS_HELD.add(key.getValue());
+        if (held) {
+            dispatch(key, InputConstants.PRESS);
+        }
+        return held;
     }
 
     /// Dispatches a synthetic press or release through the same handler entry points real SDL input
