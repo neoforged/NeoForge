@@ -229,8 +229,10 @@ public final class ClientScreenshot {
     /// Unless toasts are included, the HUD is cleared and the capture defers while the toast HUD
     /// is busy - a toast queued for display or on screen - so the captured pixels never depend on
     /// transient HUD content, including toasts that failed to retire from an earlier test. The
-    /// clear, the busy check and the capture happen in the same render-thread task, which is what
-    /// makes the frame deterministic.
+    /// clear, the busy check and the capture happen in the same render-thread task; new toasts are
+    /// additionally dropped for a short window around the capture, because the framebuffer
+    /// readback happens on a later render frame than that task and a toast fired in between would
+    /// otherwise leak into the frame.
     ///
     /// Before the capture task is queued, {@link #waitForVisibleChunksLoaded()} waits for the
     /// chunks visible from the player to be loaded and compiled for rendering, so the frame
@@ -248,6 +250,8 @@ public final class ClientScreenshot {
                 // (a render path that failed to retire it) would otherwise keep the HUD busy
                 // for the whole guard window and fail the capture.
                 minecraft.gui.toastManager().clear();
+                // Drop toasts added after this task too: the readback happens on a later frame.
+                minecraft.gui.toastManager().suppressNewToastsFor(TOAST_SUPPRESSION_WINDOW_MILLIS);
             }
             captureWhenHudQuiet(minecraft, downscaleFactor, includeToasts, future, new long[1]);
             return null;
@@ -265,6 +269,11 @@ public final class ClientScreenshot {
             throw new AssertionError("Failed to capture screenshot", e.getCause());
         }
     }
+
+    /// How long a capture keeps newly added toasts suppressed, in milliseconds. The readback
+    /// finishes within a few frames, so this only has to cover the gap between the capture task
+    /// and the readback frame.
+    private static final long TOAST_SUPPRESSION_WINDOW_MILLIS = 5_000L;
 
     /// Captures on the render thread once the toast HUD is quiet, or gives up after
     /// {@link #TOAST_QUIET_TIMEOUT_MILLIS} of wall time with a message pointing at the toast opt-out.

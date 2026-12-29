@@ -21,6 +21,7 @@ import net.neoforged.testframework.gametest.ExtendedGameTestHelper;
 import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.client.ClientGameTestHelper;
 import net.neoforged.testframework.gametest.client.screenshot.ScreenshotComparison;
+import net.neoforged.testframework.gametest.client.screenshot.ScreenshotComparisonOptions;
 
 /// Smoke tests for the client game test runner: the block roundtrip only uses server-side helper
 /// functionality, so it passes both in the server game test run and, when
@@ -167,7 +168,15 @@ public final class ClientGametestTests {
         }
         // Let the client see the wall and render a few frames before capturing.
         helper.waitTicks(2);
-        helper.assertScreenshotEquals("templates/world_screen.png");
+        // Compare only the world band: the HUD corners (debug text, toasts, advancement icons)
+        // and the hotbar carry environment-dependent content that is not what this test
+        // verifies. The band is derived from the live window size, so it follows the environment
+        // the same way the baseline capture does.
+        int[] size = helper.computeOnClient(() -> new int[] {
+                Minecraft.getInstance().getWindow().getWidth(),
+                Minecraft.getInstance().getWindow().getHeight()});
+        helper.assertScreenshotEquals(ScreenshotComparisonOptions.of("templates/world_screen.png")
+                .withRegion(0, (int) (size[1] * 0.32), size[0], (int) (size[1] * 0.56)));
         helper.succeed();
     }
 

@@ -1,9 +1,33 @@
 --- a/net/minecraft/client/gui/components/toasts/ToastManager.java
 +++ b/net/minecraft/client/gui/components/toasts/ToastManager.java
-@@ -144,7 +_,16 @@
+@@ -33,6 +_,8 @@
+     private final Deque<Toast> queued = new ArrayDeque<>();
+     private final Set<Holder<SoundEvent>> playedToastSounds = new HashSet<>();
+     private ToastManager.@Nullable ToastInstance<NowPlayingToast> nowPlayingToast;
++    // neoforge: end of the window in which newly added toasts are dropped; see suppressNewToastsFor.
++    private long suppressNewToastsUntil;
+ 
+     public ToastManager(Minecraft minecraft, Options options) {
+         this.minecraft = minecraft;
+@@ -143,8 +_,31 @@
+         this.queued.clear();
      }
  
++    /// neoforge: Drops toasts added for the given window of milliseconds. The client game test
++    /// framework uses it around screenshot captures: the framebuffer readback happens on a later
++    /// render frame than the capture task, so a toast fired in between would otherwise leak into
++    /// the frame.
++    public void suppressNewToastsFor(long millis) {
++        this.suppressNewToastsUntil = System.currentTimeMillis() + millis;
++    }
++
      public void addToast(Toast toast) {
++        // neoforge: screenshot captures drop newly added toasts for a short window around the
++        // framebuffer readback, so a toast fired by the test that just finished cannot leak into
++        // a later capture.
++        if (System.currentTimeMillis() < this.suppressNewToastsUntil) {
++            return;
++        }
 +        if (net.neoforged.neoforge.client.ClientHooks.onToastAdd(toast)) {
 +            return;
 +        }
