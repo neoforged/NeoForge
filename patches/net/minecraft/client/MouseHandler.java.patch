@@ -48,15 +48,14 @@
 +            // Neo: we patch out the returns in the screen handler code to fire the mouse button post event
 +            // therefore we add a boolean to check whether the screen handled the click and if not we let
 +            // vanilla's fallback handle it
-+            if (!screenHandled) {
++            if (!screenHandled)
              if (this.minecraft.gui.screen() == null && this.minecraft.gui.overlay() == null) {
                  InputConstants.Key mouseKey = InputConstants.Type.MOUSE.getOrCreate(rawButtonInfo.button());
                  KeyMapping.set(mouseKey, pressed);
-@@ -140,6 +_,8 @@
+@@ -140,6 +_,7 @@
                      KeyMapping.click(mouseKey);
                  }
              }
-+            }
 +            net.neoforged.neoforge.client.ClientHooks.onMouseButtonPost(rawButtonInfo, action);
          }
      }

@@ -28,6 +28,14 @@ public final class ClientGameTestHooks {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static volatile boolean clientGameTestRunning;
 
+    // SDL scancodes held down by client game tests. Vanilla queries the raw SDL keyboard state
+    // directly in a few places (e.g. Minecraft#hasShiftDown), so while a run is active
+    // InputConstants#isKeyDown consults this set instead: the tests' synthetic input has no real
+    // SDL events behind it.
+    private static final Set<Integer> TEST_KEYS_DOWN = ConcurrentHashMap.newKeySet();
+
+    private ClientGameTestHooks() {}
+
     /// Whether a client game test run is in progress. While it is, vanilla must not close screens
     /// on its own: focus changes and other UI heuristics (e.g. grabbing the mouse) would close
     /// screens tests opened and break screen and screenshot assertions.
@@ -40,12 +48,6 @@ public final class ClientGameTestHooks {
     public static void setClientGameTestRunning(boolean running) {
         clientGameTestRunning = running;
     }
-
-    // SDL scancodes held down by client game tests. Vanilla queries the raw SDL keyboard state
-    // directly in a few places (e.g. Minecraft#hasShiftDown), so while a run is active
-    // InputConstants#isKeyDown consults this set instead: the tests' synthetic input has no real
-    // SDL events behind it.
-    private static final Set<Integer> TEST_KEYS_DOWN = ConcurrentHashMap.newKeySet();
 
     /// Marks the given SDL scancode as held down by a client game test; only consulted while a run is
     /// active. Called from the render thread, where vanilla reads the keyboard state.
@@ -67,8 +69,6 @@ public final class ClientGameTestHooks {
     public static void clearTestKeys() {
         TEST_KEYS_DOWN.clear();
     }
-
-    private ClientGameTestHooks() {}
 
     /// Runs the given runnable on the render thread, blocking the calling thread until it completed.
     public static void runOnClient(Runnable runnable) {
@@ -138,9 +138,17 @@ public final class ClientGameTestHooks {
     }
 
     /// Waits until the condition holds - checked on the render thread - or fails after the timeout.
+    /// The calling thread blocks between polls, so this must run on a thread other than the render
+    /// thread: game tests run on the server thread, which is what this is written for.
     ///
     /// @param timeoutTicks how many game ticks (at 20 ticks per second) to wait for the condition
+    /// @throws IllegalStateException when called on the render thread, when the wait is interrupted,
+    ///                               or when the condition was not met within the timeout
     public static void waitFor(BooleanSupplier condition, int timeoutTicks) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft != null && minecraft.isSameThread()) {
+            throw new IllegalStateException("waitFor must not be called on the render thread: the poll loop sleeps the calling thread, which on the render thread stalls the rendering that the condition's own check runs on");
+        }
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(50L * timeoutTicks);
         while (true) {
             if (computeOnClient(condition::getAsBoolean)) {

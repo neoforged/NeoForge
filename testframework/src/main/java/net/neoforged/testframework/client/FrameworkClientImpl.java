@@ -15,6 +15,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.gametest.ClientGameTestHooks;
 import net.neoforged.testframework.conf.ClientConfiguration;
 import net.neoforged.testframework.impl.FrameworkClient;
 import net.neoforged.testframework.impl.MutableTestFramework;
@@ -39,9 +40,9 @@ public class FrameworkClientImpl implements FrameworkClient {
                 event.register(overlayKey);
                 event.registerCategory(keyCategory);
             });
-            overlayEnabled = () -> !overlayKey.isDown() && !net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning();
+            overlayEnabled = () -> !overlayKey.isDown() && !ClientGameTestHooks.isClientGameTestRunning();
         } else {
-            overlayEnabled = () -> !net.neoforged.neoforge.client.gametest.ClientGameTestHooks.isClientGameTestRunning();
+            overlayEnabled = () -> !ClientGameTestHooks.isClientGameTestRunning();
         }
 
         modBus.addListener((final RegisterHudLayersEvent event) -> event.registerAboveAll(impl.id(), new TestsOverlay(impl, overlayEnabled)));
