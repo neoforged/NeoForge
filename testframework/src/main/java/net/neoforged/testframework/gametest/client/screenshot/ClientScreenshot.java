@@ -120,6 +120,8 @@ public final class ClientScreenshot {
     /// Must be called on the game test (server) thread.
     ///
     /// @param options The comparison options
+    ///                When a region is set, both the screenshot and the template are cropped to it.
+    ///
     /// @throws AssertionError if the template is not fully opaque, the screenshot does not match,
     ///                        or a missing baseline could not be written into the mod's resources
     public static void assertScreenshotEquals(ScreenshotComparisonOptions options) {
@@ -133,19 +135,20 @@ public final class ClientScreenshot {
 
         try (NativeImage templateImage = template;
                 NativeImage screenshot = captureScreen(1, options.includeToasts());
-                NativeImage target = comparisonTarget(screenshot, options.region())) {
+                NativeImage target = comparisonTarget(screenshot, options.region());
+                NativeImage templateTarget = comparisonTarget(templateImage, options.region())) {
 
-            if (target.getWidth() != templateImage.getWidth() || target.getHeight() != templateImage.getHeight()) {
+            if (target.getWidth() != templateTarget.getWidth() || target.getHeight() != templateTarget.getHeight()) {
                 Path actual = saveScreenshot(screenshot, templateBaseName(options.templateResource()) + ".actual");
                 throw new AssertionError(("Screenshot is %dx%d but template '%s' is %dx%d; the captured screenshot was saved to %s for inspection")
                         .formatted(target.getWidth(), target.getHeight(), options.templateResource(),
                                 templateImage.getWidth(), templateImage.getHeight(), actual));
             }
 
-            if (findMatch(target, templateImage, options) == null) {
+            if (findMatch(target, templateTarget, options) == null) {
                 double difference = options.grayscale()
-                        ? ScreenshotComparison.meanSquaredDifferenceGrayscale(target, templateImage)
-                        : ScreenshotComparison.meanSquaredDifference(target, templateImage);
+                        ? ScreenshotComparison.meanSquaredDifferenceGrayscale(target, templateTarget)
+                        : ScreenshotComparison.meanSquaredDifference(target, templateTarget);
                 Path actual = saveScreenshot(screenshot, templateBaseName(options.templateResource()) + ".actual");
                 throw new AssertionError(("Screenshot does not match template '%s': mean squared difference is %.2f%% (tolerance %.2f%%); the captured screenshot was saved to %s for inspection")
                         .formatted(options.templateResource(), difference * 100, options.tolerance(), actual));
