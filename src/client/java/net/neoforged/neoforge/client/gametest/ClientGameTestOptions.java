@@ -17,7 +17,7 @@ import org.jetbrains.annotations.ApiStatus;
 
 /// The game options client game tests need for deterministic rendering: no tutorial step, no clouds,
 /// no anisotropy, no chunk section fade-in, no accessibility onboarding, reduced render distance,
-/// no weather, no music and no chat, plus explicit caps - an inactivity framerate limit of
+/// no music and no chat, plus explicit caps - an inactivity framerate limit of
 /// MINIMIZED, no improved transparency, no fullscreen - that vanilla defaults could move later.
 /// Applied once the client resources are ready, before any world is created.
 @ApiStatus.Internal
@@ -36,7 +36,6 @@ public final class ClientGameTestOptions {
         // treat an idle test as AFK and throttle the framerate: cap inactivity at MINIMIZED.
         // The remaining caps are explicit because vanilla defaults could change them later.
         minecraft.options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
-        minecraft.options.weatherRadius().set(0);
         minecraft.options.improvedTransparency().set(false);
         minecraft.options.prioritizeChunkUpdates().set(PrioritizeChunkUpdates.NEARBY);
         minecraft.options.ctrlClickEmulatesRightClick().set(false);
