@@ -91,7 +91,7 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
+    @GameTest(timeoutTicks = 1200, side = { Dist.CLIENT })
     @EmptyTemplate
     @TestHolder(description = "Verifies screenshot capture and template comparison")
     static void screenshotTest(final ClientGameTestHelper helper) {
@@ -139,7 +139,7 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
+    @GameTest(timeoutTicks = 1200, side = { Dist.CLIENT })
     @EmptyTemplate
     @TestHolder(description = "Verifies a screenshot of the 3D world environment captures deterministically")
     static void worldScreenshotTest(final ClientGameTestHelper helper) {
@@ -174,7 +174,7 @@ public final class ClientGametestTests {
         // the same way the baseline capture does.
         int[] size = helper.computeOnClient(() -> new int[] {
                 Minecraft.getInstance().getWindow().getWidth(),
-                Minecraft.getInstance().getWindow().getHeight()});
+                Minecraft.getInstance().getWindow().getHeight() });
         helper.assertScreenshotEquals(ScreenshotComparisonOptions.of("templates/world_screen.png")
                 .withRegion(0, (int) (size[1] * 0.32), size[0], (int) (size[1] * 0.56)));
         helper.succeed();

@@ -195,11 +195,17 @@ public final class ClientScreenshot {
         }
     }
 
+    /// How long a capture waits for visible chunks to settle, in game ticks. Software rendering
+    /// on a loaded CI machine can take tens of seconds to converge chunk loads and section
+    /// compiles, which the default ten-second budget does not cover.
+    private static final int SETTLE_TIMEOUT_TICKS = 45 * 20;
+
     /// Waits until every chunk that can be visible from the player - the chunks within the
     /// current render distance - is loaded client-side and finished compiling for rendering,
     /// so a capture never grabs a frame with missing or half-built terrain around the player.
     /// The condition is polled on the render thread and passes immediately when there is no
     /// world yet, leaving the degenerate pre-bootstrap case to the capture itself.
+
     private static void waitForVisibleChunksLoaded() {
         ClientGameTestHooks.waitFor(() -> {
             Minecraft minecraft = Minecraft.getInstance();
@@ -220,7 +226,7 @@ public final class ClientScreenshot {
                 }
             }
             return minecraft.levelRenderer == null || minecraft.levelRenderer.hasRenderedAllSections();
-        });
+        }, SETTLE_TIMEOUT_TICKS);
     }
 
     /// Captures the client window on the render thread and waits for the asynchronous capture to
