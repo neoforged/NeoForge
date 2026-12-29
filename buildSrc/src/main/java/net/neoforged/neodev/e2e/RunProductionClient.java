@@ -192,10 +192,18 @@ public abstract class RunProductionClient extends JavaExec {
 
         // Index all available libraries
         var availableLibraries = new HashMap<MavenIdentifier, Path>();
+        // The same libraries keyed by coordinates without the version. The Gradle classpath and the
+        // version manifest can disagree on the version of a library (e.g. when a dependency mirror
+        // pins a different build than the manifest ships), in which case we fall back to the version
+        // Gradle resolved for the same coordinates.
+        var availableCoordinates = new HashMap<MavenIdentifier, MavenIdentifier>();
         for (var identifiedFile : getLibraryFiles().get()) {
-            availableLibraries.put(
-                    identifiedFile.getIdentifier().get(),
-                    identifiedFile.getFile().get().getAsFile().toPath());
+            var identifier = identifiedFile.getIdentifier().get();
+            var path = identifiedFile.getFile().get().getAsFile().toPath();
+            availableLibraries.put(identifier, path);
+            availableCoordinates.putIfAbsent(
+                    new MavenIdentifier(identifier.group(), identifier.artifact(), "", identifier.classifier(), identifier.extension()),
+                    identifier);
         }
 
         // The libraries are built in reverse, and libraries already added are not added again from parent manifests
@@ -231,7 +239,12 @@ public abstract class RunProductionClient extends JavaExec {
                 // Try finding the library in the classpath we got from Gradle
                 var availableLibrary = availableLibraries.get(id);
                 if (availableLibrary == null) {
-                    throw new GradleException("Version manifest asks for " + id + " but this library is not available through Gradle.");
+                    var substituted = availableCoordinates.get(idWithoutVersion);
+                    if (substituted == null) {
+                        throw new GradleException("Version manifest asks for " + id + " but this library is not available through Gradle.");
+                    }
+                    getLogger().info("Version manifest asks for {} but the Gradle classpath provides {}; using the Gradle-resolved library.", id, substituted);
+                    availableLibrary = availableLibraries.get(substituted);
                 }
 
                 // Copy over the library to the libraries directory, since our loader only deduplicates class-path
