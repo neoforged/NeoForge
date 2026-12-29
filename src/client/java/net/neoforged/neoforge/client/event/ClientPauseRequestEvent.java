@@ -10,7 +10,7 @@ import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.NeoForge;
 
-/// Fired when the game is about to pause through {@link net.minecraft.client.Minecraft#pauseGame},
+/// Fired when the game is about to pause through {@link Minecraft#pauseGame},
 /// before the pause menu replaces the current screen.
 ///
 /// This is a request, not a state change: cancelling it prevents the pause entirely, leaving the
@@ -18,6 +18,6 @@ import net.neoforged.neoforge.common.NeoForge;
 /// by {@link ClientPauseChangeEvent}, which fires only at the tail of the client tick where the
 /// pause state actually changes.
 ///
-/// This event is fired on the {@linkplain NeoForge#EVENT_BUS main Forge event bus},
+/// This event is fired on the {@linkplain NeoForge#EVENT_BUS main game event bus},
 /// only on the {@linkplain LogicalSide#CLIENT logical client}.
 public class ClientPauseRequestEvent extends Event implements ICancellableEvent {}
