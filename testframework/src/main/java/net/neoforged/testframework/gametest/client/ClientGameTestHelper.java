@@ -6,11 +6,13 @@
 package net.neoforged.testframework.gametest.client;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.concurrent.Callable;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.neoforge.client.gametest.ClientGameTestHooks;
@@ -121,6 +123,24 @@ public class ClientGameTestHelper extends ExtendedGameTestHelper {
     /// and loaded client-side.
     public void waitForChunksDownloaded(ChunkPos pos) {
         waitFor(() -> Minecraft.getInstance().level.getChunkSource().getChunk(pos.x(), pos.z(), ChunkStatus.FULL, false) != null);
+    }
+
+    /// Discards every entity in the client's level except the capturing player, so a scene
+    /// screenshot reflects only static content. Mock players or entities left over from
+    /// earlier tests render as sprites with nametags and move between runs, which can break
+    /// screenshot comparisons. Call this before building or spawning the subjects of a
+    /// screenshot test; the capturing player is never removed.
+    public void clearEntitiesExceptPlayer() {
+        runOnClient(() -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            var entities = new ArrayList<Entity>();
+            minecraft.level.entitiesForRendering().forEach(entities::add);
+            entities.forEach(entity -> {
+                if (entity != minecraft.player) {
+                    entity.discard();
+                }
+            });
+        });
     }
 
     /// Takes a screenshot of the current client frame and saves it in the game's screenshot
