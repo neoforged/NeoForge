@@ -6,6 +6,7 @@
 package net.neoforged.neoforge.debug;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,6 +20,7 @@ import net.neoforged.testframework.gametest.EmptyTemplate;
 import net.neoforged.testframework.gametest.ExtendedGameTestHelper;
 import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.client.ClientGameTestHelper;
+import net.neoforged.testframework.gametest.client.screenshot.ScreenshotComparison;
 
 /// Smoke tests for the client game test runner: the block roundtrip only uses server-side helper
 /// functionality, so it passes both in the server game test run and, when
@@ -100,6 +102,38 @@ public final class ClientGametestTests {
             // On the first run the current frame is saved as the baseline; later runs compare
             // against it.
             helper.assertScreenshotEquals("templates/gui_screen.png");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(side = { Dist.CLIENT })
+    @EmptyTemplate
+    @TestHolder(description = "Verifies screenshot comparison treats the alpha channel as significant")
+    static void alphaComparisonTest(final ClientGameTestHelper helper) {
+        // Two 2x2 images with identical red, green and blue, differing only in alpha: one fully
+        // opaque, one translucent. Captures are always opaque - vanilla forces alpha 255 when
+        // reading the framebuffer back - so a template carrying transparency must never silently
+        // match one; every comparison mode has to treat these images as different.
+        try (NativeImage opaque = new NativeImage(2, 2, true);
+                NativeImage translucent = new NativeImage(2, 2, true)) {
+            for (int i = 0; i < 4; i++) {
+                opaque.setPixel(i % 2, i / 2, 0xFF7F3F1F);
+                translucent.setPixel(i % 2, i / 2, 0x807F3F1F);
+            }
+
+            helper.assertTrue(ScreenshotComparison.findExact(opaque, translucent) == null,
+                    "Exact matching ignored the alpha difference");
+            helper.assertTrue(ScreenshotComparison.findExactGrayscale(opaque, translucent) == null,
+                    "Grayscale exact matching ignored the alpha difference");
+            helper.assertTrue(ScreenshotComparison.findMeanSquaredDifference(opaque, translucent, 0.01) == null,
+                    "Mean squared difference matching ignored the alpha difference");
+            helper.assertTrue(ScreenshotComparison.findMeanSquaredDifferenceGrayscale(opaque, translucent, 0.01) == null,
+                    "Grayscale mean squared difference matching ignored the alpha difference");
+            helper.assertTrue(ScreenshotComparison.meanSquaredDifference(opaque, translucent) > 0,
+                    "The reported mean squared difference ignored the alpha difference");
+            // Control: identical images still match, so the checks above are not vacuous.
+            helper.assertNotNull(ScreenshotComparison.findMeanSquaredDifference(opaque, opaque, 0.01),
+                    "Identical images did not match");
         }
         helper.succeed();
     }

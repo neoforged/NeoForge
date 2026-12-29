@@ -25,6 +25,9 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.gametest.ClientGameTestHooks;
@@ -41,7 +44,9 @@ import org.slf4j.Logger;
 /// thread until the capture finished. Screenshots are saved to the game's {@code screenshots}
 /// directory - the same place vanilla F2 screenshots go. Unless the options include toasts, a
 /// capture first waits for the toast HUD to settle, so the pixels never depend on transient toast
-/// content and stay comparable between runs.
+/// content and stay comparable between runs. A capture also waits for every chunk visible from
+/// the player - the chunks within the current render distance - to be loaded client-side, so the
+/// captured frame never contains missing or half-built terrain around the player.
 ///
 /// Template images are resolved in this order, first hit wins:
 /// 1. Every mod's own resources, read straight from its mod file (a directory in development
@@ -189,6 +194,34 @@ public final class ClientScreenshot {
         }
     }
 
+    /// Waits until every chunk that can be visible from the player - the chunks within the
+    /// current render distance - is loaded client-side, so a capture never grabs a frame with
+    /// missing or half-built terrain around the player. The condition is polled on the render
+    /// thread and passes immediately when there is no world yet, leaving the degenerate
+    /// pre-bootstrap case to the capture itself.
+    private static void waitForVisibleChunksLoaded() {
+        ClientGameTestHooks.waitFor(() -> {
+            Minecraft minecraft = Minecraft.getInstance();
+            var player = minecraft.player;
+            Level level = minecraft.level;
+            if (player == null || level == null) {
+                return true;
+            }
+            int radius = minecraft.options.renderDistance().get();
+            ChunkPos playerChunk = ChunkPos.containing(player.getOnPos());
+            int centerX = playerChunk.x();
+            int centerZ = playerChunk.z();
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (level.getChunkSource().getChunk(centerX + dx, centerZ + dz, ChunkStatus.FULL, false) == null) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        });
+    }
+
     /// Captures the client window on the render thread and waits for the asynchronous capture to
     /// finish. The returned image is owned by the caller and must be closed.
     ///
@@ -197,7 +230,15 @@ public final class ClientScreenshot {
     /// transient HUD content, including toasts that failed to retire from an earlier test. The
     /// clear, the busy check and the capture happen in the same render-thread task, which is what
     /// makes the frame deterministic.
+    ///
+    /// Before the capture task is queued, {@link #waitForVisibleChunksLoaded()} waits for the
+    /// chunks visible from the player to be loaded, so the frame cannot miss terrain that is
+    /// still loading around the player.
+    ///
+    /// @param downscaleFactor The downscale factor passed to the screenshot capture
+    /// @param includeToasts Whether the toast HUD is left alone instead of being cleared
     private static NativeImage captureScreen(int downscaleFactor, boolean includeToasts) {
+        waitForVisibleChunksLoaded();
         CompletableFuture<NativeImage> future = new CompletableFuture<>();
         ClientGameTestHooks.computeOnClient(() -> {
             Minecraft minecraft = Minecraft.getInstance();

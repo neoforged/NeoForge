@@ -24,6 +24,10 @@ import org.jspecify.annotations.Nullable;
 /// both images must expose RGB pixels - screenshots and templates loaded through
 /// {@link NativeImage#read(java.io.InputStream)} are RGBA and fine.
 ///
+/// All comparisons account for the alpha channel: the mean squared difference compares red,
+/// green, blue and alpha, and luminance comparisons use alpha-premultiplied luminance, so
+/// transparency differences are never silently ignored.
+///
 /// These methods are pure computation on pixel data and do not touch client state; they can be
 /// called from any thread as long as the images are not being rendered into.
 public final class ScreenshotComparison {
@@ -31,6 +35,11 @@ public final class ScreenshotComparison {
 
     /// Extracts the grayscale luminance of every pixel, using stb_image's integer approximation of
     /// the standard luminance formula: {@code (red * 77 + green * 150 + blue * 29) >> 8}.
+    ///
+    /// The channels are alpha-premultiplied before the formula, so translucent pixels come out
+    /// darker exactly as they appear rendered: luminance comparisons therefore compare
+    /// transparency too. Fully opaque images are unaffected - premultiplication is the identity
+    /// for alpha 255.
     ///
     /// The returned array is indexed by {@code y * image.getWidth() + x}.
     ///
@@ -42,9 +51,10 @@ public final class ScreenshotComparison {
 
         for (int i = 0; i < result.length; i++) {
             int color = pixels[i];
-            int red = ARGB.red(color);
-            int green = ARGB.green(color);
-            int blue = ARGB.blue(color);
+            int alpha = ARGB.alpha(color);
+            int red = ARGB.red(color) * alpha / 255;
+            int green = ARGB.green(color) * alpha / 255;
+            int blue = ARGB.blue(color) * alpha / 255;
             // https://github.com/nothings/stb/blob/5c205738c191bcb0abc65c4febfa9bd25ff35234/stb_image.h#L1748
             result[i] = (byte) ((red * 77 + green * 150 + blue * 29) >> 8);
         }
@@ -82,7 +92,8 @@ public final class ScreenshotComparison {
     }
 
     /// Searches for a pixel-exact match of the needle in the haystack, comparing luminance instead
-    /// of color. See {@link #luminance(NativeImage)} for the conversion.
+    /// of color. See {@link #luminance(NativeImage)} for the conversion; luminance is
+    /// alpha-premultiplied, so transparency is compared too.
     ///
     /// @param haystack The image to search in
     /// @param needle   The image to search for
@@ -112,7 +123,8 @@ public final class ScreenshotComparison {
 
     /// Searches for a fuzzy match of the needle in the haystack using the mean squared difference
     /// (MSD) algorithm: the mean of the squared per-channel differences between the needle pixels
-    /// and the corresponding haystack pixels must be less than the given threshold.
+    /// and the corresponding haystack pixels - red, green, blue and alpha - must be less than the
+    /// given threshold.
     ///
     /// The threshold is a fraction in {@code [0, 1]}, where {@code 0} demands an exact match and
     /// {@code 0.005} tolerates a 0.5% mean squared difference. The search stops early at a
@@ -130,12 +142,12 @@ public final class ScreenshotComparison {
         int needleHeight = needle.getHeight();
 
         // We want mean < maxMeanSquaredDifference
-        // sum / (numPixels * 3) < maxMeanSquaredDifference
-        // sum < maxMeanSquaredDifference * numPixels * 3
+        // sum / (numPixels * 4) < maxMeanSquaredDifference
+        // sum < maxMeanSquaredDifference * numPixels * 4
         // But the pixels are stored as integers, not floats.
         // We can avoid floating point conversions in the inner loop by multiplying both sides by 255^2:
-        // sumSquaredDifference < maxMeanSquaredDifference * numPixels * 3 * 255^2
-        long threshold = (long) (maxMeanSquaredDifference * needleWidth * needleHeight * 3 * 255 * 255);
+        // sumSquaredDifference < maxMeanSquaredDifference * numPixels * 4 * 255^2
+        long threshold = (long) (maxMeanSquaredDifference * needleWidth * needleHeight * 4 * 255 * 255);
 
         return find(haystackWidth, haystack.getHeight(), needleWidth, needleHeight, (needleX, needleY) -> {
             long sumSquaredDifference = 0;
@@ -147,7 +159,8 @@ public final class ScreenshotComparison {
 
                     sumSquaredDifference += Mth.square(ARGB.red(haystackColor) - ARGB.red(needleColor))
                             + Mth.square(ARGB.green(haystackColor) - ARGB.green(needleColor))
-                            + Mth.square(ARGB.blue(haystackColor) - ARGB.blue(needleColor));
+                            + Mth.square(ARGB.blue(haystackColor) - ARGB.blue(needleColor))
+                            + Mth.square(ARGB.alpha(haystackColor) - ARGB.alpha(needleColor));
 
                     if (sumSquaredDifference >= threshold) {
                         return false;
@@ -161,7 +174,7 @@ public final class ScreenshotComparison {
 
     /// Searches for a fuzzy match of the needle in the haystack using the mean squared difference
     /// (MSD) algorithm, comparing luminance instead of color. See {@link #luminance(NativeImage)}
-    /// for the conversion.
+    /// for the conversion; luminance is alpha-premultiplied, so transparency is compared too.
     ///
     /// @param haystack                 The image to search in
     /// @param needle                   The image to search for
@@ -204,7 +217,8 @@ public final class ScreenshotComparison {
 
     /// Computes the mean squared difference between two equally sized color images, as a fraction
     /// in {@code [0, 1]}: {@code 0} means the images are identical, {@code 1} means every channel
-    /// differs by the maximum amount. Useful for reporting how far apart two screenshots are.
+    /// - red, green, blue and alpha - differs by the maximum amount. Useful for reporting how far
+    /// apart two screenshots are.
     ///
     /// @param left  The first image
     /// @param right The second image; must have the same dimensions as the first
@@ -223,15 +237,16 @@ public final class ScreenshotComparison {
 
             sumSquaredDifference += Mth.square(ARGB.red(leftColor) - ARGB.red(rightColor))
                     + Mth.square(ARGB.green(leftColor) - ARGB.green(rightColor))
-                    + Mth.square(ARGB.blue(leftColor) - ARGB.blue(rightColor));
+                    + Mth.square(ARGB.blue(leftColor) - ARGB.blue(rightColor))
+                    + Mth.square(ARGB.alpha(leftColor) - ARGB.alpha(rightColor));
         }
 
-        return (double) sumSquaredDifference / ((long) leftData.length * 3 * 255 * 255);
+        return (double) sumSquaredDifference / ((long) leftData.length * 4 * 255 * 255);
     }
 
     /// Computes the mean squared difference between two equally sized images, as a fraction in
     /// {@code [0, 1]}, comparing luminance instead of color. See {@link #luminance(NativeImage)}
-    /// for the conversion.
+    /// for the conversion; luminance is alpha-premultiplied, so transparency is compared too.
     ///
     /// @param left  The first image
     /// @param right The second image; must have the same dimensions as the first
