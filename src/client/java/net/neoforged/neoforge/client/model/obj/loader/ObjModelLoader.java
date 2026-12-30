@@ -58,13 +58,14 @@ public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked
         ObjLoader.ResourceLocator resourceMapper = getResourceMapper();
         Identifier origin = Identifier.parse(jsonObject.get("model").getAsString());
         boolean flipV = GsonHelper.getAsBoolean(jsonObject, "flip_v", true);
+        boolean shadeQuads = GsonHelper.getAsBoolean(jsonObject, "shade_quads", true);
 
         StandardModelParameters modelParameters = StandardModelParameters.parse(jsonObject, deserializationContext);
         try {
             // TODO: a geometry cache may be necessary here
             ObjModel geometry = ObjLoader.load(origin, resourceMapper.apply(origin, origin.getPath()), resourceMapper);
 
-            return new Unbaked(modelParameters, geometry, flipV);
+            return new Unbaked(modelParameters, geometry, flipV, shadeQuads);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -94,9 +95,9 @@ public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked
     public static class Unbaked extends AbstractUnbakedModel {
         private final Geometry geometry;
 
-        private Unbaked(final StandardModelParameters parameters, ObjModel geometry, final boolean flipV) {
+        private Unbaked(StandardModelParameters parameters, ObjModel geometry, boolean flipV, boolean shadeQuads) {
             super(parameters);
-            this.geometry = new Geometry(geometry, flipV);
+            this.geometry = new Geometry(geometry, flipV, shadeQuads);
         }
 
         @Override
@@ -108,6 +109,7 @@ public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked
     public static class Geometry implements ExtendedUnbakedGeometry {
         private final ObjModel rawModel;
         private final boolean flipV;
+        private final boolean shadeQuads;
 
         private final MutableQuad scratchQuad = new MutableQuad();
         private final Vector3f overallNormal = new Vector3f();
@@ -115,18 +117,19 @@ public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked
         private final Vector3f transformedUv = new Vector3f();
         private final Matrix4f overallTransform = new Matrix4f();
 
-        private Geometry(final ObjModel rawModel, final boolean flipV) {
+        private Geometry(ObjModel rawModel, boolean flipV, boolean shadeQuads) {
             this.rawModel = rawModel;
             this.flipV = flipV;
+            this.shadeQuads = shadeQuads;
         }
 
         @Override
         public QuadCollection bake(
-                final TextureSlots textureSlots,
-                final ModelBaker baker,
-                final ModelState state,
-                final ModelDebugName debugName,
-                final ContextMap additionalProperties) {
+                TextureSlots textureSlots,
+                ModelBaker baker,
+                ModelState state,
+                ModelDebugName debugName,
+                ContextMap additionalProperties) {
             QuadCollection.Builder result = new QuadCollection.Builder();
             Map<String, Boolean> visibilityMap = additionalProperties.getOrDefault(NeoForgeModelProperties.PART_VISIBILITY, Map.of());
             Transformation transform = additionalProperties.getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.IDENTITY);
@@ -146,6 +149,7 @@ public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked
         }
 
         /// Gets the raw OBJ model as it was parsed.
+        /// 
         /// @return The parsed {@link ObjModel OBJ}.
         public ObjModel objModel() {
             return this.rawModel;
@@ -211,6 +215,11 @@ public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked
             }
 
             scratchQuad.setSprite(material);
+
+            if (!shadeQuads) {
+                scratchQuad.setShadeOverride(Direction.UP);
+            }
+
             Direction direction = face.computeApproximateDirection(object, overallNormal);
             scratchQuad.setDirection(direction);
 

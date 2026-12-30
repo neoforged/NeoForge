@@ -17,6 +17,8 @@ public class ObjModelBuilder extends CustomLoaderBuilder {
     private Identifier modelLocation;
     @Nullable
     private Boolean flipV;
+    @Nullable
+    private Boolean shadeQuads;
 
     public ObjModelBuilder() {
         super(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "obj"), false);
@@ -30,6 +32,11 @@ public class ObjModelBuilder extends CustomLoaderBuilder {
 
     public ObjModelBuilder flipV(boolean flipV) {
         this.flipV = flipV;
+        return this;
+    }
+
+    public ObjModelBuilder shadeQuads(boolean shadeQuads) {
+        this.shadeQuads = shadeQuads;
         return this;
     }
 
@@ -49,8 +56,13 @@ public class ObjModelBuilder extends CustomLoaderBuilder {
 
         json.addProperty("model", modelLocation.toString());
 
-        if (flipV != null)
+        if (flipV != null) {
             json.addProperty("flip_v", flipV);
+        }
+
+        if (shadeQuads != null) {
+            json.addProperty("shade_quads", shadeQuads);
+        }
 
         return json;
     }
