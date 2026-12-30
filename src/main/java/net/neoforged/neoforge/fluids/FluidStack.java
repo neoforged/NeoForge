@@ -104,17 +104,6 @@ public final class FluidStack implements MutableDataComponentHolder, FluidInstan
     public static final StreamCodec<RegistryFriendlyByteBuf, List<FluidStack>> OPTIONAL_LIST_STREAM_CODEC = OPTIONAL_STREAM_CODEC.apply(
             ByteBufCodecs.collection(NonNullList::createWithCapacity));
 
-    /// A standard codec for fluid stacks that always deserializes with a fixed amount, and does not accept empty stacks.
-    ///
-    /// @apiNote Fluid equivalent of the old `ItemStack#SINGLE_ITEM_CODEC`
-    public static Codec<FluidStack> fixedAmountCodec(int amount) {
-        return Codec.lazyInitialized(() -> RecordCodecBuilder.create(instance -> instance.group(
-                FLUID_HOLDER_CODEC_WITH_BOUND_COMPONENTS.fieldOf(FIELD_ID).forGetter(FluidStack::typeHolder),
-                DataComponentPatch.CODEC.optionalFieldOf(FIELD_COMPONENTS, DataComponentPatch.EMPTY)
-                        .forGetter(stack -> stack.components.asPatch()))
-                .apply(instance, (holder, patch) -> new FluidStack(holder, amount, patch))));
-    }
-
     /// @apiNote Fluid equivalent of [ItemStack#createOptionalStreamCodec(StreamCodec)]
     private static StreamCodec<RegistryFriendlyByteBuf, FluidStack> createOptionalStreamCodec(StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> patchCodec) {
         return new StreamCodec<>() {
