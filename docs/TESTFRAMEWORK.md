@@ -239,7 +239,9 @@ Client state (screens, rendering, input) lives on the render thread, while game 
 - `waitForChunksDownloaded(ChunkPos)` waits until the chunk at the position is fully downloaded from the integrated server;
 - `restoreDefaultGameOptions()` re-applies the deterministic client game test options (no clouds, no chunk fade-in, reduced render distance, no music, ...), which the runner applies before the tests start.
 
-The runner also makes captured frames deterministic: chat is silenced and the test framework overlay is hidden while a client run is in progress, screenshot captures wait for the toast HUD to settle unless the options include toasts and for every chunk visible from the player to be loaded, and an open screen never pauses the integrated server.
+The runner also makes captured frames deterministic: chat is silenced and the test framework overlay is hidden while a client run is in progress, and screenshot captures wait for the toast HUD to settle unless the options include toasts and for every chunk visible from the player to be loaded.
+
+Normal singleplayer pause behavior applies during client tests. A pausing screen or loss of focus can pause the integrated server and stall tests; use a non-pausing screen when test logic needs the world to continue ticking.
 
 `helper.getInput()` simulates input: synthetic key and mouse events go through the same handler entry points real input uses, so key mappings, movement and screen clicks react exactly as they would to a real press. Held keys are also visible to vanilla's direct keyboard-state queries (`Minecraft#hasShiftDown` &amp; co) while a run is active; most reactions only happen on the next tick, so wait a tick before asserting. Sequences get input steps too - `thenHoldKey`, `thenReleaseKey` and `thenHoldKeyFor` - so simulated input composes with the rest of a sequence:
 
@@ -265,6 +267,11 @@ static void guiScreenshotTest(final ClientGameTestHelper helper) {
     // Draw an opaque background: the world behind a translucent screen differs between
     // runs (weather, wandering entities), which would make the comparison meaningless.
     Screen screen = new Screen(Component.translatable("menu.game")) {
+        @Override
+        public boolean isPauseScreen() {
+            return false;
+        }
+
         @Override
         public void extractRenderState(GuiGraphicsExtractor graphics) {
         }

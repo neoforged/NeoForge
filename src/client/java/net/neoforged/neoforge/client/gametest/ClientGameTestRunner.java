@@ -11,7 +11,6 @@ import java.util.Collection;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.server.IntegratedServer;
@@ -32,8 +31,6 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.fml.ModLoader;
-import net.neoforged.neoforge.client.event.ClientPauseChangeEvent;
-import net.neoforged.neoforge.client.event.ClientPauseRequestEvent;
 import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -83,33 +80,13 @@ public final class ClientGameTestRunner {
         if (!isEnabled()) {
             return;
         }
-        // Vanilla shows the accessibility onboarding (narrator selection) screen on the first start
-        // of a game directory, and pauses singleplayer when the window loses focus. Both would stall
-        // an automated run, so disable them once resources are ready.
+        // Apply the deterministic test options once resources are ready.
         NeoForge.EVENT_BUS.addListener(ClientResourceLoadFinishedEvent.class, event -> {
             Minecraft minecraft = Minecraft.getInstance();
-            minecraft.options.pauseOnLostFocus = false;
             ClientGameTestOptions.apply(minecraft);
             // From here on the run is automated: keep vanilla UI heuristics from closing screens.
             ClientGameTestHooks.setClientGameTestRunning(true);
         });
-        // A pause would stall the integrated server's game clock and swap the screen under test
-        // for the pause menu. Veto every pause attempt for the whole run, including the world
-        // load before the first test starts: vanilla routes the Escape hotkey and lost-focus
-        // pauses through pauseGame, which fires ClientPauseRequestEvent, and screen-derived
-        // pauses through the pause derivation at the tail of the tick, which fires
-        // ClientPauseChangeEvent.Pre.
-        NeoForge.EVENT_BUS.addListener(ClientPauseRequestEvent.class, event -> {
-            if (ClientGameTestHooks.isClientGameTestRunning()) {
-                event.setCanceled(true);
-            }
-        });
-        NeoForge.EVENT_BUS.addListener(ClientPauseChangeEvent.Pre.class, event -> {
-            if (ClientGameTestHooks.isClientGameTestRunning() && event.isPaused()) {
-                event.setCanceled(true);
-            }
-        });
-        NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(ClientGameTestRunner::onClientTickPost);
         // Hard bound on the whole run: a hung wait (a world creation that falls back to a menu,
         // a render-thread hop that never completes, a tracker that never finishes) would
@@ -117,17 +94,6 @@ public final class ClientGameTestRunner {
         Thread watchdog = new Thread(ClientGameTestRunner::overallWatchdog, "ClientGameTestWatchdog");
         watchdog.setDaemon(true);
         watchdog.start();
-    }
-
-    private static void onClientTickPre(ClientTickEvent.Pre event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        // The integrated server saves the world on the unpause->pause transition tick; clearing
-        // a pause screen (e.g. a stray Escape press) before the server tick keeps an automated
-        // run from triggering a mid-test save. Only ever clear the pause menu itself: a test
-        // that opened its own screen must survive a pause flag flicker.
-        if (worldRequested && minecraft.isPaused() && minecraft.gui.screen() instanceof PauseScreen) {
-            minecraft.gui.setScreen(null);
-        }
     }
 
     private static void onClientTickPost(ClientTickEvent.Post event) {
@@ -139,14 +105,9 @@ public final class ClientGameTestRunner {
             return;
         }
         if (worldRequested) {
-            if (minecraft.isPaused() && minecraft.gui.screen() instanceof PauseScreen) {
-                // Never sit on the pause screen during an automated run.
-                minecraft.gui.setScreen(null);
-                return;
-            }
             // Wait for the created world to load fully with a joined player: test registration
             // happens during level load, and structures are anchored around the player.
-            if (minecraft.level != null && minecraft.player != null && !minecraft.isPaused()) {
+            if (minecraft.level != null && minecraft.player != null) {
                 IntegratedServer server = minecraft.getSingleplayerServer();
                 // startTests is only queued once: the tracker becomes visible on the render thread
                 // only after the server thread finished starting, and re-queueing in between would

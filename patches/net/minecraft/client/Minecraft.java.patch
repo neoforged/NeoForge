@@ -228,18 +228,6 @@
          this.running = false;
      }
  
-@@ -1627,6 +_,11 @@
- 
-     public void pauseGame(boolean suppressPauseMenuIfWeReallyArePausing) {
-         boolean canGameReallyBePaused = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();
-+        // Neo: let listeners veto a pause request before the pause menu replaces the current
-+        // screen, so a cancelled request leaves the game clock running and the screen untouched
-+        if (net.neoforged.neoforge.client.ClientHooks.onClientPauseRequest()) {
-+            return;
-+        }
-         this.gui.setPauseScreen(suppressPauseMenuIfWeReallyArePausing, canGameReallyBePaused);
-         if (this.player != null && this.player.isUsingItem()) {
-             this.player.cancelUsingItem();
 @@ -1647,7 +_,8 @@
                      BlockPos pos = blockHit.getBlockPos();
                      if (!this.level.getBlockState(pos).isAir()) {

@@ -185,30 +185,15 @@ public final class ClientGametestTests {
         helper.succeed();
     }
 
-    @GameTest(timeoutTicks = 300, side = { Dist.CLIENT })
-    @EmptyTemplate
-    @TestHolder(description = "Verifies a pause attempt is vetoed while a client game test run is in progress")
-    static void pauseVetoTest(final ClientGameTestHelper helper) {
-        Screen screenUnderTest = blankScreen();
-        // A pause attempt - e.g. a stray Escape mid-test - must not swap the screen under test
-        // for the pause menu nor stall the integrated server's game clock: pauseGame fires
-        // ClientPauseRequestEvent, which the runner cancels for the duration of the run.
-        try (var screenHandle = helper.setAndWaitFor(screenUnderTest)) {
-            Boolean[] outcome = helper.computeOnClient(() -> {
-                Minecraft minecraft = Minecraft.getInstance();
-                minecraft.pauseGame(false);
-                return new Boolean[] { minecraft.isPaused(), minecraft.gui.screen() == screenUnderTest };
-            });
-            helper.assertTrue(!outcome[0], "The pause attempt was not vetoed; the game is paused during a test run");
-            helper.assertTrue(outcome[1], "The screen under test was replaced by the pause menu");
-        }
-        helper.succeed();
-    }
-
     /// A screen that renders nothing but the vanilla screen background: identical on every driver
     /// within the comparison tolerance, so its screenshot is a stable baseline.
     private static Screen blankScreen() {
         return new Screen(Component.translatable("menu.game")) {
+            @Override
+            public boolean isPauseScreen() {
+                return false;
+            }
+
             @Override
             public void extractRenderState(GuiGraphicsExtractor graphics) {}
 
