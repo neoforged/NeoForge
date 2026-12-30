@@ -435,8 +435,8 @@ public class LivingEntityEventTests {
             Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 1, 1, 1);
             // non-standard helmet so we know we added it
             zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
-            // always drops, but not preserved
-            zombie.setDropChance(EquipmentSlot.HEAD, 1.0f);
+            // always drops; must be preserved, as vanilla's random damage for non-preserved drops can break the item, dropping nothing
+            zombie.setGuaranteedDrop(EquipmentSlot.HEAD);
 
             // kill the zombie without anything in hand - expect item to drop per normal behavior
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -451,7 +451,7 @@ public class LivingEntityEventTests {
             // zombie - same setup as before
             zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 2, 1, 1);
             zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
-            zombie.setDropChance(EquipmentSlot.HEAD, 1.0f);
+            zombie.setGuaranteedDrop(EquipmentSlot.HEAD);
 
             // holding an anvil in the offhand makes the event listener reduce drop chance to 0
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ANVIL));

@@ -12,6 +12,8 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -34,6 +36,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.permissions.PermissionSet;
@@ -51,6 +54,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
@@ -184,6 +188,26 @@ public class ExtendedGameTestHelper extends GameTestHelper {
 
     public <T extends BlockEntity> T getBlockEntity(int x, int y, int z, Class<T> type) {
         return getBlockEntity(new BlockPos(x, y, z), type);
+    }
+
+    /// Blocks the server thread until the light engine has processed the changes queued for the chunk of the given position,
+    /// so light values can be read right afterwards.
+    ///
+    /// Light is computed on background threads in wall-clock time, while a game test server ticks without pausing, so
+    /// waiting for a number of ticks gives no guarantee.
+    ///
+    /// @param pos the relative position of the block whose light changed
+    public void awaitLightUpdates(BlockPos pos) {
+        ServerLevel level = getLevel();
+        ChunkPos chunk = ChunkPos.containing(absolutePos(pos));
+        CompletableFuture<?> pending = level.getChunkSource().getLightEngine().waitForPendingTasks(chunk.x(), chunk.z());
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        level.getServer().managedBlock(() -> {
+            // The server only polls its chunk sources while the tick has time left, and polling them schedules the light updates
+            level.getChunkSource().pollTask();
+            return pending.isDone() || System.nanoTime() > deadline;
+        });
+        assertTrue(pending.isDone(), "Light engine did not process the pending updates");
     }
 
     public <T> ParametrizedGameTestSequence<T> startSequence(Supplier<T> value) {

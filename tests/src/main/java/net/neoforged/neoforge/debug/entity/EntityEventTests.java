@@ -383,8 +383,9 @@ public class EntityEventTests {
             helper.assertValueEqual(SpawnPlacements.getHeightmapType(EntityTypes.CREEPER), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, "Expected creepers to keep their vanilla heightmap type");
 
             helper.startSequence()
-                    // The light engine spreads the light of the glowstone block over the next ticks
-                    .thenWaitUntil(() -> helper.assertTrue(level.getBrightness(LightLayer.BLOCK, glassSpot) > 0, "Expected the light of the glowstone block to reach the spots"))
+                    // The light engine spreads the light of the glowstone block in the background
+                    .thenExecute(() -> helper.awaitLightUpdates(new BlockPos(1, 2, 0)))
+                    .thenExecute(() -> helper.assertTrue(level.getBrightness(LightLayer.BLOCK, glassSpot) > 0, "Expected the light of the glowstone block to reach the spots"))
                     .thenExecute(() -> {
                         helper.assertTrue(canSpawn(level, random, EntityTypes.SLIME, goldSpot), "Expected slimes to spawn on gold blocks with the replaced placement, despite the light");
                         helper.assertFalse(canSpawn(level, random, EntityTypes.SLIME, emeraldSpot), "Expected slimes not to spawn on emerald blocks with the replaced placement");
