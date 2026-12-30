@@ -107,7 +107,7 @@ public final class ObjLoader {
                     reader.skipWhitespace();
                     reader.readFloat();
                 }
-                case SPECULAR_REFLECTIVITY, SPECULAR_EMISSION -> reader.readColor();
+                case SPECULAR_REFLECTIVITY, SPECULAR_EMISSION, TRANSMITTANCE_FILTER -> reader.readColor();
                 case ILLUMINATION_MODEL -> {
                     reader.skipWhitespace();
                     reader.readInteger();

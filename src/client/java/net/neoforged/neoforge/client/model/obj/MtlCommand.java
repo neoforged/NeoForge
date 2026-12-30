@@ -35,6 +35,9 @@ public enum MtlCommand {
     /// extension by many importers/exporters, so we support it here.
     SPECULAR_EMISSION("Ke"),
 
+    /// A transmittance filter command (Tf)
+    TRANSMITTANCE_FILTER("Tf"),
+
     /// A dissolve command (d)
     DISSOLVE("d"),
 

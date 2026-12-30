@@ -145,6 +145,12 @@ public class ObjModelLoader implements UnbakedModelLoader<ObjModelLoader.Unbaked
             return result.build();
         }
 
+        /// Gets the raw OBJ model as it was parsed.
+        /// @return The parsed {@link ObjModel OBJ}.
+        public ObjModel objModel() {
+            return this.rawModel;
+        }
+
         private void bakeFace(
                 QuadCollection.Builder result,
                 ObjModel.ModelObject object,
