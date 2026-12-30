@@ -43,7 +43,7 @@
  
      public static Stream<ResourceKey<? extends Registry<?>>> allLoadableRegistries() {
          return Stream.of(WORLD_REGISTRIES, DIMENSION_REGISTRIES, RELOADABLE_REGISTRIES).flatMap(Collection::stream).map(RegistryDataLoader.RegistryData::key);
-@@ -213,19 +_,32 @@
+@@ -213,19 +_,45 @@
          return Stream.concat(BuiltInRegistries.REGISTRY.listElementIds(), allLoadableRegistries());
      }
  
@@ -58,6 +58,8 @@
 +        return load(resourceManager, contextRegistries, registriesToLoad, executor, List.of());
 +    }
 +
++    /// @deprecated Neo: use [#load(ResourceManager, List, List, Executor, List, net.minecraft.world.flag.FeatureFlagSet)] instead
++    @Deprecated
 +    public static CompletableFuture<RegistryAccess.Frozen> load(
 +        ResourceManager resourceManager,
 +        List<HolderLookup.RegistryLookup<?>> contextRegistries,
@@ -65,12 +67,23 @@
 +        Executor executor,
 +        List<Registry.PendingTags<?>> pendingTags
 +    ) {
++        return load(resourceManager, contextRegistries, registriesToLoad, executor, pendingTags, net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
++    }
++
++    public static CompletableFuture<RegistryAccess.Frozen> load(
++        ResourceManager resourceManager,
++        List<HolderLookup.RegistryLookup<?>> contextRegistries,
++        List<RegistryDataLoader.RegistryData<?>> registriesToLoad,
++        Executor executor,
++        List<Registry.PendingTags<?>> pendingTags,
++        net.minecraft.world.flag.FeatureFlagSet enabledFeatures
++    ) {
          RegistryDataLoader.LoaderFactory loaderFactory = new RegistryDataLoader.LoaderFactory() {
              @Override
              public <T> RegistryLoadTask<T> create(RegistryDataLoader.RegistryData<T> data, Map<ResourceKey<?>, Exception> loadingErrors) {
 -                return new ResourceManagerRegistryLoadTask<>(data, Lifecycle.stable(), loadingErrors, resourceManager);
-+                // Neo: add pending tags for use in loading conditions
-+                return new ResourceManagerRegistryLoadTask<>(data, Lifecycle.stable(), loadingErrors, resourceManager, pendingTags);
++                // Neo: add pending tags and enabled features for use in loading conditions
++                return new ResourceManagerRegistryLoadTask<>(data, Lifecycle.stable(), loadingErrors, resourceManager, pendingTags, enabledFeatures);
              }
          };
 -        return load(loaderFactory, contextRegistries, registriesToLoad, executor);

@@ -84,9 +84,10 @@ public class CustomFeatureFlagsTests {
                 .registerSimpleItem("ext_range_disabled_test", props -> props.requiredFeatures(extRangeDisabledTestFlag));
 
         test.eventListeners().forge().addListener((ServerStartedEvent event) -> {
-            if (event.getServer() instanceof GameTestServer) return; // The gametest server enables all flags, so we're not interested in running the check
-
-            FeatureFlagSet flagSet = event.getServer().getLevel(Level.OVERWORLD).enabledFeatures();
+            // The gametest server enables all flags, so only check against the ones the gating pack requests there
+            FeatureFlagSet flagSet = event.getServer() instanceof GameTestServer
+                    ? event.getServer().getPackRepository().getPack("mod/neotests:feature_flag_test_packs/gating_test_pack").getRequestedFeatures()
+                    : event.getServer().getLevel(Level.OVERWORLD).enabledFeatures();
             if (!baseRangeEnabledTestItem.get().isEnabled(flagSet)) {
                 test.fail("Item with enabled custom flag in base mask range was unexpectedly disabled");
             } else if (baseRangeDisabledTestItem.get().isEnabled(flagSet)) {
@@ -131,10 +132,12 @@ public class CustomFeatureFlagsTests {
             if (isFlagEnabled) {
                 if (!hasEnabledRecipe) {
                     test.fail("Missing recipe '" + enabledRecipeName.identifier() + "', This should be enabled due to our flag '" + flagName + "' being enabled");
+                    return;
                 }
             } else {
                 if (hasEnabledRecipe) {
-                    test.fail("Found recipe '" + enabledRecipeName.identifier() + "', This should be disabled due to our flag '" + flagName + "' being enabled");
+                    test.fail("Found recipe '" + enabledRecipeName.identifier() + "', This should be disabled due to our flag '" + flagName + "' being disabled");
+                    return;
                 }
             }
 

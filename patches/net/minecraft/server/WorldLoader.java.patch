@@ -1,12 +1,13 @@
 --- a/net/minecraft/server/WorldLoader.java
 +++ b/net/minecraft/server/WorldLoader.java
-@@ -39,7 +_,8 @@
+@@ -39,7 +_,9 @@
                      );
                      RegistryAccess.Frozen worldLoadContext = initialLayers.getAccessForLoading(RegistryLayer.WORLD);
                      List<HolderLookup.RegistryLookup<?>> worldContextRegistries = TagLoader.buildUpdatedLookups(worldLoadContext, staticLayerTags);
 -                    return RegistryDataLoader.load(resources, worldContextRegistries, RegistryDataLoader.WORLD_REGISTRIES, backgroundExecutor)
-+                    // Neo: add pending tags for use in loading conditions
-+                    return RegistryDataLoader.load(resources, worldContextRegistries, RegistryDataLoader.WORLD_REGISTRIES, backgroundExecutor, staticLayerTags)
++                    // Neo: add pending tags and enabled features for use in loading conditions
++                    net.minecraft.world.flag.FeatureFlagSet enabledFeatures = ((WorldDataConfiguration)packsAndResourceManager.getFirst()).enabledFeatures();
++                    return RegistryDataLoader.load(resources, worldContextRegistries, RegistryDataLoader.WORLD_REGISTRIES, backgroundExecutor, staticLayerTags, enabledFeatures)
                          .thenComposeAsync(
                              loadedWorldRegistries -> {
                                  List<HolderLookup.RegistryLookup<?>> dimensionContextRegistries = Stream.concat(
@@ -15,8 +16,8 @@
                                      .toList();
                                  return RegistryDataLoader.load(
 -                                        resources, dimensionContextRegistries, RegistryDataLoader.DIMENSION_REGISTRIES, backgroundExecutor
-+                                        // Neo: add pending tags for use in loading conditions
-+                                        resources, dimensionContextRegistries, RegistryDataLoader.DIMENSION_REGISTRIES, backgroundExecutor, staticLayerTags
++                                        // Neo: add pending tags and enabled features for use in loading conditions
++                                        resources, dimensionContextRegistries, RegistryDataLoader.DIMENSION_REGISTRIES, backgroundExecutor, staticLayerTags, enabledFeatures
                                      )
                                      .thenComposeAsync(
                                          initialWorldgenDimensions -> {

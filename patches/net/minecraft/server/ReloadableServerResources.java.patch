@@ -53,6 +53,15 @@
      public static CompletableFuture<ReloadableServerResources> loadResources(
          ResourceManager resourceManager,
          LayeredRegistryAccess<RegistryLayer> contextLayers,
+@@ -83,7 +_,7 @@
+         Executor backgroundExecutor,
+         Executor mainThreadExecutor
+     ) {
+-        return ReloadableServerRegistries.reload(contextLayers, updatedContextTags, resourceManager, backgroundExecutor)
++        return ReloadableServerRegistries.reload(contextLayers, updatedContextTags, resourceManager, backgroundExecutor, enabledFeatures)
+             .thenCompose(
+                 fullRegistries -> CompletableFuture.<List<DataComponentInitializers.PendingComponents<?>>>supplyAsync(
+                         () -> BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(fullRegistries.lookupWithUpdatedTags()), backgroundExecutor
 @@ -98,15 +_,35 @@
                                  functionCompilationPermissions,
                                  (List<DataComponentInitializers.PendingComponents<?>>)pendingComponents

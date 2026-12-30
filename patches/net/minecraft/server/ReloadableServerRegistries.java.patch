@@ -1,12 +1,27 @@
 --- a/net/minecraft/server/ReloadableServerRegistries.java
 +++ b/net/minecraft/server/ReloadableServerRegistries.java
-@@ -24,7 +_,8 @@
+@@ -17,14 +_,23 @@
+ import net.minecraft.world.level.storage.loot.LootTable;
+ 
+ public class ReloadableServerRegistries {
++    /// @deprecated Neo: use the overload with the enabled features instead
++    @Deprecated
+     public static CompletableFuture<ReloadableServerRegistries.LoadResult> reload(
+         LayeredRegistryAccess<RegistryLayer> context, List<Registry.PendingTags<?>> updatedContextTags, ResourceManager manager, Executor executor
+     ) {
++        return reload(context, updatedContextTags, manager, executor, net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
++    }
++
++    public static CompletableFuture<ReloadableServerRegistries.LoadResult> reload(
++        LayeredRegistryAccess<RegistryLayer> context, List<Registry.PendingTags<?>> updatedContextTags, ResourceManager manager, Executor executor, net.minecraft.world.flag.FeatureFlagSet enabledFeatures
++    ) {
+         List<HolderLookup.RegistryLookup<?>> contextRegistriesWithTags = TagLoader.buildUpdatedLookups(
              context.getAccessForLoading(RegistryLayer.RELOADABLE), updatedContextTags
          );
          HolderLookup.Provider loadingContextWithTags = HolderLookup.Provider.create(contextRegistriesWithTags.stream());
 -        return RegistryDataLoader.load(manager, contextRegistriesWithTags, RegistryDataLoader.RELOADABLE_REGISTRIES, executor)
-+        // Neo: add pending tags for use in loading conditions
-+        return RegistryDataLoader.load(manager, contextRegistriesWithTags, RegistryDataLoader.RELOADABLE_REGISTRIES, executor, updatedContextTags)
++        // Neo: add pending tags and enabled features for use in loading conditions
++        return RegistryDataLoader.load(manager, contextRegistriesWithTags, RegistryDataLoader.RELOADABLE_REGISTRIES, executor, updatedContextTags, enabledFeatures)
              .thenApplyAsync(newlyLoadedRegistries -> createAndValidateFullContext(context, loadingContextWithTags, newlyLoadedRegistries), executor);
      }
  
