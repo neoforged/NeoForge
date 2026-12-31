@@ -37,7 +37,12 @@
              if (player != null && result instanceof InteractionResult.Success success && success.wasItemInteraction()) {
                  player.awardStat(Stats.ITEM_USED.get(usedItem));
                  return this.transformAfterSuccessfulInteraction(success, player, stackBeforeUse);
-@@ -429,19 +_,23 @@
+@@ -425,23 +_,27 @@
+     }
+ 
+     public boolean isDamageableItem() {
+-        return this.has(DataComponents.MAX_DAMAGE) && !this.has(DataComponents.UNBREAKABLE) && this.has(DataComponents.DAMAGE);
++        return this.getItem().isDamageable(this) && !this.has(DataComponents.UNBREAKABLE) && this.has(DataComponents.DAMAGE);
      }
  
      public boolean isDamaged() {

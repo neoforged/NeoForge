@@ -303,24 +303,21 @@ public interface IItemExtension {
         return Math.clamp(stack.getOrDefault(DataComponents.DAMAGE, 0), 0, stack.getMaxDamage());
     }
 
-    /**
-     * Return the maxDamage for this ItemStack. Defaults to the maxDamage field in
-     * this item, but can be overridden here for other sources such as NBT.
-     *
-     * @param stack The itemstack that is damaged
-     * @return the damage value
-     */
+    /// Return the maxDamage for this ItemStack. Defaults to the maxDamage field in
+    /// this item, but can be overridden here for other sources such as NBT.
+    ///
+    /// @param stack The itemstack that is damaged
+    /// @return the damage value
+    /// @see #isDamageable(ItemStack)
     default int getMaxDamage(ItemStack stack) {
         return stack.getOrDefault(DataComponents.MAX_DAMAGE, 0);
     }
 
-    /**
-     * Return if this itemstack is damaged. Note only called if
-     * {@link ItemStack#isDamageableItem()} is true.
-     *
-     * @param stack the stack
-     * @return if the stack is damaged
-     */
+    /// Return if this itemstack is damaged. Note only called if [#isDamageableItem()] is true.
+    ///
+    /// @param stack the stack
+    /// @return if the stack is damaged
+    /// @see #isDamageable(ItemStack)
     default boolean isDamaged(ItemStack stack) {
         return stack.getDamageValue() > 0;
     }
@@ -604,12 +601,11 @@ public interface IItemExtension {
         return stack.is(Items.LEATHER_BOOTS);
     }
 
-    /**
-     * Used to test if this item can be damaged, but with the ItemStack in question.
-     * Please note that in some cases no ItemStack is available, so the stack-less method will be used.
-     *
-     * @param stack ItemStack in the Chest slot of the entity.
-     */
+    /// Used to test if this item can be damaged, even if it does not have the vanilla [#MAX_DAMAGE].
+    ///
+    /// @param stack ItemStack to damage.
+    /// @return True if the item can be damaged.
+    /// @see #getMaxDamage(ItemStack)
     default boolean isDamageable(ItemStack stack) {
         return stack.has(DataComponents.MAX_DAMAGE);
     }
