@@ -67,6 +67,7 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import org.jspecify.annotations.Nullable;
 
@@ -208,6 +209,16 @@ public class ExtendedGameTestHelper extends GameTestHelper {
             return pending.isDone() || System.nanoTime() > deadline;
         });
         assertTrue(pending.isDone(), "Light engine did not process the pending updates");
+    }
+
+    /// Monitors load events for an absolute chunk position until this test ends.
+    public ChunkEventMonitor<ChunkEvent.Load> createChunkLoadMonitor(ChunkPos pos) {
+        return new ChunkEventMonitor<>(this, pos, ChunkEvent.Load.class, false);
+    }
+
+    /// Monitors unload events for an absolute chunk position until this test ends.
+    public ChunkEventMonitor<ChunkEvent.Unload> createChunkUnloadMonitor(ChunkPos pos) {
+        return new ChunkEventMonitor<>(this, pos, ChunkEvent.Unload.class, true);
     }
 
     public <T> ParametrizedGameTestSequence<T> startSequence(Supplier<T> value) {
