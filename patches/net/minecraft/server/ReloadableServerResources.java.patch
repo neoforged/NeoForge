@@ -53,11 +53,12 @@
      public static CompletableFuture<ReloadableServerResources> loadResources(
          ResourceManager resourceManager,
          LayeredRegistryAccess<RegistryLayer> contextLayers,
-@@ -83,7 +_,7 @@
+@@ -83,7 +_,8 @@
          Executor backgroundExecutor,
          Executor mainThreadExecutor
      ) {
 -        return ReloadableServerRegistries.reload(contextLayers, updatedContextTags, resourceManager, backgroundExecutor)
++        // Neo: add enabled features for use in loading conditions
 +        return ReloadableServerRegistries.reload(contextLayers, updatedContextTags, resourceManager, backgroundExecutor, enabledFeatures)
              .thenCompose(
                  fullRegistries -> CompletableFuture.<List<DataComponentInitializers.PendingComponents<?>>>supplyAsync(

@@ -4,7 +4,7 @@
  import net.minecraft.world.level.storage.loot.LootTable;
  
  public class ReloadableServerRegistries {
-+    /// @deprecated Neo: use the overload with the enabled features instead
++    /// @deprecated Neo: use [#reload(LayeredRegistryAccess, List, ResourceManager, Executor, net.minecraft.world.flag.FeatureFlagSet)] instead
 +    @Deprecated
      public static CompletableFuture<ReloadableServerRegistries.LoadResult> reload(
          LayeredRegistryAccess<RegistryLayer> context, List<Registry.PendingTags<?>> updatedContextTags, ResourceManager manager, Executor executor

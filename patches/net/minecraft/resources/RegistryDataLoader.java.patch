@@ -43,11 +43,11 @@
  
      public static Stream<ResourceKey<? extends Registry<?>>> allLoadableRegistries() {
          return Stream.of(WORLD_REGISTRIES, DIMENSION_REGISTRIES, RELOADABLE_REGISTRIES).flatMap(Collection::stream).map(RegistryDataLoader.RegistryData::key);
-@@ -213,19 +_,45 @@
+@@ -213,19 +_,33 @@
          return Stream.concat(BuiltInRegistries.REGISTRY.listElementIds(), allLoadableRegistries());
      }
  
-+    /// @deprecated Neo: use [#load(ResourceManager, List, List, Executor, List)] instead
++    /// @deprecated Neo: use [#load(ResourceManager, List, List, Executor, List, net.minecraft.world.flag.FeatureFlagSet)] instead
 +    @Deprecated
      public static CompletableFuture<RegistryAccess.Frozen> load(
          ResourceManager resourceManager,
@@ -55,19 +55,7 @@
          List<RegistryDataLoader.RegistryData<?>> registriesToLoad,
          Executor executor
      ) {
-+        return load(resourceManager, contextRegistries, registriesToLoad, executor, List.of());
-+    }
-+
-+    /// @deprecated Neo: use [#load(ResourceManager, List, List, Executor, List, net.minecraft.world.flag.FeatureFlagSet)] instead
-+    @Deprecated
-+    public static CompletableFuture<RegistryAccess.Frozen> load(
-+        ResourceManager resourceManager,
-+        List<HolderLookup.RegistryLookup<?>> contextRegistries,
-+        List<RegistryDataLoader.RegistryData<?>> registriesToLoad,
-+        Executor executor,
-+        List<Registry.PendingTags<?>> pendingTags
-+    ) {
-+        return load(resourceManager, contextRegistries, registriesToLoad, executor, pendingTags, net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
++        return load(resourceManager, contextRegistries, registriesToLoad, executor, List.of(), net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
 +    }
 +
 +    public static CompletableFuture<RegistryAccess.Frozen> load(
