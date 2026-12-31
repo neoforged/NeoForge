@@ -11,8 +11,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModWorkManager;
-import net.neoforged.fml.config.ConfigTracker;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLDedicatedServerSetupEvent;
@@ -22,6 +20,9 @@ import net.neoforged.fml.event.lifecycle.InterModProcessEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.config.NeoForgeStartupConfig;
+import net.neoforged.neoforge.config.ConfigTracker;
+import net.neoforged.neoforge.config.ModConfig;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import net.neoforged.neoforge.registries.RegistryManager;
 import org.jetbrains.annotations.ApiStatus;
@@ -43,6 +44,9 @@ public abstract class CommonModLoader {
 
     protected static void begin(Runnable periodicTask, RegistryManager registryManager, boolean datagen) {
         SharedConstants.CHECK_DATA_FIXER_SCHEMA = false;
+        // Before any other mod is loaded, we must register and load the NeoForge startup config, since we need the 
+        // "defaultConfigsPath" config value for loading all other config types
+        ConfigTracker.INSTANCE.registerConfig(ModConfig.Type.STARTUP, NeoForgeStartupConfig.SPEC, "neoforge");
 
         var syncExecutor = ModWorkManager.syncExecutor();
 
