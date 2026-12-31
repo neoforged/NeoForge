@@ -1,9 +1,11 @@
 --- a/net/minecraft/client/renderer/entity/ItemFrameRenderer.java
 +++ b/net/minecraft/client/renderer/entity/ItemFrameRenderer.java
-@@ -85,20 +_,21 @@
+@@ -85,20 +_,23 @@
  
          if (!itemstack.isEmpty()) {
              MapId mapid = p_115076_.getFramedMapId(itemstack);
++            // Neo: allow mods to provide alternative map data for their own maps
++            // The ternary ensures a null map id cannot pass to MapRenderer#render
 +            MapItemSavedData mapitemsaveddata = mapid == null ? null : MapItem.getSavedData(itemstack, p_115076_.level());
              if (flag) {
                  p_115079_.translate(0.0F, 0.0F, 0.5F);
