@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
-@@ -102,9 +_,10 @@
+@@ -102,9 +_,11 @@
  
          if (this.entity instanceof ItemFrame frame && this.tickCount % 10 == 0) {
              ItemStack itemStack = frame.getItem();
@@ -9,6 +9,7 @@
                  MapId id = itemStack.get(DataComponents.MAP_ID);
 -                MapItemSavedData data = MapItem.getSavedData(id, this.level);
 +                // Neo: give items control over the source of the map data
++                // The ternary ensures a null id cannot be passed to getUpdatePacket
 +                MapItemSavedData data = id == null ? null : MapItem.getSavedData(itemStack, this.level);
                  if (data != null) {
                      for (ServerPlayer player : this.level.players()) {
