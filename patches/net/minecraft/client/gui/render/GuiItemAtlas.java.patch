@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/render/GuiItemAtlas.java
++++ b/net/minecraft/client/gui/render/GuiItemAtlas.java
+@@ -51,7 +_,7 @@
+         GpuDevice device = RenderSystem.getDevice();
+         this.texture = device.createTexture("UI items atlas", 13, GpuFormat.RGBA8_UNORM, textureSize, textureSize, 1, 1);
+         this.textureView = device.createTextureView(this.texture);
+-        this.depthTexture = device.createTexture("UI items atlas depth", 9, GpuFormat.D32_FLOAT, textureSize, textureSize, 1, 1);
++        this.depthTexture = device.createTexture("UI items atlas depth", 9, net.neoforged.neoforge.client.ClientHooks.getMainDepthFormat(), textureSize, textureSize, 1, 1); // Neo: match the main target's depth format
+         this.depthTextureView = device.createTextureView(this.depthTexture);
+         this.allocator = new DynamicAtlasAllocator<>(storageSize, storageSize);
+         device.createCommandEncoder().clearColorAndDepthTextures(this.texture, GuiRenderer.CLEAR_COLOR, this.depthTexture, 0.0);

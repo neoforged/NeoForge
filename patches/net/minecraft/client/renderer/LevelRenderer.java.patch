@@ -1,6 +1,12 @@
 --- a/net/minecraft/client/renderer/LevelRenderer.java
 +++ b/net/minecraft/client/renderer/LevelRenderer.java
-@@ -238,10 +_,13 @@
+@@ -233,15 +_,18 @@
+                     screenWidth,
+                     screenHeight,
+                     new RenderTargetDescriptor.TextureProperties(null, GpuFormat.RGBA8_UNORM),
+-                    new RenderTargetDescriptor.TextureProperties(null, GpuFormat.D32_FLOAT)
++                    new RenderTargetDescriptor.TextureProperties(null, net.neoforged.neoforge.client.ClientHooks.getMainDepthFormat()) // Neo: match the main target's depth format
+                 )
              );
          }
  

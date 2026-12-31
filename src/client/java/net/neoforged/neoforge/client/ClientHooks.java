@@ -913,10 +913,25 @@ public class ClientHooks {
         return NeoForge.EVENT_BUS.post(new FrameGraphSetupEvent(builder, targets, cameraState, modelViewMatrix, profiler));
     }
 
+    @Nullable
+    private static GpuFormat mainDepthFormat = null;
+
     @ApiStatus.Internal
     public static MainTarget instantiateMainTarget(int width, int height) {
-        var e = ModLoader.postEventWithReturn(new ConfigureMainRenderTargetEvent());
-        return new MainTarget(width, height, e.isStencilEnabled() ? getStencilFormat() : GpuFormat.D32_FLOAT);
+        return new MainTarget(width, height, getMainDepthFormat());
+    }
+
+    /// {@return the depth format of the main render target}
+    ///
+    /// Render pass layouts and the attachments used with them must agree on their formats, so this must be used in place
+    /// of [GpuFormat#D32_FLOAT] by all depth attachments that are used with the layouts in [net.minecraft.client.renderer.RenderPassLayouts].
+    @ApiStatus.Internal
+    public static GpuFormat getMainDepthFormat() {
+        if (mainDepthFormat == null) {
+            var e = ModLoader.postEventWithReturn(new ConfigureMainRenderTargetEvent());
+            mainDepthFormat = e.isStencilEnabled() ? getStencilFormat() : GpuFormat.D32_FLOAT;
+        }
+        return mainDepthFormat;
     }
 
     @ApiStatus.Internal
