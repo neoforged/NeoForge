@@ -12,7 +12,7 @@ import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * LivingHealEvent is fired when an Entity is set to be healed. <br>
- * This event is fired whenever an Entity is healed in {@link LivingEntity#heal(float)}<br>
+ * This event is fired whenever an Entity is healed in {@link LivingEntity#heal(float)} or {@link LivingEntity#healNaturally(float)}<br>
  * <br>
  * This event is fired via the {@link EventHooks#onLivingHeal(LivingEntity, float)}.<br>
  * <br>
