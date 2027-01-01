@@ -9,7 +9,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.commands.TimeCommand;
-import net.minecraft.tags.*;
+import net.minecraft.tags.BlockItemTagId;
+import net.minecraft.tags.BlockItemTags;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -1351,10 +1358,10 @@ public class Tags {
         /// Elemental is classified as anything magical ([DamageTypeTags#WITCH_RESISTANT_TO] and [Tags.DamageTypes#IS_MAGIC]),
         /// fire ([DamageTypeTags#IS_FIRE]),
         /// lightning ([DamageTypeTags#IS_LIGHTNING]),
-        ///  wind ([DamageTypes.WIND_CHARGE][net.minecraft.world.damagesource.DamageTypes#WIND_CHARGE]),
-        ///  explosion ([DamageTypeTags#IS_EXPLOSION]),
-        ///  sound ([DamageTypes.SONIC_BOOM][net.minecraft.world.damagesource.DamageTypes#SONIC_BOOM]),
-        ///  freezing ([DamageTypeTags#IS_FREEZING]) etc.
+        /// wind ([DamageTypes.WIND_CHARGE][net.minecraft.world.damagesource.DamageTypes#WIND_CHARGE]),
+        /// explosion ([DamageTypeTags#IS_EXPLOSION]),
+        /// sound ([DamageTypes.SONIC_BOOM][net.minecraft.world.damagesource.DamageTypes#SONIC_BOOM]),
+        /// freezing ([DamageTypeTags#IS_FREEZING]) etc.
         public static final TagKey<DamageType> IS_PHYSICAL = neoforgeTag("is_physical");
 
         /**
