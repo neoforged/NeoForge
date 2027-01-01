@@ -63,10 +63,10 @@ public class BlockPropertyTests {
         test.onGameTest(helper -> helper.startSequence()
                 .thenExecute(() -> helper.setBlock(lightPos, lightBlock.get()))
                 .thenExecute(() -> helper.useBlock(lightPos, helper.makeMockPlayer(GameType.CREATIVE), Items.ACACIA_BUTTON.getDefaultInstance()))
-                .thenExecute(() -> helper.awaitLightUpdates(lightPos))
+                .thenExecute(() -> helper.awaitAndAssertCompletionOfLightUpdates(lightPos))
                 .thenExecute(() -> helper.assertTrue(helper.getLevel().getLightEngine().getRawBrightness(helper.absolutePos(testPos), 15) == 14, "Lit light level was not as expected"))
                 .thenExecute(() -> helper.destroyBlock(lightPos))
-                .thenExecute(() -> helper.awaitLightUpdates(lightPos))
+                .thenExecute(() -> helper.awaitAndAssertCompletionOfLightUpdates(lightPos))
                 .thenExecute(() -> helper.assertTrue(helper.getLevel().getLightEngine().getRawBrightness(helper.absolutePos(testPos), 15) == 0, "Unlit light level was not as expected"))
                 .thenSucceed());
     }

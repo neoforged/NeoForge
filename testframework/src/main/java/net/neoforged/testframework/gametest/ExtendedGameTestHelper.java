@@ -199,7 +199,7 @@ public class ExtendedGameTestHelper extends GameTestHelper {
     /// waiting for a number of ticks gives no guarantee.
     ///
     /// @param pos the relative position of the block whose light changed
-    public void awaitLightUpdates(BlockPos pos) {
+    public void awaitAndAssertCompletionOfLightUpdates(BlockPos pos) {
         ServerLevel level = getLevel();
         ChunkPos chunk = ChunkPos.containing(absolutePos(pos));
         CompletableFuture<?> pending = level.getChunkSource().getLightEngine().waitForPendingTasks(chunk.x(), chunk.z());
@@ -213,24 +213,38 @@ public class ExtendedGameTestHelper extends GameTestHelper {
     }
 
     /// Monitors load events for an absolute chunk position until this test ends.
+    ///
+    /// @param pos The chunk position to create a monitor for.
     public ChunkEventMonitor<ChunkEvent.Load> createChunkLoadMonitor(ChunkPos pos) {
         return new ChunkEventMonitor<>(this, pos, ChunkEvent.Load.class, false);
     }
 
     /// Monitors unload events for an absolute chunk position until this test ends.
+    ///
+    /// @param pos The chunk position to create a monitor for.
     public ChunkEventMonitor<ChunkEvent.Unload> createChunkUnloadMonitor(ChunkPos pos) {
         return new ChunkEventMonitor<>(this, pos, ChunkEvent.Unload.class, true);
     }
 
-    /// Creates an [EntityItemDropHarness] for a mob of [type] spawned at [pos] with free will disabled.
+    /// Creates an [EntityItemDropHarness] for a mob of `type` spawned at `pos` with free will disabled, removes the dropped entities from the world, before an [ItemEntity] can spawn.
     /// The drops it produces are captured and, by default, removed from the world.
+    ///
+    /// @param <E>  The java class type of the [Mob] for which an item equipment drop harness is created.
+    /// @param type The entity type of the entity to spawn
+    /// @param pos  The position to spawn the entity at
+    ///             [@see #createEntityItemDropHarness(EntityType, BlockPos, boolean)]
     public <E extends Mob> EntityItemDropHarness createEntityItemDropHarness(EntityType<E> type, BlockPos pos) {
         return createEntityItemDropHarness(type, pos, true);
     }
 
-    /// Creates an [EntityItemDropHarness] for a mob of [type] spawned at [pos] with free will disabled.
-    /// When [removeFromWorld] is false the dropped items are also left spawned in the world, so they stay
-    /// visible to world-scan assertions such as [net.minecraft.gametest.framework.GameTestHelper.assertItemEntityPresent].
+    /// Creates an [EntityItemDropHarness] for a mob of `type` spawned at `pos` with free will disabled.
+    /// When `removeFromWorld` is false the dropped items are also left spawned in the world, so they stay
+    /// visible to world-scan assertions such as [net.minecraft.gametest.framework.GameTestHelper#assertItemEntityPresent].
+    ///
+    /// @param <E>             The java class type of the [Mob] for which an item equipment drop harness is created.
+    /// @param type            The entity type of the entity to spawn
+    /// @param pos             The position to spawn the entity at
+    /// @param removeFromWorld Whether dropped items should be removed from the world before spawning them.
     public <E extends Mob> EntityItemDropHarness createEntityItemDropHarness(EntityType<E> type, BlockPos pos, boolean removeFromWorld) {
         return new EntityItemDropHarness(this, spawnWithNoFreeWill(type, pos), removeFromWorld);
     }

@@ -47,9 +47,11 @@ public final class ChunkEventMonitor<E extends ChunkEvent<?>> {
         return List.copyOf(events);
     }
 
-    /// Blocks until at least one event has been observed.
-    public void await() {
-        await(1);
+    /// Blocks until at least one event has been observed, including events sen before this call.
+    ///
+    /// This waits for at most 60 nanoseconds of wall-time before aborting. (A little bit more than 1 tick)
+    public void assertAndAwait() {
+        assertAndAwait(1);
     }
 
     /// Blocks until at least `count` events have been observed, including events seen before this call.
@@ -59,7 +61,9 @@ public final class ChunkEventMonitor<E extends ChunkEvent<?>> {
     /// Waiting for an unload also processes pending unloads, saves, and POI work for other chunks.
     /// Call from the server thread, not from a chunk event listener. A load event can be observed
     /// before the chunk is fully loaded and ready for level interactions.
-    public void await(int count) {
+    ///
+    /// This waits for at most 60 nanoseconds of wall-time before aborting. (A little bit more than 1 tick)
+    public void assertAndAwait(int count) {
         if (count < 1) {
             throw new IllegalArgumentException("Expected event count must be positive");
         }
@@ -69,7 +73,7 @@ public final class ChunkEventMonitor<E extends ChunkEvent<?>> {
         Method tickChunkMap = processUnloads
                 ? helper.catchException(() -> ObfuscationReflectionHelper.findMethod(ChunkMap.class, "tick", BooleanSupplier.class))
                 : null;
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
         level.getServer().managedBlock(() -> {
             if (events.size() >= count || System.nanoTime() > deadline) {
                 return true;

@@ -384,7 +384,7 @@ public class EntityEventTests {
 
             helper.startSequence()
                     // The light engine spreads the light of the glowstone block in the background
-                    .thenExecute(() -> helper.awaitLightUpdates(new BlockPos(1, 2, 0)))
+                    .thenExecute(() -> helper.awaitAndAssertCompletionOfLightUpdates(new BlockPos(1, 2, 0)))
                     .thenExecute(() -> helper.assertTrue(level.getBrightness(LightLayer.BLOCK, glassSpot) > 0, "Expected the light of the glowstone block to reach the spots"))
                     .thenExecute(() -> {
                         helper.assertTrue(canSpawn(level, random, EntityTypes.SLIME, goldSpot), "Expected slimes to spawn on gold blocks with the replaced placement, despite the light");

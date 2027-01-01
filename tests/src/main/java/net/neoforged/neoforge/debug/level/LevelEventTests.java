@@ -196,24 +196,24 @@ public class LevelEventTests {
             ChunkPos pos = new ChunkPos(farChunk.x(), farChunk.z() + (int) (System.currentTimeMillis() % 10000));
             var loads = helper.createChunkLoadMonitor(pos);
             var unloads = helper.createChunkUnloadMonitor(pos);
-            helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "the far chunk not to be loaded yet");
+            helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "Expected the far chunk not to be loaded yet");
 
             helper.startSequence()
                     .thenExecute(() -> {
                         level.getChunk(pos.x(), pos.z());
-                        loads.await();
+                        loads.assertAndAwait();
                         var events = loads.events().stream().map(ChunkEvent.Load::isNewChunk).toList();
-                        helper.assertValueEqual(events, List.of(true), "a single load event, for a new chunk; events are " + events);
+                        helper.assertValueEqual(events, List.of(true), "a single load event for a new chunk");
                         // Release getChunk's temporary ticket without waiting for server ticks to expire it.
                         level.getChunkSource().removeTicketWithRadius(TicketType.UNKNOWN, pos, 0);
                     })
-                    .thenExecute(unloads::await)
-                    .thenExecute(() -> helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "the far chunk to be unloaded again"))
+                    .thenExecute(unloads::assertAndAwait)
+                    .thenExecute(() -> helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "Expected the far chunk to be unloaded again"))
                     .thenExecute(() -> {
                         level.getChunk(pos.x(), pos.z());
-                        loads.await(2);
+                        loads.assertAndAwait(2);
                         var events = loads.events().stream().map(ChunkEvent.Load::isNewChunk).toList();
-                        helper.assertValueEqual(events, List.of(true, false), "a second load event, not for a new chunk; events are " + events);
+                        helper.assertValueEqual(events, List.of(true, false), "a second load event, not for a new chunk");
                     })
                     .thenSucceed();
         });
@@ -232,7 +232,7 @@ public class LevelEventTests {
             helper.addEndListener(passed -> chunkSource.removeTicketWithRadius(ticket, pos, 0));
             chunkSource.addTicketAndLoadWithRadius(ticket, pos, 0);
 
-            monitor.await();
+            monitor.assertAndAwait();
             helper.assertValueEqual(monitor.events().size(), 1, "Expected one load event for the monitored chunk");
             helper.assertTrue(other.events().isEmpty(), "A different chunk's monitor must not observe the load");
             helper.succeed();
