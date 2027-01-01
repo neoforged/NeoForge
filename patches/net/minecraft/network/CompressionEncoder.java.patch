@@ -5,7 +5,7 @@
      private final Deflater deflater;
      private int threshold;
 +    private static final boolean DISABLE_PACKET_DEBUG = Boolean.parseBoolean(System.getProperty("neoforge.disablePacketCompressionDebug", "false"));
-+    private static final org.apache.logging.log4j.Logger LOGGER = org.apache.logging.log4j.LogManager.getLogger();
++    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
  
      public CompressionEncoder(int threshold) {
          this.threshold = threshold;
