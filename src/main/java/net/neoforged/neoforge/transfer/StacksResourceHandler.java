@@ -109,12 +109,16 @@ public abstract class StacksResourceHandler<S, T extends Resource> implements Re
     @Override
     public void deserialize(ValueInput input) {
         input.read(VALUE_IO_KEY, codec).ifPresent(l -> {
-            // Saved data must not shrink the handler
-            var loaded = NonNullList.withSize(Math.max(stacks.size(), l.size()), emptyStack);
-            for (int i = 0; i < l.size(); i++) {
-                loaded.set(i, l.get(i));
+            if (l.size() >= stacks.size()) {
+                stacks = l;
+            } else {
+                var loaded = NonNullList.withSize(stacks.size(), emptyStack);
+                for (int i = 0; i < l.size(); i++) {
+                    loaded.set(i, l.get(i));
+                }
+                stacks = loaded;
             }
-            stacks = loaded;
+
             updateStacksSize();
         });
     }
