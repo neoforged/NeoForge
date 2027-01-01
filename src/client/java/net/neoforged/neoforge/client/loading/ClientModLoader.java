@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.client.loading;
 
+import com.mojang.logging.LogUtils;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
@@ -16,7 +17,6 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.util.NativeModuleLister;
 import net.minecraft.world.level.DataPackConfig;
-import net.neoforged.fml.Logging;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.fml.ModLoadingException;
@@ -34,13 +34,13 @@ import net.neoforged.neoforge.internal.CommonModLoader;
 import net.neoforged.neoforge.resource.ResourcePackLoader;
 import net.neoforged.neoforge.server.LanguageHook;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 @ApiStatus.Internal
 public class ClientModLoader extends CommonModLoader {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     @Nullable
     private static EarlyLoadingScreenController earlyLoadingScreen;
 
@@ -99,9 +99,9 @@ public class ClientModLoader extends CommonModLoader {
         if (!warnings.isEmpty()) {
             // Always log these warnings.
             // If the warning screen is shown then it provides a link to latest.log, and they should be found there.
-            LOGGER.warn(Logging.LOADING, "Mods loaded with {} warning(s)", warnings.size());
+            LOGGER.warn("Mods loaded with {} warning(s)", warnings.size());
             for (var warning : warnings) {
-                LOGGER.warn(Logging.LOADING, FMLTranslations.translateIssueEnglish(warning));
+                LOGGER.warn(FMLTranslations.translateIssueEnglish(warning));
             }
 
             if (NeoForgeClientConfig.INSTANCE.showLoadWarnings.get()) {

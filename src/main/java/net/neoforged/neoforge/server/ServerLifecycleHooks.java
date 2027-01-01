@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.server;
 
+import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -53,16 +54,12 @@ import net.neoforged.neoforge.mixins.MappedRegistryAccessor;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.NeoForgeRegistries.Keys;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.Marker;
-import org.apache.logging.log4j.MarkerManager;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 public class ServerLifecycleHooks {
-    private static final Logger LOGGER = LogManager.getLogger();
-    private static final Marker SERVERHOOKS = MarkerManager.getMarker("SERVERHOOKS");
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final LevelResource SYNCEDCONFIG = new LevelResource("syncedconfig");
     @Nullable
     private static volatile CountDownLatch exitLatch = null;

@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.logging;
 
+import com.mojang.logging.LogUtils;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -24,7 +25,7 @@ import net.neoforged.fml.i18n.FMLTranslations;
 import net.neoforged.fml.logging.TransformingThrowablePatternConverter;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 import net.neoforged.neoforgespi.language.IModInfo;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 public class CrashReportExtender {
     public static void extendSystemReport(final SystemReport systemReport) {
@@ -92,9 +93,9 @@ public class CrashReportExtender {
         final File file1 = new File(topLevelDir, "crash-reports");
         final File file2 = new File(file1, "crash-" + (new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss")).format(new Date()) + "-fml.txt");
         if (crashReport.saveToFile(file2.toPath(), ReportType.CRASH)) {
-            logger.fatal("Crash report saved to {}", file2);
+            logger.error(LogUtils.FATAL_MARKER, "Crash report saved to {}", file2);
         } else {
-            logger.fatal("Failed to save crash report");
+            logger.error(LogUtils.FATAL_MARKER, "Failed to save crash report");
         }
         Bootstrap.realStdoutPrintln(crashReport.getFriendlyReport(ReportType.CRASH));
         return file2;

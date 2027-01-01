@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.oldtest;
 
+import com.mojang.logging.LogUtils;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponents;
@@ -31,8 +32,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.RegisterEvent;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 /**
  * Registers 255 mob effects that log every tick on the client.
@@ -50,7 +50,7 @@ public class ManyMobEffectsTest {
 
     private static final boolean ENABLED = true;
 
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, MODID);
     private static final DeferredHolder<MobEffect, MobEffect> LAST_EFFECT;

@@ -5,12 +5,12 @@
 
 package net.neoforged.neoforge.oldtest.entity.player;
 
+import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.entity.player.PlayerNegotiationEvent;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 /**
  * Tests {@link PlayerNegotiationEvent} by listening for and then enqueuing work to be done asynchronously,
@@ -20,7 +20,7 @@ import org.apache.logging.log4j.Logger;
 @EventBusSubscriber
 public class PlayerNegotiationEventTest {
     private static final boolean ENABLE = false;
-    private static final Logger LOGGER = LogManager.getLogger(PlayerNegotiationEventTest.class);
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     @SubscribeEvent
     public static void onPlayerNegotiation(PlayerNegotiationEvent event) {
