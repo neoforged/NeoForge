@@ -79,13 +79,14 @@
              if (this.tickCount % 20 == 0) {
                  CriteriaTriggers.LOCATION.trigger(this);
              }
-@@ -792,7 +_,8 @@
+@@ -792,7 +_,9 @@
  
      private void synchronizeSpecialItemUpdates(ItemStack itemStack) {
          MapId mapId = itemStack.get(DataComponents.MAP_ID);
 -        MapItemSavedData data = MapItem.getSavedData(mapId, this.level());
 +        // Neo: give items control over the source of the map data
-+        MapItemSavedData data = MapItem.getSavedData(itemStack, this.level());
++        // The ternary ensures a null mapId cannot be passed to getUpdatePacket
++        MapItemSavedData data = mapId == null ? null : MapItem.getSavedData(itemStack, this.level());
          if (data != null) {
              Packet<?> packet = data.getUpdatePacket(mapId, this);
              if (packet != null) {
