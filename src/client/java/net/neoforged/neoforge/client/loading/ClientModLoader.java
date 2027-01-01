@@ -5,8 +5,8 @@
 
 package net.neoforged.neoforge.client.loading;
 
-import com.mojang.text2speech.Narrator;
 import com.mojang.logging.LogUtils;
+import com.mojang.text2speech.Narrator;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
