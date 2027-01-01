@@ -66,7 +66,7 @@ public abstract class StacksResourceHandler<S, T extends Resource> implements Re
         this.emptyStack = emptyStack;
         this.stacks = mutableCopyOf(stacks);
         // Don't use NonNullList.codecOf because it creates an unmodifiable list
-        Codec<S> lenientCodec = stackCodec.orElse((Consumer<String>) error -> LOGGER.error("Failed to decode stack: {}", error), emptyStack);
+        Codec<S> lenientCodec = stackCodec.orElse((Consumer<String>) warn -> LOGGER.warn("Failed to decode stack: {}", warn), emptyStack);
         this.codec = lenientCodec.listOf().xmap(this::mutableCopyOf, Function.identity());
         this.snapshotJournals = new ArrayList<>(this.stacks.size());
         updateStacksSize();
