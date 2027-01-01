@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.server.permission;
 
+import com.mojang.logging.LogUtils;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -26,12 +27,11 @@ import net.neoforged.neoforge.server.permission.handler.IPermissionHandlerFactor
 import net.neoforged.neoforge.server.permission.handler.NeoPermissionProviderCheck;
 import net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 public final class PermissionAPI {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static IPermissionHandler activeHandler = null;
 
     public static Collection<PermissionNode<?>> getRegisteredNodes() {
