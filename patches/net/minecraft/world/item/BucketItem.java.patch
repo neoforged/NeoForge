@@ -68,7 +68,7 @@
                      container.placeLiquid(level, pos, blockState, flowingFluid.getSource());
                      this.playEmptySound(user, level, pos);
                      return true;
-@@ -146,7 +_,8 @@
+@@ -146,21 +_,38 @@
                          level.destroyBlock(pos, true);
                      }
  
@@ -78,7 +78,9 @@
                          return false;
                      }
  
-@@ -154,13 +_,27 @@
++                    // Neo: Allow fluids to react to placements
++                    fluidState.onPlace(level, pos, containedFluidStack);
+                     this.playEmptySound(user, level, pos);
                      return true;
                  }
              } else {

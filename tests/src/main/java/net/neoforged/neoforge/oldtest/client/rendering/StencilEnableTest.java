@@ -16,7 +16,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ConfigureMainRenderTargetEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 
 /**
  * Basic test that uses the stencil buffer.
@@ -59,7 +59,7 @@ public class StencilEnableTest {
         modEventBus.addListener(ConfigureMainRenderTargetEvent.class, event -> {
             event.enableStencil();
         });
-        modEventBus.addListener(RegisterGuiLayersEvent.class, event -> {
+        modEventBus.addListener(RegisterHudLayersEvent.class, event -> {
             if (ENABLED != State.ENABLE_UI_LAYER) {
                 return;
             }

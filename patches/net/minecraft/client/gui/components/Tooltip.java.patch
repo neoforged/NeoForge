@@ -32,26 +32,45 @@
          this.title = title;
          this.messages = messages;
          this.narration = narration;
-@@ -77,11 +_,27 @@
+@@ -77,11 +_,44 @@
      }
  
      public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item) {
+-        Component title = lines.isEmpty() ? null : lines.getFirst();
+-        List<Component> messages = lines.isEmpty() ? List.of() : lines.subList(1, lines.size());
 +        return createForItem(lines, narration, item, item.getTooltipImage());
 +    }
 +
-+    /// Neo: overload of [#createForItem(List, ItemStack)] allowing the tooltip image to be overriden
++    /// Neo: overload of [#createForItem(List, ItemStack)] allowing the tooltip image to be overridden
 +    public static Tooltip createForItem(List<Component> lines, ItemStack item, Optional<TooltipComponent> tooltipImage) {
 +        Component narration = lines.size() > 1 ? CommonComponents.joinLines(lines.subList(1, lines.size())) : null;
 +        return createForItem(lines, narration, item, tooltipImage);
 +    }
 +
-+    /// Neo: overload of [#createForItem(List, Component, ItemStack)] allowing the tooltip image to be overriden
++    /// Neo: overload of [#createForItem(List, Component, ItemStack)] allowing the tooltip image to be overridden
 +    public static Tooltip createForItem(List<Component> lines, @Nullable Component narration, ItemStack item, Optional<TooltipComponent> tooltipImage) {
-         Component title = lines.isEmpty() ? null : lines.getFirst();
-         List<Component> messages = lines.isEmpty() ? List.of() : lines.subList(1, lines.size());
          Identifier tooltipStyle = item.get(DataComponents.TOOLTIP_STYLE);
          TooltipDisplay tooltipDisplay = item.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
 -        return new Tooltip(title, messages, narration, item.getTooltipImage(), tooltipStyle, true, true, tooltipDisplay.splitLines());
++        return createForObject(lines, narration, item, tooltipImage, tooltipStyle, tooltipDisplay);
++    }
++
++    /// Neo: Helper to create tooltips for a fluid stack similar to [#createForItem]
++    public static Tooltip createForFluid(List<Component> lines, @Nullable Component narration, net.neoforged.neoforge.fluids.FluidStack fluid) {
++        return createForFluid(lines, narration, fluid, Optional.empty());
++    }
++
++    /// Neo: Helper to create tooltips for a fluid stack similar to [#createForItem]
++    public static Tooltip createForFluid(List<Component> lines, @Nullable Component narration, net.neoforged.neoforge.fluids.FluidStack fluid, Optional<TooltipComponent> tooltipImage) {
++        Identifier tooltipStyle = fluid.get(DataComponents.TOOLTIP_STYLE);
++        TooltipDisplay tooltipDisplay = fluid.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
++        return createForObject(lines, narration, ItemStack.EMPTY, tooltipImage, tooltipStyle, tooltipDisplay);
++    }
++
++    /// Neo: Similar concept to [#createForItem(List, Component, ItemStack)], but allows all stack based information to be manually passed for usage with objects that are similar to [ItemStacks][ItemStack]
++    public static Tooltip createForObject(List<Component> lines, @Nullable Component narration, ItemStack item, Optional<TooltipComponent> tooltipImage, @Nullable Identifier tooltipStyle, TooltipDisplay tooltipDisplay) {
++        Component title = lines.isEmpty() ? null : lines.getFirst();
++        List<Component> messages = lines.isEmpty() ? List.of() : lines.subList(1, lines.size());
 +        return new Tooltip(title, messages, narration, tooltipImage, tooltipStyle, true, true, tooltipDisplay.splitLines(), item);
 +    }
 +

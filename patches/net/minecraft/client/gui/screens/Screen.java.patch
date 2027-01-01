@@ -13,6 +13,31 @@
          graphics.extractDeferredElements();
      }
  
+@@ -146,10 +_,12 @@
+             default -> null;
+         };
+         if (navigationEvent != null) {
+-            ComponentPath focusPath = super.nextFocusPath(navigationEvent);
++            // Neo: Allow subclasses to override nextFocusPath (vanilla doesn't have any screens that override the default implementation so the super call is unnecessary)
++            ComponentPath focusPath = this.nextFocusPath(navigationEvent);
+             if (focusPath == null && navigationEvent instanceof FocusNavigationEvent.TabNavigation) {
+                 this.clearFocus();
+-                focusPath = super.nextFocusPath(navigationEvent);
++                // Neo: Allow subclasses to override nextFocusPath (vanilla doesn't have any screens that override the default implementation so the super call is unnecessary)
++                focusPath = this.nextFocusPath(navigationEvent);
+             }
+ 
+             if (focusPath != null) {
+@@ -171,7 +_,8 @@
+     protected void setInitialFocus() {
+         if (this.minecraft.getLastInputType().isKeyboard()) {
+             FocusNavigationEvent.TabNavigation forwardTabEvent = new FocusNavigationEvent.TabNavigation(true);
+-            ComponentPath focusPath = super.nextFocusPath(forwardTabEvent);
++            // Neo: Allow subclasses to override nextFocusPath (vanilla doesn't have any screens that override the default implementation so the super call is unnecessary)
++            ComponentPath focusPath = this.nextFocusPath(forwardTabEvent);
+             if (focusPath != null) {
+                 this.changeFocus(focusPath);
+             }
 @@ -208,7 +_,8 @@
      }
  

@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.oldtest.fluid;
 
+import com.mojang.logging.LogUtils;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,7 +19,7 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
@@ -53,10 +54,9 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * A test case used to define and test fluid type integration into fluids.
@@ -78,7 +78,7 @@ public class FluidTypeTest {
     protected static final String ID = "fluid_type_test";
     private static Logger logger;
 
-    private static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(BuiltInRegistries.FLUID, ID);
+    private static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, ID);
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
 
@@ -102,7 +102,7 @@ public class FluidTypeTest {
 
     public FluidTypeTest(IEventBus modEventBus) {
         if (ENABLE) {
-            logger = LogManager.getLogger();
+            logger = LogUtils.getLogger();
             NeoForgeMod.enableMilkFluid();
 
             FLUIDS.register(modEventBus);

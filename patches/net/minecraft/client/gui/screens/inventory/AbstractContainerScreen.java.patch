@@ -8,16 +8,6 @@
          this.extractCarriedItem(graphics);
      }
  
-@@ -256,7 +_,8 @@
- 
-     private void extractFloatingItem(GuiGraphicsExtractor graphics, ItemStack carried, int x, int y) {
-         graphics.item(carried, x, y);
--        graphics.itemDecorations(this.font, carried, x, y);
-+        var font = net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(carried).getFont(carried, net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.FontContext.ITEM_COUNT);
-+        graphics.itemDecorations(font != null ? font : this.font, carried, x, y);
-     }
- 
-     protected void extractLabels(GuiGraphicsExtractor graphics) {
 @@ -341,7 +_,8 @@
      @Override
      public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

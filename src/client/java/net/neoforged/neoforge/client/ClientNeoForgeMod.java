@@ -108,11 +108,11 @@ public class ClientNeoForgeMod {
     private static final DeferredRegister<MapCodec<? extends ItemModel.Unbaked>> ITEM_MODELS = DeferredRegister.create(ClientRegistries.ITEM_MODEL_TYPE, NeoForgeMod.MOD_ID);
     private static final DeferredRegister<MapCodec<? extends ItemTintSource>> ITEM_TINT_SOURCES = DeferredRegister.create(ClientRegistries.ITEM_TINT_SOURCE_TYPE, NeoForgeMod.MOD_ID);
     private static final DeferredRegister<MapCodec<? extends SpriteSource>> SPRITE_SOURCES = DeferredRegister.create(ClientRegistries.SPRITE_SOURCE_TYPE, NeoForgeMod.MOD_ID);
-    private static final DeferredRegister<MapCodec<? extends CustomUnbakedBlockStateModel>> BLOCK_STATE_MODEL_TYPES = DeferredRegister.create(NeoForgeClientRegistries.BLOCK_STATE_MODEL_TYPE, NeoForgeMod.MOD_ID);
-    private static final DeferredRegister<UnbakedModelLoader<?>> UNBAKED_MODEL_LOADERS = DeferredRegister.create(NeoForgeClientRegistries.UNBAKED_MODEL_LOADER, NeoForgeMod.MOD_ID);
-    private static final DeferredRegister<AnimationTarget> ANIMATION_CHANNEL_TARGETS = DeferredRegister.create(NeoForgeClientRegistries.ANIMATION_CHANNEL_TARGET, Identifier.DEFAULT_NAMESPACE);
-    private static final DeferredRegister<AnimationChannel.Interpolation> ANIMATION_CHANNEL_INTERPOLATIONS = DeferredRegister.create(NeoForgeClientRegistries.ANIMATION_CHANNEL_INTERPOLATION, Identifier.DEFAULT_NAMESPACE);
-    private static final DeferredRegister<PresetEditor> WORLD_PRESET_EDITORS = DeferredRegister.create(NeoForgeClientRegistries.WORLD_PRESET_EDITOR, Identifier.DEFAULT_NAMESPACE);
+    private static final DeferredRegister<MapCodec<? extends CustomUnbakedBlockStateModel>> BLOCK_STATE_MODEL_TYPES = DeferredRegister.create(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, NeoForgeMod.MOD_ID);
+    private static final DeferredRegister<UnbakedModelLoader<?>> UNBAKED_MODEL_LOADERS = DeferredRegister.create(NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER, NeoForgeMod.MOD_ID);
+    private static final DeferredRegister<AnimationTarget> ANIMATION_CHANNEL_TARGETS = DeferredRegister.create(NeoForgeClientRegistries.Keys.ANIMATION_CHANNEL_TARGET, Identifier.DEFAULT_NAMESPACE);
+    private static final DeferredRegister<AnimationChannel.Interpolation> ANIMATION_CHANNEL_INTERPOLATIONS = DeferredRegister.create(NeoForgeClientRegistries.Keys.ANIMATION_CHANNEL_INTERPOLATION, Identifier.DEFAULT_NAMESPACE);
+    private static final DeferredRegister<PresetEditor> WORLD_PRESET_EDITORS = DeferredRegister.create(NeoForgeClientRegistries.Keys.WORLD_PRESET_EDITOR, Identifier.DEFAULT_NAMESPACE);
 
     private static Identifier neoForgeId(String path) {
         return Identifier.fromNamespaceAndPath("neoforge", path);
@@ -228,26 +228,27 @@ public class ClientNeoForgeMod {
         // We perform client and server datagen in a single clientData run to avoid
         // having to juggle two generated resources folders and two runs for no additional benefit.
 
-        event.createProvider(output -> new PackMetadataGenerator(output)
+        event.addProvider(output -> new PackMetadataGenerator(output)
                 .add(PackMetadataSection.SERVER_TYPE, new PackMetadataSection(
                         Component.translatable("pack.neoforge.description"),
                         new InclusiveRange<>(DetectedVersion.BUILT_IN.packVersion(PackType.SERVER_DATA)))));
 
-        event.createBlockAndItemTags(NeoForgeBlockTagsProvider::new, NeoForgeItemTagsProvider::new);
-        event.createProvider(NeoForgeEntityTypeTagsProvider::new);
-        event.createProvider(NeoForgeFluidTagsProvider::new);
-        event.createProvider(NeoForgeEnchantmentTagsProvider::new);
-        event.createProvider(NeoForgePotionTagsProvider::new);
-        event.createProvider(NeoForgeBiomeTagsProvider::new);
-        event.createProvider(NeoForgeStructureTagsProvider::new);
-        event.createProvider(NeoForgeDamageTypeTagsProvider::new);
-        event.createProvider(NeoForgeRegistryOrderReportProvider::new);
-        event.createProvider(NeoForgeDataMapsProvider::new);
+        event.addProvider(NeoForgeBlockTagsProvider::new);
+        event.addProvider(NeoForgeItemTagsProvider::new);
+        event.addProvider(NeoForgeEntityTypeTagsProvider::new);
+        event.addProvider(NeoForgeFluidTagsProvider::new);
+        event.addProvider(NeoForgeEnchantmentTagsProvider::new);
+        event.addProvider(NeoForgePotionTagsProvider::new);
+        event.addProvider(NeoForgeBiomeTagsProvider::new);
+        event.addProvider(NeoForgeStructureTagsProvider::new);
+        event.addProvider(NeoForgeDamageTypeTagsProvider::new);
+        event.addProvider(NeoForgeRegistryOrderReportProvider::new);
+        event.addProvider(NeoForgeDataMapsProvider::new);
 
-        event.createProvider(NeoForgeSpriteSourceProvider::new);
-        event.createProvider(VanillaModelProvider::new);
-        event.createProvider(VanillaSoundDefinitionsProvider::new);
-        event.createProvider(NeoForgeLanguageProvider::new);
+        event.addProvider(NeoForgeSpriteSourceProvider::new);
+        event.addProvider(VanillaModelProvider::new);
+        event.addProvider(VanillaSoundDefinitionsProvider::new);
+        event.addProvider(NeoForgeLanguageProvider::new);
     }
 
     @SubscribeEvent

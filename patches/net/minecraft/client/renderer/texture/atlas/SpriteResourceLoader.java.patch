@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader.java
 +++ b/net/minecraft/client/renderer/texture/atlas/SpriteResourceLoader.java
-@@ -27,7 +_,7 @@
+@@ -29,7 +_,7 @@
      Logger LOGGER = LogUtils.getLogger();
  
      static SpriteResourceLoader create(Set<MetadataSectionType<?>> additionalMetadataSections) {
@@ -9,7 +9,7 @@
              Optional<AnimationMetadataSection> animationInfo;
              Optional<TextureMetadataSection> textureInfo;
              List<MetadataSectionType.WithValue<?>> additionalMetadata;
-@@ -68,9 +_,14 @@
+@@ -70,9 +_,11 @@
                  frameSize = new FrameSize(image.getWidth(), image.getHeight());
              }
  
@@ -22,7 +22,4 @@
 +    default @Nullable SpriteContents loadSprite(Identifier spriteLocation, Resource resource) {
 +        return this.loadSprite(spriteLocation, resource, SpriteContents::new);
 +    }
-+
-+    /// Neo: add support for custom [SpriteContents] implementations
-+    @Nullable SpriteContents loadSprite(Identifier spriteLocation, Resource resource, net.neoforged.neoforge.client.textures.SpriteContentsConstructor constructor);
  }

@@ -29,7 +29,7 @@
          boolean checkBelow = true;
 -        RailShape shape = state.getValue(SHAPE);
 +        // Neo: give modded rails more control over their shape
-+        RailShape shape = ((BaseRailBlock)state.getBlock()).getRailDirection(state, level, pos, null);
++        RailShape shape = ((BaseRailBlock)state.getBlock()).getRailShape(state, level, pos, null);
          switch (shape) {
              case NORTH_SOUTH:
                  if (forward) {
@@ -45,7 +45,7 @@
  
 -        RailShape myShape = state.getValue(SHAPE);
 +        // Neo: give modded rails more control over their shape
-+        RailShape myShape = other.getRailDirection(state, level, pos, null);
++        RailShape myShape = other.getRailShape(state, level, pos, null);
          if (dir != RailShape.EAST_WEST || myShape != RailShape.NORTH_SOUTH && myShape != RailShape.ASCENDING_NORTH && myShape != RailShape.ASCENDING_SOUTH) {
              if (dir != RailShape.NORTH_SOUTH || myShape != RailShape.EAST_WEST && myShape != RailShape.ASCENDING_EAST && myShape != RailShape.ASCENDING_WEST) {
                  if (!state.getValue(POWERED)) {
@@ -63,7 +63,7 @@
              level.updateNeighborsAt(pos.below(), this);
 -            if (state.getValue(SHAPE).isSlope()) {
 +            // Neo: give modded rails more control over their shape
-+            if (((BaseRailBlock)state.getBlock()).getRailDirection(state, level, pos, null).isSlope()) {
++            if (((BaseRailBlock)state.getBlock()).getRailShape(state, level, pos, null).isSlope()) {
                  level.updateNeighborsAt(pos.above(), this);
              }
          }

@@ -24,6 +24,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
@@ -124,5 +125,10 @@ public class CommandSourceSuggestionContext implements SuggestionContext {
     @Override
     public HolderLookup.Provider holderLookups() {
         return this.filteredProvider;
+    }
+
+    @Override
+    public @Nullable ServerPlayer player() {
+        return this.entity() instanceof ServerPlayer player ? player : null;
     }
 }

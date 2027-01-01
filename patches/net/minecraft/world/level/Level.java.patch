@@ -9,7 +9,7 @@
      public static final Codec<ResourceKey<Level>> RESOURCE_KEY_CODEC = ResourceKey.codec(Registries.DIMENSION);
      public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
      public static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("the_nether"));
-@@ -129,6 +_,21 @@
+@@ -129,6 +_,18 @@
      private final DamageSources damageSources;
      private final PalettedContainerFactory palettedContainerFactory;
      private long subTickCount;
@@ -20,14 +20,11 @@
 +    /// Neo: indicates whether block snapshots are currently being captured
 +    public boolean captureBlockSnapshots = false;
 +    /// Neo: holds the captured block snapshots
-+    public java.util.ArrayList<net.neoforged.neoforge.common.util.BlockSnapshot> capturedBlockSnapshots = new java.util.ArrayList<>();
++    public final ArrayList<net.neoforged.neoforge.common.util.BlockSnapshot> capturedBlockSnapshots = new ArrayList<>();
 +    /// Neo: holds all BEs which were added and haven't had [BlockEntity#onLoad()] called yet
-+    private final List<BlockEntity> freshBlockEntities = new java.util.ArrayList<>();
++    private final List<BlockEntity> freshBlockEntities = new ArrayList<>();
 +    /// Neo: holds all BEs which were added during BE ticking and haven't had [BlockEntity#onLoad()] called yet
-+    private final List<BlockEntity> pendingFreshBlockEntities = new java.util.ArrayList<>();
-+    /// @deprecated Neo: non-functional
-+    @Deprecated(forRemoval = true, since = "26.3")
-+    private double maxEntityRadius = 2.0D;
++    private final List<BlockEntity> pendingFreshBlockEntities = new ArrayList<>();
  
      protected Level(
          WritableLevelData levelData,
@@ -219,7 +216,7 @@
  
      public void blockEntityChanged(BlockPos pos) {
          if (this.hasChunkAt(pos)) {
-@@ -911,16 +_,20 @@
+@@ -911,16 +_,19 @@
      public abstract Scoreboard getScoreboard();
  
      public void updateNeighbourForOutputSignal(BlockPos pos, Block changedBlock) {
@@ -229,40 +226,16 @@
              BlockPos relativePos = pos.relative(direction);
              if (this.hasChunkAt(relativePos)) {
                  BlockState state = this.getBlockState(relativePos);
-+                // Neo: broken BE update handling patch, requires BC to fix
-+                state.onNeighborChange(this, relativePos, pos);
-                 if (state.is(Blocks.COMPARATOR)) {
+-                if (state.is(Blocks.COMPARATOR)) {
++                // Neo: allow any block to receive comparator input updates
++                if (state.handlesAnalogSignal(this, pos, direction.getOpposite(), false)) {
                      this.neighborChanged(state, relativePos, changedBlock, null, false);
                  } else if (state.isRedstoneConductor(this, relativePos)) {
                      relativePos = relativePos.relative(direction);
                      state = this.getBlockState(relativePos);
 -                    if (state.is(Blocks.COMPARATOR)) {
-+                    // Neo: send to any blockstate that wants weak changes, but exclude vanilla comparators from vertical updates
-+                    if (state.getWeakChanges(this, relativePos) && (direction.getAxis().isHorizontal() || !state.is(Blocks.COMPARATOR))) {
++                    // Neo: allow any block to receive comparator input updates
++                    if (state.handlesAnalogSignal(this, pos, direction.getOpposite(), true)) {
                          this.neighborChanged(state, relativePos, changedBlock, null, false);
                      }
                  }
-@@ -1006,6 +_,23 @@
- 
-     public PalettedContainerFactory palettedContainerFactory() {
-         return this.palettedContainerFactory;
-+    }
-+
-+    /// @deprecated Neo: non-functional
-+    @Override
-+    @Deprecated(forRemoval = true, since = "26.3")
-+    public double getMaxEntityRadius() {
-+        return this.maxEntityRadius;
-+    }
-+
-+    /// @deprecated Neo: non-functional
-+    @Override
-+    @Deprecated(forRemoval = true, since = "26.3")
-+    public double increaseMaxEntityRadius(double value) {
-+        if (value > this.maxEntityRadius) {
-+            this.maxEntityRadius = value;
-+        }
-+        return this.maxEntityRadius;
-     }
- 
-     public enum ExplosionInteraction implements StringRepresentable {

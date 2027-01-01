@@ -11,6 +11,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Objects;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
@@ -23,7 +24,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
@@ -34,14 +39,17 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.attachment.AttachmentHolder;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.attachment.LevelAttachmentsSavedData;
 import net.neoforged.neoforge.attachment.ServerSessionData;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.ValueIOSerializable;
@@ -253,10 +261,49 @@ public class AttachmentTests {
             }
             var fresh = new ServerSessionData(server);
             var ops = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-            fresh.savedDataType().codecFactory().create(null).parse(ops, data).getOrThrow();
+            fresh.savedDataType().codec().parse(ops, data).getOrThrow();
             helper.assertTrue(Integer.valueOf(value).equals(fresh.getExistingDataOrNull(persisted)), "Expected the session attachment value to be read back from the saved data");
 
             session.removeData(persisted);
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate
+    @TestHolder(description = "Ensures that serializable session attachments are written to the server's saved data and can be read back.")
+    static void levelAttachmentPersistence(DynamicTest test, RegistrationHelper reg) {
+        var persisted = reg.attachments()
+                .register("level", () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("value")).build());
+
+        test.onGameTest(helper -> {
+            ServerLevel level = helper.getLevel();
+            MinecraftServer server = level.getServer();
+            int value = 1234;
+            level.setData(persisted, value);
+            level.getDataStorage().saveAndJoin();
+            // Remove data to ensure the read-back adds it back
+            level.removeData(persisted);
+
+            LevelAttachmentsSavedData fresh = new LevelAttachmentsSavedData(level);
+            LevelStorageSource.LevelStorageAccess storageAccess = ObfuscationReflectionHelper.getPrivateValue(MinecraftServer.class, server, "storageSource");
+            Path dataFolder = storageAccess.getDimensionPath(level.dimension()).resolve("data");
+            // Decode the saved file through the codec of a fresh holder, as the next server start would
+            Path file = fresh.savedDataType().id().withSuffix(".dat").resolveAgainst(dataFolder);
+            if (!file.toAbsolutePath().startsWith(dataFolder.toAbsolutePath())) {
+                throw new IllegalArgumentException("SavedDataStorage attempted file access outside of data directory: {}" + file);
+            }
+            CompoundTag data;
+            try {
+                data = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("data");
+            } catch (IOException exception) {
+                throw new RuntimeException("Failed to read " + file, exception);
+            }
+            RegistryOps<Tag> ops = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+            fresh.savedDataType().codec().parse(ops, data).getOrThrow();
+            helper.assertTrue(Integer.valueOf(value).equals(level.getExistingDataOrNull(persisted)), "Expected the session attachment value to be read back from the saved data");
+
+            level.removeData(persisted);
             helper.succeed();
         });
     }

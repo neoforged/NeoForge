@@ -33,4 +33,9 @@ public interface ITagBuilderExtension {
     default TagBuilder removeTag(final Identifier tagID) {
         return this.self().remove(TagEntry.tag(tagID));
     }
+
+    /// Shorthand for `setReplace(true)`.
+    default TagBuilder replace() {
+        return this.self().setReplace(true);
+    }
 }

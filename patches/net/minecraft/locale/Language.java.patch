@@ -1,6 +1,6 @@
 --- a/net/minecraft/locale/Language.java
 +++ b/net/minecraft/locale/Language.java
-@@ -37,9 +_,13 @@
+@@ -39,9 +_,13 @@
          DeprecatedTranslationsInfo deprecatedInfo = DeprecatedTranslationsInfo.loadFromDefaultResource();
          Map<String, String> loadedData = new HashMap<>();
          BiConsumer<String, String> output = loadedData::put;
@@ -16,7 +16,7 @@
          return new Language() {
              @Override
              public String getOrDefault(String elementId, String defaultValue) {
-@@ -65,21 +_,57 @@
+@@ -67,21 +_,57 @@
                      )
                      .isPresent();
              }
@@ -75,19 +75,3 @@
              String text = UNSUPPORTED_FORMAT_PATTERN.matcher(GsonHelper.convertToString(entry.getValue(), entry.getKey())).replaceAll("%$1s");
              output.accept(entry.getKey(), text);
          }
-@@ -107,5 +_,15 @@
- 
-     public List<FormattedCharSequence> getVisualOrder(List<FormattedText> lines) {
-         return lines.stream().map(this::getVisualOrder).collect(ImmutableList.toImmutableList());
-+    }
-+
-+    /// Neo: {@return the full language data}
-+    public Map<String, String> getLanguageData() {
-+        return Map.of();
-+    }
-+
-+    /// Neo: {@return the component for the given translation key}
-+    public net.minecraft.network.chat.@org.jspecify.annotations.Nullable Component getComponent(String key) {
-+        return null;
-     }
- }

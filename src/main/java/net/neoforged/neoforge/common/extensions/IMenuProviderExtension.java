@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 import org.jetbrains.annotations.ApiStatus;
 
 /// Extension type for the [MenuProvider] interface.
@@ -21,7 +21,7 @@ public interface IMenuProviderExtension {
         return true;
     }
 
-    /// Allows the menu provider to write additional data to be read by [IContainerFactory#create(int, Inventory, RegistryFriendlyByteBuf)]
+    /// Allows the menu provider to write additional data to be read by [ExtendedMenuSupplier#create(int, Inventory, RegistryFriendlyByteBuf)]
     /// when the menu is created on the client-side.
     ///
     /// @param player The player opening the menu through this provider
@@ -31,7 +31,7 @@ public interface IMenuProviderExtension {
         this.writeClientSideData(menu, buffer);
     }
 
-    /// Allows the menu provider to write additional data to be read by [IContainerFactory#create(int, Inventory, RegistryFriendlyByteBuf)]
+    /// Allows the menu provider to write additional data to be read by [ExtendedMenuSupplier#create(int, Inventory, RegistryFriendlyByteBuf)]
     /// when the menu is created on the client-side.
     ///
     /// @param menu   A server-side menu created by this menu provider

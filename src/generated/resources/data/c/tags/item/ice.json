@@ -2,6 +2,9 @@
   "values": [
     "minecraft:ice",
     "minecraft:packed_ice",
-    "minecraft:blue_ice"
+    "minecraft:blue_ice",
+    "minecraft:brittle_ice",
+    "minecraft:packed_ice",
+    "minecraft:chiseled_packed_ice"
   ]
 }

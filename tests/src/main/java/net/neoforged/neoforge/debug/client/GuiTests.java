@@ -42,10 +42,10 @@ import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.ClientChatEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.gui.GuiLayer;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.HudLayer;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.client.gui.widget.ExtendedButton;
 import net.neoforged.neoforge.client.gui.widget.ExtendedSlider;
 import net.neoforged.neoforge.common.util.Lazy;
@@ -147,15 +147,15 @@ public class GuiTests {
 
     @TestHolder(description = "Checks that GUI layers can move hearts, air bubbles, etc")
     static void testGuiLayerLeftRightHeight(DynamicTest test) {
-        test.framework().modEventBus().addListener((RegisterGuiLayersEvent event) -> {
-            event.registerBelow(VanillaGuiLayers.PLAYER_HEALTH, Identifier.fromNamespaceAndPath(test.createModId(), "left1"), makeLeftOverlay(test, 3, 0x80FF0000));
-            event.registerBelow(VanillaGuiLayers.ARMOR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "left2"), makeLeftOverlay(test, 3, 0x80CC0000));
-            event.registerAbove(VanillaGuiLayers.ARMOR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "left3"), makeLeftOverlay(test, 3, 0x80990000));
+        test.framework().modEventBus().addListener((RegisterHudLayersEvent event) -> {
+            event.registerBelow(VanillaHudLayers.PLAYER_HEALTH, Identifier.fromNamespaceAndPath(test.createModId(), "left1"), makeLeftOverlay(test, 3, 0x80FF0000));
+            event.registerBelow(VanillaHudLayers.ARMOR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "left2"), makeLeftOverlay(test, 3, 0x80CC0000));
+            event.registerAbove(VanillaHudLayers.ARMOR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "left3"), makeLeftOverlay(test, 3, 0x80990000));
 
-            event.registerBelow(VanillaGuiLayers.FOOD_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "right1"), makeRightOverlay(test, 2, 0x8000FF00));
-            event.registerBelow(VanillaGuiLayers.VEHICLE_HEALTH, Identifier.fromNamespaceAndPath(test.createModId(), "right2"), makeRightOverlay(test, 2, 0x8000DD00));
-            event.registerBelow(VanillaGuiLayers.AIR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "right3"), makeRightOverlay(test, 2, 0x8000BB00));
-            event.registerAbove(VanillaGuiLayers.AIR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "right4"), makeRightOverlay(test, 2, 0x80009900));
+            event.registerBelow(VanillaHudLayers.FOOD_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "right1"), makeRightOverlay(test, 2, 0x8000FF00));
+            event.registerBelow(VanillaHudLayers.VEHICLE_HEALTH, Identifier.fromNamespaceAndPath(test.createModId(), "right2"), makeRightOverlay(test, 2, 0x8000DD00));
+            event.registerBelow(VanillaHudLayers.AIR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "right3"), makeRightOverlay(test, 2, 0x8000BB00));
+            event.registerAbove(VanillaHudLayers.AIR_LEVEL, Identifier.fromNamespaceAndPath(test.createModId(), "right4"), makeRightOverlay(test, 2, 0x80009900));
         });
 
         test.eventListeners().forge().addListener((ClientChatEvent chatEvent) -> {
@@ -169,7 +169,7 @@ public class GuiTests {
         });
     }
 
-    private static GuiLayer makeRightOverlay(DynamicTest test, int height, int color) {
+    private static HudLayer makeRightOverlay(DynamicTest test, int height, int color) {
         return guiGraphics -> {
             if (!test.framework().tests().isEnabled(test.id())) {
                 return;
@@ -185,7 +185,7 @@ public class GuiTests {
         };
     }
 
-    private static GuiLayer makeLeftOverlay(DynamicTest test, int height, int color) {
+    private static HudLayer makeLeftOverlay(DynamicTest test, int height, int color) {
         return guiGraphics -> {
             if (!test.framework().tests().isEnabled(test.id())) {
                 return;
@@ -203,8 +203,8 @@ public class GuiTests {
 
     @TestHolder(description = "Tests if gui layers can be wrapped to apply pose stack transformations")
     static void testGuiLayerWrapping(DynamicTest test) {
-        test.framework().modEventBus().addListener((RegisterGuiLayersEvent event) -> {
-            event.wrapLayer(VanillaGuiLayers.FOOD_LEVEL, guiLayer -> guiGraphics -> {
+        test.framework().modEventBus().addListener((RegisterHudLayersEvent event) -> {
+            event.wrapLayer(VanillaHudLayers.FOOD_LEVEL, guiLayer -> guiGraphics -> {
                 if (test.framework().tests().isEnabled(test.id())) {
                     guiGraphics.pose().pushMatrix();
                     guiGraphics.pose().translate(-91 / 2f, -11);
@@ -228,7 +228,7 @@ public class GuiTests {
 
     @TestHolder(description = "Checks that the depth budget for GUI layers gets adjusted as necessary")
     static void testGuiLayerDepthBudget(DynamicTest test) {
-        test.framework().modEventBus().addListener((RegisterGuiLayersEvent event) -> {
+        test.framework().modEventBus().addListener((RegisterHudLayersEvent event) -> {
             // Register some placeholder layers
             for (int i = 0; i < 50; i++) {
                 event.registerAboveAll(Identifier.fromNamespaceAndPath(test.createModId(), "fake_" + i), _ -> {});
@@ -253,7 +253,7 @@ public class GuiTests {
     static void testInventoryEntityRenderMulti(DynamicTest test) {
         Lazy<ArmorStand> entityOne = Lazy.of(() -> makeTestArmorStand(Items.DIAMOND_CHESTPLATE));
         Lazy<ArmorStand> entityTwo = Lazy.of(() -> makeTestArmorStand(Items.LEATHER_CHESTPLATE));
-        test.framework().modEventBus().addListener((RegisterGuiLayersEvent event) -> {
+        test.framework().modEventBus().addListener((RegisterHudLayersEvent event) -> {
             event.registerAboveAll(Identifier.fromNamespaceAndPath(test.createModId(), "inv_entities"), graphics -> {
                 if (!test.framework().tests().isEnabled(test.id())) return;
 
@@ -331,7 +331,7 @@ public class GuiTests {
             }
         }
 
-        test.framework().modEventBus().addListener(RegisterGuiLayersEvent.class, event -> {
+        test.framework().modEventBus().addListener(RegisterHudLayersEvent.class, event -> {
             Identifier id = Identifier.fromNamespaceAndPath(modId, "test");
             event.registerAboveAll(id, graphics -> {
                 int centerX = graphics.guiWidth() - 20;

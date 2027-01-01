@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/protocol/BundlerInfo.java
 +++ b/net/minecraft/network/protocol/BundlerInfo.java
-@@ -27,6 +_,26 @@
+@@ -29,6 +_,26 @@
              }
  
              @Override
@@ -27,23 +27,12 @@
              public BundlerInfo.@Nullable Bundler startPacketBundling(Packet<?> packet) {
                  return packet == delimiterPacket ? new BundlerInfo.Bundler() {
                      private final List<Packet<? super T>> bundlePackets = new ArrayList<>();
-@@ -50,7 +_,19 @@
+@@ -52,6 +_,8 @@
          };
      }
  
 +    /// @deprecated Use [#unbundlePacket(Packet, Consumer, io.netty.channel.ChannelHandlerContext)] instead, as it supports packet filtering and is more efficient.
 +    @Deprecated
      void unbundlePacket(Packet<?> packet, Consumer<Packet<?>> output);
-+
-+    /// Unwraps and flattens a bundle packet, then sends the packets contained in the bundle, bracketing them in delimiter packets if need be.
-+    ///
-+    /// @param bundlePacket The bundle packet to write.
-+    /// @param packetSender The packet sender.
-+    /// @param context      The network context.
-+    /// @implNote This implementation should filter out packets which are not sendable on the current context, however to preserve compatibility the default implementation does not do this.
-+    default void unbundlePacket(Packet<?> bundlePacket, Consumer<Packet<?>> packetSender, io.netty.channel.ChannelHandlerContext context) {
-+        this.unbundlePacket(bundlePacket, packetSender);
-+    }
  
      BundlerInfo.@Nullable Bundler startPacketBundling(Packet<?> packet);
- 

@@ -5,7 +5,7 @@
 
 package net.neoforged.neoforge.event.entity.living;
 
-import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.ICancellableEvent;
@@ -28,9 +28,9 @@ public abstract class LivingConversionEvent extends LivingEvent {
      */
     public static class Pre extends LivingConversionEvent implements ICancellableEvent {
         private final EntityType<? extends LivingEntity> outcome;
-        private final Consumer<Integer> timer;
+        private final IntConsumer timer;
 
-        public Pre(LivingEntity entity, EntityType<? extends LivingEntity> outcome, Consumer<Integer> timer) {
+        public Pre(LivingEntity entity, EntityType<? extends LivingEntity> outcome, IntConsumer timer) {
             super(entity);
             this.outcome = outcome;
             this.timer = timer;

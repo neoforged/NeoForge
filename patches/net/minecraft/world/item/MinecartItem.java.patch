@@ -6,7 +6,7 @@
          RailShape shape = blockState.getBlock() instanceof BaseRailBlock
 -            ? blockState.getValue(((BaseRailBlock)blockState.getBlock()).getShapeProperty())
 +            // Neo: give modded rails more control over their shape
-+            ? ((BaseRailBlock)blockState.getBlock()).getRailDirection(blockState, level, pos, null)
++            ? ((BaseRailBlock)blockState.getBlock()).getRailShape(blockState, level, pos, null)
              : RailShape.NORTH_SOUTH;
          double offset = 0.0;
          if (shape.isSlope()) {

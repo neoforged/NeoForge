@@ -27,7 +27,7 @@ import net.neoforged.neoforge.common.Tags;
 
 public final class NeoForgeDamageTypeTagsProvider extends DamageTypeTagsProvider {
     public NeoForgeDamageTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, "neoforge");
+        super(output, lookupProvider);
     }
 
     private final Map<Identifier, TagBuilder> vanillaBuilders = Maps.newLinkedHashMap();

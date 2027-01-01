@@ -18,3 +18,4 @@ jobs:
     secrets:
       JCC_GH_APP_ID: ${{ secrets.JCC_GH_APP_ID }}
       JCC_GH_APP_KEY: ${{ secrets.JCC_GH_APP_KEY }}
+      JCC_GIST_TOKEN: ${{ secrets.JCC_GIST_TOKEN }}

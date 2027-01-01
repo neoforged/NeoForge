@@ -29,7 +29,7 @@ import org.joml.Vector3d;
 /**
  * {@linkplain LogicalSide#CLIENT Client-only} extensions to {@link Block}.
  *
- * @see net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent
+ * @see RegisterClientExtensionsEvent
  */
 public interface IClientBlockExtensions {
     IClientBlockExtensions DEFAULT = new IClientBlockExtensions() {};

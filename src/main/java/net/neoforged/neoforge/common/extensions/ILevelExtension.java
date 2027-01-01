@@ -36,26 +36,6 @@ public interface ILevelExtension {
     }
 
     /**
-     * The maximum radius to scan for entities when trying to check bounding boxes. Vanilla's default is
-     * 2.0D But mods that add larger entities may increase this.
-     * 
-     * @deprecated non-functional
-     */
-    @Deprecated(forRemoval = true, since = "26.3")
-    public double getMaxEntityRadius();
-
-    /**
-     * Increases the max entity radius, this is safe to call with any value.
-     * The setter will verify the input value is larger then the current setting.
-     *
-     * @param value New max radius to set.
-     * @return The new max radius
-     * @deprecated non-functional
-     */
-    @Deprecated(forRemoval = true, since = "26.3")
-    public double increaseMaxEntityRadius(double value);
-
-    /**
      * Retrieves the model data manager for the given level. May be null on a server level.
      *
      * <p>For model data retrieval, prefer calling {@link IBlockGetterExtension#getModelData(BlockPos)} rather than this method,

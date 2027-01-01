@@ -6,7 +6,7 @@
          if (BaseRailBlock.isRail(currentState)) {
 -            RailShape shape = currentState.getValue(((BaseRailBlock)currentState.getBlock()).getShapeProperty());
 +            // Neo: give modded rails more control over their shape
-+            RailShape shape = ((BaseRailBlock)currentState.getBlock()).getRailDirection(currentState, this.level(), targetBlockPos, this.minecart);
++            RailShape shape = ((BaseRailBlock)currentState.getBlock()).getRailShape(currentState, this.level(), targetBlockPos, this.minecart);
              Pair<Vec3i, Vec3i> exits = AbstractMinecart.exits(shape);
              Vec3 exit0 = new Vec3(exits.getFirst()).scale(0.5);
              Vec3 exit1 = new Vec3(exits.getSecond()).scale(0.5);
@@ -23,7 +23,7 @@
  
 -                RailShape shape = currentState.getValue(((BaseRailBlock)currentState.getBlock()).getShapeProperty());
 +                // Neo: give modded rails more control over their shape
-+                RailShape shape = ((BaseRailBlock)currentState.getBlock()).getRailDirection(currentState, this.level(), currentPos, this.minecart);;
++                RailShape shape = ((BaseRailBlock)currentState.getBlock()).getRailShape(currentState, this.level(), currentPos, this.minecart);;
                  Vec3 newDeltaMovement = this.calculateTrackSpeed(level, initialStepDeltaMovement.horizontal(), trackIteration, currentPos, currentState, shape);
                  if (trackIteration.firstIteration) {
                      trackIteration.movementLeft = newDeltaMovement.horizontalDistance();
@@ -58,7 +58,7 @@
              if (BaseRailBlock.isRail(newBlockState)) {
 -                RailShape newRailShape = newBlockState.getValue(((BaseRailBlock)newBlockState.getBlock()).getShapeProperty());
 +                // Neo: give modded rails more control over their shape
-+                RailShape newRailShape = ((BaseRailBlock)newBlockState.getBlock()).getRailDirection(newBlockState, this.level(), railPos, this.minecart);
++                RailShape newRailShape = ((BaseRailBlock)newBlockState.getBlock()).getRailShape(newBlockState, this.level(), railPos, this.minecart);
                  if (this.restAtVShape(shape, newRailShape)) {
                      return 0.0;
                  }

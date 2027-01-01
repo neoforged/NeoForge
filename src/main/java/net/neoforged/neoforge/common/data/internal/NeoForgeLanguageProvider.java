@@ -17,8 +17,8 @@ import net.neoforged.neoforge.common.data.LanguageProvider;
 import org.apache.commons.lang3.text.WordUtils;
 
 public final class NeoForgeLanguageProvider extends LanguageProvider {
-    public NeoForgeLanguageProvider(PackOutput gen) {
-        super(gen, "c", "en_us");
+    public NeoForgeLanguageProvider(PackOutput output) {
+        super(output.withModId("c"), "en_us");
     }
 
     @Override

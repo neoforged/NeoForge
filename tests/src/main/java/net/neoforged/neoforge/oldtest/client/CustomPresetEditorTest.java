@@ -67,7 +67,7 @@ public class CustomPresetEditorTest {
 
     @Mod(value = MODID, dist = Dist.CLIENT)
     public static class ClientModEvents {
-        private static final DeferredRegister<PresetEditor> PRESET_EDITORS = DeferredRegister.create(NeoForgeClientRegistries.WORLD_PRESET_EDITOR, MODID);
+        private static final DeferredRegister<PresetEditor> PRESET_EDITORS = DeferredRegister.create(NeoForgeClientRegistries.Keys.WORLD_PRESET_EDITOR, MODID);
 
         public ClientModEvents(IEventBus modBus) {
             PRESET_EDITORS.register(modBus);

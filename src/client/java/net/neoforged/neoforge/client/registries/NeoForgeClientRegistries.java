@@ -7,6 +7,7 @@ package net.neoforged.neoforge.client.registries;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.animation.AnimationChannel;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
@@ -61,7 +62,7 @@ public final class NeoForgeClientRegistries {
         public static final ResourceKey<Registry<PipelineModifier>> RENDER_PIPELINE_MODIFIER = key("render_pipeline_modifier");
 
         private static <T> ResourceKey<Registry<T>> key(String name) {
-            return ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, name));
+            return ResourceKey.createRegistryKey(ClientRegistries.ROOT_REGISTRY_NAME, Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, name));
         }
 
         private Keys() {}

@@ -109,6 +109,15 @@
          public BlockState rotate(Rotation rotation) {
              return this.getBlock().rotate(this.asState(), rotation);
          }
+@@ -595,6 +_,8 @@
+             return this.getBlock().getRenderShape(this.asState());
+         }
+ 
++        /// @deprecated Neo: use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#isEmissiveRendering(BlockGetter, BlockPos)] instead
++        @Deprecated
+         public boolean emissiveRendering() {
+             return this.emissiveRendering.test(this.asState());
+         }
 @@ -644,6 +_,11 @@
          }
  

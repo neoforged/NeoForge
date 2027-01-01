@@ -46,7 +46,7 @@
          );
      }
  
-@@ -44,15 +_,31 @@
+@@ -44,15 +_,24 @@
              new LevelSettings.DifficultySettings(this.difficultySettings.difficulty(), this.difficultySettings.hardcore(), locked),
              this.allowCommands,
              this.dataConfiguration
@@ -64,13 +64,6 @@
 +    /// Neo: {@return new level settings with the given lifecycle}
 +    public LevelSettings withLifecycle(com.mojang.serialization.Lifecycle lifecycle) {
 +        return new LevelSettings(this.levelName, this.gameType, this.difficultySettings, this.allowCommands, this.dataConfiguration, lifecycle);
-+    }
-+
-+    /// Neo: {@return the lifecycle of the world}
-+    /// @deprecated use [#lifecycle()] instead
-+    @Deprecated(forRemoval = true, since = "26.3")
-+    public com.mojang.serialization.Lifecycle getLifecycle() {
-+        return this.lifecycle;
      }
  
      public LevelSettings copy() {

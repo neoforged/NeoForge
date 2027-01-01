@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/renderer/state/level/BlockBreakingRenderState.java
++++ b/net/minecraft/client/renderer/state/level/BlockBreakingRenderState.java
+@@ -8,5 +_,8 @@
+ import net.neoforged.neoforge.client.model.ModelDataViewBlockAndTintGetter;
+ 
+ @OnlyIn(Dist.CLIENT)
+-public record BlockBreakingRenderState(BlockPos blockPos, BlockState blockState, int progress) implements ModelDataViewBlockAndTintGetter {
++public record BlockBreakingRenderState(BlockPos blockPos, BlockState blockState, int progress, net.neoforged.neoforge.model.data.ModelData modelData) implements ModelDataViewBlockAndTintGetter {
++    public BlockBreakingRenderState(BlockPos blockPos, BlockState blockState, int progress) {
++        this(blockPos, blockState, progress, net.neoforged.neoforge.model.data.ModelData.EMPTY);
++    }
+ }

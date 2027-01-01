@@ -1,13 +1,13 @@
 --- a/net/minecraft/client/data/models/MultiVariant.java
 +++ b/net/minecraft/client/data/models/MultiVariant.java
-@@ -11,19 +_,60 @@
- import net.neoforged.api.distmarker.Dist;
- import net.neoforged.api.distmarker.OnlyIn;
+@@ -13,19 +_,49 @@
+ 
+ import net.neoforged.neoforge.client.extensions.MultiVariantExtension;
  
 +/// @param customBlockStateModels Neo-added parameter to allow using custom blockstate models with MultiVariantGenerator and MultiPartGenerator (only used during datagen)
  @OnlyIn(Dist.CLIENT)
--public record MultiVariant(WeightedList<Variant> variants) {
-+public record MultiVariant(WeightedList<Variant> variants, WeightedList<net.neoforged.neoforge.client.model.generators.blockstate.CustomBlockStateModelBuilder> customBlockStateModels) {
+-public record MultiVariant(WeightedList<Variant> variants) implements MultiVariantExtension {
++public record MultiVariant(WeightedList<Variant> variants, WeightedList<net.neoforged.neoforge.client.model.generators.blockstate.CustomBlockStateModelBuilder> customBlockStateModels) implements MultiVariantExtension {
      public MultiVariant {
 +        if (!customBlockStateModels.isEmpty()) {
 +            if (!variants.isEmpty()) {
@@ -40,17 +40,6 @@
          return new MultiVariant(this.variants.map(mutator));
      }
  
-+    /// Neo: applies the given unbaked mutator.
-+    ///
-+    /// If this multi variant consists of plain Vanilla [variants][Variant], each variant will be
-+    /// temporarily converted to a [SingleVariant.Unbaked], mutated and then converted back to a plain variant.
-+    public MultiVariant with(net.neoforged.neoforge.client.model.generators.blockstate.UnbakedMutator mutator) {
-+        if (!this.customBlockStateModels.isEmpty()) {
-+            return new MultiVariant(this.variants, this.customBlockStateModels.map(model -> model.with(mutator)));
-+        }
-+        return new MultiVariant(this.variants.map(v -> mutator.apply(new SingleVariant.Unbaked(v)).variant()));
-+    }
-+
      public BlockStateModel.Unbaked toUnbaked() {
 +        if (!this.customBlockStateModels.isEmpty()) {
 +            var builders = this.customBlockStateModels.unwrap();

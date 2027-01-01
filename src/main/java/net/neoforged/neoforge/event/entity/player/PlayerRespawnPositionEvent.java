@@ -40,6 +40,11 @@ public class PlayerRespawnPositionEvent extends PlayerEvent {
         this.copyOriginalSpawnPosition = !this.originalTeleportTransition.missingRespawnBlock();
     }
 
+    @Override
+    public ServerPlayer getEntity() {
+        return (ServerPlayer) this.entity;
+    }
+
     /**
      * @return The teleport transition for where the player will respawn
      */

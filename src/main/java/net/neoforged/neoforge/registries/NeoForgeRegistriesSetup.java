@@ -48,6 +48,7 @@ public class NeoForgeRegistriesSetup {
             BuiltInRegistries.DATA_COMPONENT_TYPE, // Required for itemstack sync
             BuiltInRegistries.RECIPE_SERIALIZER, // Required for Recipe sync
             BuiltInRegistries.ATTRIBUTE, // Required for ClientboundUpdateAttributesPacket
+            BuiltInRegistries.GAME_RULE, // Required for ServerboundSetGameRulePacket
 
             // Required due to appearing in usages of ByteBufCodecs#registry
             BuiltInRegistries.POTION, // PotionContents#STREAM_CODEC

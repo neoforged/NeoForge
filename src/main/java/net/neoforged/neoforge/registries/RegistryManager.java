@@ -9,7 +9,6 @@ import com.google.common.collect.Table;
 import com.mojang.logging.LogUtils;
 import io.netty.handler.codec.CodecException;
 import io.netty.util.AttributeKey;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -48,26 +47,21 @@ import net.neoforged.neoforge.common.tooltip.ItemTooltipHandler;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
 import net.neoforged.neoforge.network.configuration.RegistryDataMapNegotiation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.payload.FrozenRegistryPayload;
 import net.neoforged.neoforge.network.payload.KnownRegistryDataMapsReplyPayload;
 import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
-import org.slf4j.Marker;
-import org.slf4j.MarkerFactory;
 
 @ApiStatus.Internal
 public class RegistryManager {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Marker REGISTRIES = MarkerFactory.getMarker("REGISTRIES");
     public static final RegistryManager INSTANCE = new RegistryManager();
     @Nullable
     private static Set<Identifier> pendingModdedRegistries = new HashSet<>();
     private static Set<Identifier> vanillaRegistryKeys = Set.of();
-    private static Map<Identifier, RegistrySnapshot> vanillaSnapshot = null;
-    private static Map<Identifier, RegistrySnapshot> frozenSnapshot = null;
+    private static Map<Identifier, RegistrySnapshot> frozenSnapshot = Map.of();
     private static Map<ResourceKey<Registry<?>>, Map<Identifier, DataMapType<?, ?>>> dataMaps = Map.of();
 
     protected RegistryManager() {}
@@ -118,6 +112,11 @@ public class RegistryManager {
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void registerToRootRegistry(Registry<? extends Registry<?>> rootRegistry, Registry<?> registry) {
         Identifier registryName = registry.key().identifier();
+
+        if (!registry.key().isFor(rootRegistry.key())) {
+            throw new IllegalArgumentException("Attempted registration of registry " + registryName + " with mismatched root registry" + registry.key().registry() + ", expected root registry " + rootRegistry.key().identifier());
+        }
+
         if (rootRegistry.containsKey(registryName)) {
             throw new IllegalStateException("Attempted duplicate registration of registry " + registryName);
         }
@@ -197,16 +196,15 @@ public class RegistryManager {
                 postRegisterEvent(BuiltInRegistries.REGISTRY, registryName);
             } catch (Throwable t) {
                 LOGGER.error("Failed to register some entries to {}, rolling back to VANILLA state", registryName, t);
-                revertToVanilla();
                 throw t;
             }
         }
+        CommonHooks.modifyAttributes();
         freezeRegistries(BuiltInRegistries.REGISTRY);
-        takeFrozenSnapshot();
+        snapshotSyncedRegistries();
     }
 
     public static void runPostRegistrationTasks() {
-        CommonHooks.modifyAttributes();
         SpawnPlacements.fireSpawnPlacementEvent();
         ModLoader.postEvent(new BlockEntityTypeAddBlocksEvent());
         CreativeModeTabRegistry.sortTabs();
@@ -221,18 +219,6 @@ public class RegistryManager {
         dataMaps = new IdentityHashMap<>();
         dataMapTypes.forEach((key, values) -> dataMaps.put(key, Collections.unmodifiableMap(values)));
         dataMaps = Collections.unmodifiableMap(dataMapTypes);
-    }
-
-    public static void takeVanillaSnapshot() {
-        vanillaSnapshot = takeSnapshot(SnapshotType.FULL);
-    }
-
-    private static void takeFrozenSnapshot() {
-        frozenSnapshot = takeSnapshot(SnapshotType.SYNC_TO_CLIENT);
-    }
-
-    private static void revertToVanilla() {
-        applySnapshot(vanillaSnapshot, true);
     }
 
     public static void revertToFrozen() {
@@ -267,15 +253,15 @@ public class RegistryManager {
             return Set.of();
         }
 
-        LOGGER.debug(REGISTRIES, "There are {} mappings missing", missingEntries.size());// Only log if the world save is something we control
-        if (isLocalWorld && LOGGER.isWarnEnabled(REGISTRIES)) {
+        LOGGER.debug("There are {} mappings missing", missingEntries.size());// Only log if the world save is something we control
+        if (isLocalWorld) {
             StringBuilder builder = new StringBuilder("NeoForge detected missing registry entries.\n\n")
                     .append("There are ").append(missingEntries.size()).append(" missing entries in this save.\n")
                     .append("These missing entries will be deleted from the save file on next save.");
 
             missingEntries.forEach(key -> builder.append("Missing ").append(key).append('\n'));
 
-            LOGGER.warn(REGISTRIES, builder.toString());
+            LOGGER.warn(builder.toString());
         }
 
         return Set.copyOf(missingEntries);
@@ -284,82 +270,45 @@ public class RegistryManager {
     private static <T> void applySnapshot(MappedRegistry<T> registry, RegistrySnapshot snapshot, Set<ResourceKey<?>> missing) {
         // Needed for package-private operations
         // noinspection UnnecessaryLocalVariable
-        BaseMappedRegistry<T> forgeRegistry = registry;
+        BaseMappedRegistry<T> baseRegistry = registry;
         ResourceKey<? extends Registry<T>> registryKey = registry.key();
-        Registry<T> backup = snapshot.getFullBackup();
 
-        forgeRegistry.unfreeze(false);
-
-        if (backup == null) {
-            forgeRegistry.clear(false);
-            boolean foundMissing = false;
-            for (var entry : snapshot.getIds().int2ObjectEntrySet()) {
-                ResourceKey<T> key = ResourceKey.create(registryKey, entry.getValue());
-                if (!registry.containsKey(key)) {
-                    missing.add(key);
-                    foundMissing = true;
-                } else if (!foundMissing) {
-                    // ID mappings must only be added if this registry didn't encounter missing entries before, otherwise certain operations such
-                    // as iterating the registry will crash due to the ID->value list being filled up with nulls to add the next known entry.
-                    // Encountering entries unknown to the client in the snapshot sent by the server guarantees that the player will be disconnected
-                    // and the registry reverted to the frozen state, so the incomplete ID mapping registration cannot cause issues later.
-                    forgeRegistry.registerIdMapping(key, entry.getIntKey());
-                }
-            }
-        } else {
-            forgeRegistry.clear(true);
-            for (var entry : backup.entrySet()) {
-                ResourceKey<T> key = entry.getKey();
-                T value = entry.getValue();
-                registry.register(backup.getId(key), key, value, backup.registrationInfo(key).orElse(RegistrationInfo.BUILT_IN));
+        baseRegistry.unfreeze(false);
+        baseRegistry.clear();
+        boolean foundMissing = false;
+        for (var entry : snapshot.getIds().int2ObjectEntrySet()) {
+            ResourceKey<T> key = ResourceKey.create(registryKey, entry.getValue());
+            if (!registry.containsKey(key)) {
+                missing.add(key);
+                foundMissing = true;
+            } else if (!foundMissing) {
+                // ID mappings must only be added if this registry didn't encounter missing entries before, otherwise certain operations such
+                // as iterating the registry will crash due to the ID->value list being filled up with nulls to add the next known entry.
+                // Encountering entries unknown to the client in the snapshot sent by the server guarantees that the player will be disconnected
+                // and the registry reverted to the frozen state, so the incomplete ID mapping registration cannot cause issues later.
+                baseRegistry.registerIdMapping(key, entry.getIntKey());
             }
         }
 
         snapshot.getAliases().forEach(registry::addAlias);
 
-        forgeRegistry.freeze();
+        baseRegistry.freeze();
     }
 
-    /**
-     * Takes a snapshot of the current registries registered to {@link BuiltInRegistries#REGISTRY}.
-     *
-     * @param snapshotType If {@link SnapshotType#SYNC_TO_CLIENT}, only takes a snapshot of registries set to {@linkplain IRegistryExtension#doesSync() sync to the client}.
-     *                     If {@link SnapshotType#FULL}, takes a snapshot of all registries including entries.
-     * @return the snapshot map of registry name to snapshot data
-     */
-    public static Map<Identifier, RegistrySnapshot> takeSnapshot(SnapshotType snapshotType) {
+    /// Takes a snapshot of the current registries registered to [BuiltInRegistries#REGISTRY].
+    /// Only registries set to [sync to the client][IRegistryExtension#doesSync()] are captured.
+    private static void snapshotSyncedRegistries() {
         Map<Identifier, RegistrySnapshot> map = new HashMap<>();
-        boolean full = snapshotType == SnapshotType.FULL;
-
         for (Registry<?> registry : BuiltInRegistries.REGISTRY) {
-            if (snapshotType == SnapshotType.SYNC_TO_CLIENT) {
-                if (!registry.doesSync())
-                    continue;
+            if (registry.doesSync()) {
+                map.put(registry.key().identifier(), new RegistrySnapshot(registry));
             }
-            map.put(registry.key().identifier(), new RegistrySnapshot(registry, full));
         }
-
-        return map;
+        frozenSnapshot = Collections.unmodifiableMap(map);
     }
 
-    public static List<FrozenRegistryPayload> generateRegistryPackets(boolean isLocal) {
-        if (isLocal)
-            return List.of();
-
-        return takeSnapshot(SnapshotType.SYNC_TO_CLIENT).entrySet().stream()
-                .map(e -> new FrozenRegistryPayload(e.getKey(), e.getValue()))
-                .toList();
-    }
-
-    public static List<Identifier> getRegistryNamesForSyncToClient() {
-        List<Identifier> list = new ArrayList<>();
-
-        BuiltInRegistries.REGISTRY.entrySet().forEach(e -> {
-            if (e.getValue().doesSync())
-                list.add(e.getKey().identifier());
-        });
-
-        return list;
+    public static Map<Identifier, RegistrySnapshot> getFrozenSnapshot() {
+        return frozenSnapshot;
     }
 
     public static Set<Identifier> getVanillaRegistryKeys() {
@@ -384,18 +333,6 @@ public class RegistryManager {
         ordered.addAll(BuiltInRegistries.getVanillaRegistrationOrder());
         BuiltInRegistries.REGISTRY.keySet().stream().sorted(Identifier::compareNamespaced).forEach(ordered::add);
         return ordered;
-    }
-
-    public enum SnapshotType {
-        /**
-         * The snapshot can be synced to clients.
-         */
-        SYNC_TO_CLIENT,
-        /**
-         * A full snapshot is being taken of all registries including entries,
-         * never sent to the client or saved to disk.
-         */
-        FULL
     }
 
     public static final AttributeKey<Map<ResourceKey<? extends Registry<?>>, Collection<Identifier>>> ATTRIBUTE_KNOWN_DATA_MAPS = AttributeKey.valueOf("neoforge:known_data_maps");

@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.Tags;
 
 public final class NeoForgeEnchantmentTagsProvider extends EnchantmentTagsProvider {
     public NeoForgeEnchantmentTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, "neoforge");
+        super(output, lookupProvider);
     }
 
     @Override

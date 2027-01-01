@@ -15,7 +15,7 @@ import net.neoforged.neoforge.common.Tags;
 
 public class NeoForgeEntityTypeTagsProvider extends EntityTypeTagsProvider {
     public NeoForgeEntityTypeTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider, "neoforge");
+        super(output, lookupProvider);
     }
 
     @Override

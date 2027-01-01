@@ -1,48 +1,11 @@
 --- a/net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessor.java
 +++ b/net/minecraft/world/level/levelgen/structure/templatesystem/StructureProcessor.java
-@@ -8,6 +_,8 @@
- import org.jspecify.annotations.Nullable;
+@@ -10,6 +_,8 @@
+ import net.neoforged.neoforge.common.extensions.StructureProcessorExtension;
  
- public interface StructureProcessor {
-+    /// @deprecated Neo: Use [#process(LevelReader, BlockPos, BlockPos, StructureTemplate.StructureBlockInfo, StructureTemplate.StructureBlockInfo, StructurePlaceSettings, StructureTemplate)] instead.
+ public interface StructureProcessor extends StructureProcessorExtension {
++    /// @deprecated Neo: Use [#processBlock(LevelReader, BlockPos, BlockPos, StructureTemplate.StructureBlockInfo, StructureTemplate.StructureBlockInfo, StructurePlaceSettings, StructureTemplate)] instead.
 +    @Deprecated
      default StructureTemplate.@Nullable StructureBlockInfo processBlock(
          LevelReader level,
          BlockPos targetPosition,
-@@ -17,6 +_,36 @@
-         StructurePlaceSettings settings
-     ) {
-         return processedBlockInfo;
-+    }
-+
-+    /// Neo: overload of [#processBlock] with template context
-+    default StructureTemplate.@Nullable StructureBlockInfo process(
-+        LevelReader level,
-+        BlockPos targetPosition,
-+        BlockPos referencePos,
-+        StructureTemplate.StructureBlockInfo originalBlockInfo,
-+        StructureTemplate.StructureBlockInfo processedBlockInfo,
-+        StructurePlaceSettings settings,
-+        @Nullable StructureTemplate template
-+    ) {
-+        return this.processBlock(level, targetPosition, referencePos, originalBlockInfo.pos(), processedBlockInfo, settings);
-+    }
-+
-+    /// Neo: process structure entities
-+    ///
-+    /// Use this method to process entities from a structure in much the same way as
-+    /// blocks, parameters are analogous.
-+    ///
-+    /// @see #process(LevelReader, BlockPos, BlockPos, StructureTemplate.StructureBlockInfo, StructureTemplate.StructureBlockInfo, StructurePlaceSettings, StructureTemplate)
-+    default StructureTemplate.@Nullable StructureEntityInfo processEntity(
-+        LevelReader level,
-+        BlockPos seedPos,
-+        StructureTemplate.StructureEntityInfo originalEntityInfo,
-+        StructureTemplate.StructureEntityInfo processedEntityInfo,
-+        StructurePlaceSettings settings,
-+        StructureTemplate template
-+    ) {
-+        return processedEntityInfo;
-     }
- 
-     MapCodec<? extends StructureProcessor> codec();

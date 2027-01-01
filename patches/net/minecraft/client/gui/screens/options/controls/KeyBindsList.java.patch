@@ -19,7 +19,7 @@
 +                    @Override
 +                    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
 +                        // Neo: Mark the key which triggered this button, so its release doesn't trigger the logic to set the key mapping
-+                        var pressed = super.keyPressed(event);
++                        boolean pressed = super.keyPressed(event);
 +                        if (pressed) {
 +                            KeyBindsList.this.keyBindsScreen.ignoreNextRelease = true;
 +                        }

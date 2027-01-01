@@ -16,6 +16,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import com.mojang.datafixers.util.Either;
+import com.mojang.logging.LogUtils;
 import com.mojang.renderpearl.api.GpuFormat;
 import it.unimi.dsi.fastutil.floats.FloatComparators;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
@@ -159,7 +160,7 @@ import net.neoforged.neoforge.client.event.ClientResourceLoadFinishedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.ConfigureMainRenderTargetEvent;
-import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+import net.neoforged.neoforge.client.event.CustomizeHudOverlayEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.FrameGraphSetupEvent;
@@ -206,22 +207,18 @@ import net.neoforged.neoforge.common.NeoForgeVersion;
 import net.neoforged.neoforge.internal.BrandingControl;
 import net.neoforged.neoforge.internal.NeoForgeVersionCheck;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.Marker;
-import org.apache.logging.log4j.MarkerManager;
 import org.jetbrains.annotations.ApiStatus;
 import org.joml.Matrix4fc;
 import org.joml.Vector2ic;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 /**
  * Class for various client-side-only hooks.
  */
 public class ClientHooks {
-    private static final Logger LOGGER = LogManager.getLogger();
-    private static final Marker CLIENTHOOKS = MarkerManager.getMarker("CLIENTHOOKS");
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     //private static final Identifier ITEM_GLINT = Identifier.withDefaultNamespace("textures/misc/enchanted_item_glint.png");
 
@@ -457,8 +454,8 @@ public class ClientHooks {
         return from.getItem().shouldCauseReequipAnimation(from, to, changed);
     }
 
-    public static CustomizeGuiOverlayEvent.BossEventProgress onCustomizeBossEventProgress(GuiGraphicsExtractor guiGraphics, Window window, LerpingBossEvent bossInfo, int x, int y, int increment) {
-        CustomizeGuiOverlayEvent.BossEventProgress evt = new CustomizeGuiOverlayEvent.BossEventProgress(window, guiGraphics, bossInfo, x, y, increment);
+    public static CustomizeHudOverlayEvent.BossEventProgress onCustomizeBossEventProgress(GuiGraphicsExtractor guiGraphics, Window window, LerpingBossEvent bossInfo, int x, int y, int increment) {
+        CustomizeHudOverlayEvent.BossEventProgress evt = new CustomizeHudOverlayEvent.BossEventProgress(window, guiGraphics, bossInfo, x, y, increment);
         NeoForge.EVENT_BUS.post(evt);
         return evt;
     }
@@ -668,25 +665,8 @@ public class ClientHooks {
         }
     }
 
-    public static Font getTooltipFont(ItemStack stack, Font fallbackFont) {
-        return getStackFont(stack, IClientItemExtensions.FontContext.TOOLTIP, fallbackFont);
-    }
-
-    public static Font getItemCountFont(ItemStack stack, Font fallbackFont) {
-        return getStackFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT, fallbackFont);
-    }
-
-    public static Font getSelectedNameFont(ItemStack stack, Font fallbackFont) {
-        return getStackFont(stack, IClientItemExtensions.FontContext.SELECTED_ITEM_NAME, fallbackFont);
-    }
-
-    private static Font getStackFont(ItemStack stack, IClientItemExtensions.FontContext fontContext, Font fallbackFont) {
-        Font stackFont = IClientItemExtensions.of(stack).getFont(stack, fontContext);
-        return stackFont == null ? fallbackFont : stackFont;
-    }
-
-    public static RenderTooltipEvent.Pre onRenderTooltipPre(ItemStack stack, GuiGraphicsExtractor graphics, int x, int y, int screenWidth, int screenHeight, List<ClientTooltipComponent> components, Font fallbackFont, ClientTooltipPositioner positioner) {
-        var preEvent = new RenderTooltipEvent.Pre(stack, graphics, x, y, screenWidth, screenHeight, getTooltipFont(stack, fallbackFont), components, positioner);
+    public static RenderTooltipEvent.Pre onRenderTooltipPre(ItemStack stack, GuiGraphicsExtractor graphics, int x, int y, int screenWidth, int screenHeight, List<ClientTooltipComponent> components, Font font, ClientTooltipPositioner positioner) {
+        var preEvent = new RenderTooltipEvent.Pre(stack, graphics, x, y, screenWidth, screenHeight, font, components, positioner);
         NeoForge.EVENT_BUS.post(preEvent);
         return preEvent;
     }
@@ -707,9 +687,7 @@ public class ClientHooks {
         return gatherTooltipComponentsFromElements(stack, elements, mouseX, screenWidth, screenHeight, fallbackFont);
     }
 
-    public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements, int mouseX, int screenWidth, int screenHeight, Font fallbackFont) {
-        Font font = getTooltipFont(stack, fallbackFont);
-
+    public static List<ClientTooltipComponent> gatherTooltipComponentsFromElements(ItemStack stack, List<Either<FormattedText, TooltipComponent>> elements, int mouseX, int screenWidth, int screenHeight, Font font) {
         var event = new RenderTooltipEvent.GatherComponents(stack, screenWidth, screenHeight, elements, -1);
         NeoForge.EVENT_BUS.post(event);
         if (event.isCanceled()) return List.of();

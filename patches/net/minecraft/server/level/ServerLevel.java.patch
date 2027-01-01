@@ -46,7 +46,7 @@
          );
          this.updateSkyBrightness();
 +
-+        net.neoforged.neoforge.attachment.LevelAttachmentsSavedData.init(this);
++        net.neoforged.neoforge.attachment.LevelAttachmentsSavedData.create(this);
 +        // Neo: Move the initialization of customSpawners to the end of costructor
 +        // Providing a fully initialized ServerLevel instance for the ServerLevelEvent.CustomSpawners
 +        this.customSpawners = net.neoforged.neoforge.event.EventHooks.getCustomSpawners(this, customSpawners);

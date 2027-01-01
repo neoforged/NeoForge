@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
 +++ b/net/minecraft/network/protocol/common/custom/CustomPacketPayload.java
-@@ -23,19 +_,28 @@
+@@ -25,19 +_,28 @@
  
      static <B extends FriendlyByteBuf> StreamCodec<B, CustomPacketPayload> codec(
          CustomPacketPayload.FallbackProvider<B> fallback, List<CustomPacketPayload.TypeAndCodec<? super B, ?>> types
@@ -29,7 +29,7 @@
              }
  
              public void encode(B output, CustomPacketPayload value) {
-@@ -44,9 +_,24 @@
+@@ -46,7 +_,12 @@
  
              public CustomPacketPayload decode(B input) {
                  Identifier identifier = input.readIdentifier();
@@ -41,16 +41,4 @@
 +                }
              }
          };
-+    }
-+
-+    /// {@return the vanilla clientbound packet representation of this payload}
-+    default net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket toVanillaClientbound() {
-+        return new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(this);
-+    }
-+
-+    /// {@return the vanilla serverbound packet representation of this payload}
-+    default net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket toVanillaServerbound() {
-+        return new net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket(this);
      }
- 
-     interface FallbackProvider<B extends FriendlyByteBuf> {

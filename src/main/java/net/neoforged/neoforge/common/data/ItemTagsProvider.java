@@ -13,7 +13,7 @@ import net.minecraft.data.tags.TagsProvider;
 import net.minecraft.world.item.Item;
 
 public abstract class ItemTagsProvider extends TagsProvider<Item> {
-    public ItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, String modId) {
-        super(output, Registries.ITEM, lookupProvider, modId);
+    public ItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        super(output, Registries.ITEM, lookupProvider);
     }
 }

@@ -5,27 +5,25 @@
 
 package net.neoforged.neoforge.common.extensions;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -42,18 +40,24 @@ import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.SpyglassItem;
+import net.minecraft.world.item.TippedArrowItem;
 import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantment.EnchantmentDefinition;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 import org.jetbrains.annotations.ApiStatus;
@@ -261,7 +265,7 @@ public interface IItemExtension {
      * @param pos    Block position in level
      * @param player The Player that is wielding the item
      */
-    default boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
+    default boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
         return false;
     }
 
@@ -276,22 +280,6 @@ public interface IItemExtension {
      */
     default boolean canEquip(ItemStack stack, EquipmentSlot armorType, LivingEntity entity) {
         return entity.isEquippableInSlot(stack, armorType);
-    }
-
-    /// {@return the equipment slot for the stack, or `null` to use the vanilla logic in [LivingEntity#getEquipmentSlotForItem(ItemStack)]}
-    ///
-    /// Override this to set a non-default armor slot for an ItemStack, but _do
-    /// not_ call this to get the equipment slot of said stack; for that, use
-    /// [LivingEntity#getEquipmentSlotForItem(ItemStack)].
-    ///
-    /// @param stack the stack
-    /// @deprecated To be removed in 26.4. Apply the [net.minecraft.world.item.equipment.Equippable] component to your item instead, such as through the
-    ///             [Item.Properties#equippable(EquipmentSlot)] helper, using [Item.Properties#component(DataComponentType, Object)], or dynamically
-    ///             adding the component.
-    @Deprecated(forRemoval = true, since = "26.3")
-    @Nullable
-    default EquipmentSlot getEquipmentSlot(ItemStack stack) {
-        return null;
     }
 
     /**
@@ -496,28 +484,7 @@ public interface IItemExtension {
      */
     default boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
         // Fix MC-176559 mending resets mining progress / breaking animation
-        if (!newStack.is(oldStack.getItem()))
-            return true;
-
-        if (!newStack.isDamageableItem() || !oldStack.isDamageableItem())
-            return !ItemStack.isSameItemSameComponents(newStack, oldStack);
-
-        DataComponentMap newComponents = newStack.getComponents();
-        DataComponentMap oldComponents = oldStack.getComponents();
-
-        if (newComponents.isEmpty() || oldComponents.isEmpty())
-            return !(newComponents.isEmpty() && oldComponents.isEmpty());
-
-        Set<DataComponentType<?>> newKeys = new HashSet<>(newComponents.keySet());
-        Set<DataComponentType<?>> oldKeys = new HashSet<>(oldComponents.keySet());
-
-        newKeys.remove(DataComponents.DAMAGE);
-        oldKeys.remove(DataComponents.DAMAGE);
-
-        if (!newKeys.equals(oldKeys))
-            return true;
-
-        return !newKeys.stream().allMatch(key -> Objects.equals(newComponents.get(key), oldComponents.get(key)));
+        return !ItemStack.matchesIgnoringComponents(oldStack, newStack, type -> type == DataComponents.DAMAGE_TYPE, false);
     }
 
     /**
@@ -537,23 +504,44 @@ public interface IItemExtension {
         }
     }
 
-    /**
-     * Called to get the Mod ID of the mod that *created* the ItemStack, instead of
-     * the real Mod ID that *registered* it.
-     *
-     * For example the Forge Universal Bucket creates a subitem for each modded
-     * fluid, and it returns the modded fluid's Mod ID here.
-     *
-     * Mods that register subitems for other mods can override this. Informational
-     * mods can call it to show the mod that created the item.
-     *
-     * @param itemStack the ItemStack to check
-     * @return the Mod ID for the ItemStack, or null when there is no specially
-     *         associated mod and {@link net.minecraft.core.Registry#getKey(Object)} would return null.
-     */
-    @Nullable
-    default String getCreatorModId(HolderLookup.Provider registries, ItemStack itemStack) {
-        return CommonHooks.getDefaultCreatorModId(registries, itemStack);
+    /// Returns the mod ID (namespace) of the mod that *created* the item stack, instead of the mod that *registered* it.
+    /// For example, the potion item (added by vanilla or `minecraft`) would return the mod ID of the potion effect contained within.
+    /// If the creator mod ID cannot be identified clearly, the namespace of this item's ID is returned.
+    ///
+    /// Mods that register subitems for other mods can override this. Informational mods can call it to show the mod that created the item.
+    ///
+    /// @param itemStack the stack to check
+    ///
+    /// @return the creator mod ID of the item stack
+    /// @throws NullPointerException if this method is called on an unregistered item stack
+    default String getCreatorModId(ItemStack itemStack) {
+        String modId = itemStack.typeHolder().key().identifier().getNamespace();
+        if (modId.equals(Identifier.DEFAULT_NAMESPACE)) {
+            if (itemStack.has(DataComponents.STORED_ENCHANTMENTS)) {
+                ItemEnchantments enchantments = itemStack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+                if (enchantments.size() == 1) {
+                    ResourceKey<Enchantment> key = enchantments.keySet().iterator().next().keyOrNull();
+                    if (key != null) {
+                        return key.identifier().getNamespace();
+                    }
+                }
+            } else if (self() instanceof PotionItem || self() instanceof TippedArrowItem) {
+                PotionContents potionContents = itemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+                Optional<ResourceKey<Potion>> potionType = potionContents.potion().map(Holder::keyOrNull);
+                if (potionType.isPresent()) {
+                    return potionType.get().identifier().getNamespace();
+                }
+            } else if (self() instanceof SpawnEggItem) {
+                EntityType<?> type = TypedEntityData.getType(itemStack);
+                if (type != null) {
+                    Optional<ResourceKey<EntityType<?>>> key = BuiltInRegistries.ENTITY_TYPE.getResourceKey(type);
+                    if (key.isPresent()) {
+                        return key.get().identifier().getNamespace();
+                    }
+                }
+            }
+        }
+        return modId;
     }
 
     /**

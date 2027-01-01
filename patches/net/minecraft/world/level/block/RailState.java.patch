@@ -15,7 +15,7 @@
 -        RailShape direction = state.getValue(this.block.getShapeProperty());
 -        this.isStraight = this.block.isStraight();
 +        // Neo: give modded rails more control over their shape
-+        RailShape direction = this.block.getRailDirection(state, level, pos, null);
++        RailShape direction = this.block.getRailShape(state, level, pos, null);
 +        // Neo: add additional context to straight check
 +        this.isStraight = !this.block.isFlexibleRail(state, level, pos);
 +        this.canMakeSlopes = this.block.canMakeSlopes(state, level, pos);

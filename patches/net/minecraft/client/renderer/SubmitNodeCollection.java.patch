@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/renderer/SubmitNodeCollection.java
 +++ b/net/minecraft/client/renderer/SubmitNodeCollection.java
-@@ -288,7 +_,8 @@
+@@ -290,7 +_,8 @@
      @Override
      public void submitMovingBlock(PoseStack poseStack, MovingBlockRenderState movingBlockRenderState, int outlineColor) {
          BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(movingBlockRenderState.blockState);
@@ -10,10 +10,11 @@
          MovingBlockFeatureRenderer.Submit submit = new MovingBlockFeatureRenderer.Submit(
              new Matrix4f(poseStack.last().pose()), movingBlockRenderState, 0, isTranslucent
          );
-@@ -438,6 +_,36 @@
+@@ -439,6 +_,28 @@
+             this.solid.submit(submit);
          } else {
              this.translucentGizmos.submit(submit);
-         }
++        }
 +    }
 +
 +    /// Neo: submit the provided [BlockStateModelPart]s with full support for per-quad render types.
@@ -35,15 +36,6 @@
 +            this.translucentBlocksAndItems.submit(submit);
 +        } else {
 +            this.solid.submit(submit);
-+        }
-+    }
-+
-+    /// Neo: submit the provided [net.minecraft.client.renderer.feature.submit.SubmitNode] to the [FeatureRenderPhase] identified by the provided [net.neoforged.neoforge.client.submit.RenderPhaseKey].
-+    @Override
-+    public <T extends net.minecraft.client.renderer.feature.submit.SubmitNode, S extends T> void submitSpecial(
-+        net.neoforged.neoforge.client.submit.RenderPhaseKey<T> phaseKey, S submitNode
-+    ) {
-+        phaseKey.resolve(this).submit(submitNode);
+         }
      }
  
-     public List<FeatureRenderPhase<?>> allPhases() {

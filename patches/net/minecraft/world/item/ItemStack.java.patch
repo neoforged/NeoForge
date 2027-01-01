@@ -114,6 +114,24 @@
              );
          }
      }
+@@ -653,10 +_,17 @@
+     }
+ 
+     public static boolean matchesIgnoringComponents(ItemStack a, ItemStack b, Predicate<DataComponentType<?>> ignoredPredicate) {
++        return matchesIgnoringComponents(a, b, ignoredPredicate, true);
++    }
++
++    /// Neo: overload of [#matchesIgnoringComponents(ItemStack, ItemStack, Predicate)] allowing the stack size comparison to be disabled
++    public static boolean matchesIgnoringComponents(ItemStack a, ItemStack b, Predicate<DataComponentType<?>> ignoredPredicate, boolean compareCount) {
+         if (a == b) {
+             return true;
+         }
+ 
++        // Neo: allow disabling stack size comparison
++        if (compareCount)
+         if (a.getCount() != b.getCount()) {
+             return false;
+         }
 @@ -725,6 +_,9 @@
  
          if (level instanceof ServerLevel serverLevel) {

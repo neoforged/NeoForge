@@ -44,13 +44,15 @@ public class ConditionContext implements ICondition.IContext {
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public <T> Collection<Holder<T>> getTag(TagKey<T> key) {
+        List<? extends Holder<?>> contents = this.pendingContents.get(key);
+        if (contents != null) {
+            return (Collection) contents;
+        }
         Optional<List<Holder<T>>> holders = this.registries.get(key).filter(HolderSet.Named::isBound).map(HolderSet.Named::contents);
         if (holders.isPresent()) {
             return holders.get();
         }
-
-        List<? extends Holder<?>> contents = this.pendingContents.get(key);
-        return contents != null ? (Collection) contents : List.of();
+        return List.of();
     }
 
     @Override

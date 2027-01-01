@@ -9,6 +9,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -61,7 +62,12 @@ public class MenuTypeTests {
             player.clearOutboundPackets();
             String text = "Hello World!";
             Component title = Component.literal("Text menu");
-            player.openMenu(new SimpleMenuProvider((windowId, inventory, p) -> new TextMenu(windowId, text), title), data -> data.writeUtf(text));
+            player.openMenu(new SimpleMenuProvider((windowId, inventory, p) -> new TextMenu(windowId, text), title) {
+                @Override
+                public void writeClientSideData(ServerPlayer player, AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                    buffer.writeUtf(text);
+                }
+            });
 
             helper.assertTrue(player.containerMenu instanceof TextMenu menu && menu.text.equals(text), "Expected the text menu to be open on the server; menu is " + player.containerMenu);
             AdvancedOpenScreenPayload payload = helper.catchException(() -> player.requireOutboundPayload(AdvancedOpenScreenPayload.class));

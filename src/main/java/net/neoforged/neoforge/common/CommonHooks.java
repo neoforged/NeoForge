@@ -12,10 +12,10 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.google.common.graph.Graph;
-import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
@@ -54,7 +54,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -67,7 +66,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.ChatDecorator;
 import net.minecraft.network.chat.ClickEvent;
@@ -129,19 +127,11 @@ import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PotionItem;
-import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.TippedArrowItem;
-import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -223,7 +213,6 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AnvilCraftEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
-import net.neoforged.neoforge.event.entity.player.CustomClickActionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEnchantItemEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -241,14 +230,13 @@ import net.neoforged.neoforge.resource.NeoForgeReloadListeners;
 import net.neoforged.neoforge.resource.ResourcePackLoader;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.Marker;
-import org.apache.logging.log4j.MarkerManager;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.Marker;
+import org.slf4j.MarkerFactory;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
@@ -259,8 +247,8 @@ public class CommonHooks {
             .<Identifier, Boolean>comparing(location -> !location.getNamespace().equals(Identifier.DEFAULT_NAMESPACE))
             .thenComparing(Identifier::compareNamespaced);
 
-    private static final Logger LOGGER = LogManager.getLogger();
-    private static final Marker WORLDPERSISTENCE = MarkerManager.getMarker("WP");
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Marker WORLDPERSISTENCE = MarkerFactory.getMarker("WP");
 
     public static boolean canContinueUsing(ItemStack from, ItemStack to) {
         if (!from.isEmpty() && !to.isEmpty()) {
@@ -884,7 +872,7 @@ public class CommonHooks {
      * @return null if game type should not be changed, desired new GameType otherwise
      */
     @Nullable
-    public static GameType onChangeGameType(Player player, GameType currentGameType, GameType newGameType) {
+    public static GameType onChangeGameType(ServerPlayer player, GameType currentGameType, GameType newGameType) {
         if (currentGameType != newGameType) {
             PlayerEvent.PlayerChangeGameModeEvent evt = new PlayerEvent.PlayerChangeGameModeEvent(player, currentGameType, newGameType);
             NeoForge.EVENT_BUS.post(evt);
@@ -994,41 +982,6 @@ public class CommonHooks {
         LivingGetProjectileEvent event = new LivingGetProjectileEvent(entity, projectileWeaponItem, projectile);
         NeoForge.EVENT_BUS.post(event);
         return event.getProjectileItemStack();
-    }
-
-    /**
-     * Used as the default implementation of {@link Item#getCreatorModId}. Call that method instead.
-     */
-    @Nullable
-    public static String getDefaultCreatorModId(HolderLookup.Provider registries, ItemStack itemStack) {
-        Item item = itemStack.getItem();
-        Identifier registryName = BuiltInRegistries.ITEM.getKey(item);
-        String modId = registryName == null ? null : registryName.getNamespace();
-        if ("minecraft".equals(modId)) {
-            if (itemStack.has(DataComponents.STORED_ENCHANTMENTS)) {
-                Set<Holder<Enchantment>> enchantments = itemStack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).keySet();
-                if (enchantments.size() == 1) {
-                    Holder<Enchantment> enchantmentHolder = enchantments.iterator().next();
-                    Optional<ResourceKey<Enchantment>> key = enchantmentHolder.unwrapKey();
-                    if (key.isPresent()) {
-                        return key.get().identifier().getNamespace();
-                    }
-                }
-            } else if (item instanceof PotionItem || item instanceof TippedArrowItem) {
-                PotionContents potionContents = itemStack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
-                Optional<Holder<Potion>> potionType = potionContents.potion();
-                Optional<ResourceKey<Potion>> key = potionType.flatMap(Holder::unwrapKey);
-                if (key.isPresent()) {
-                    return key.get().identifier().getNamespace();
-                }
-            } else if (item instanceof SpawnEggItem) {
-                Optional<ResourceKey<EntityType<?>>> key = BuiltInRegistries.ENTITY_TYPE.getResourceKey(TypedEntityData.getType(itemStack));
-                if (key.isPresent()) {
-                    return key.get().identifier().getNamespace();
-                }
-            }
-        }
-        return modId;
     }
 
     public static boolean onFarmlandTrample(ServerLevel level, BlockPos pos, BlockState state, double fallDistance, Entity entity) {
@@ -1166,22 +1119,18 @@ public class CommonHooks {
         NeoForge.EVENT_BUS.post(new EntityEvent.EnteringSection(entity, packedOldPos, packedNewPos));
     }
 
-    /**
-     * Creates, posts, and returns a {@link LivingShieldBlockEvent}. This method is invoked in
-     * {@link LivingEntity#hurt(DamageSource, float)} and requires internal access to the top entry
-     * in the protected field {@link LivingEntity#damageContainers} as a parameter.
-     *
-     * @param blocker         the entity performing the block
-     * @param container       the entity's internal damage container for accessing current values
-     *                        in the damage pipeline at the time of this invocation.
-     * @param blockedDamage   the amount of damage that would be blocked
-     * @param originalBlocked whether this entity is blocking according to preceding/vanilla logic
-     * @return the event object after event listeners have been invoked.
-     */
-    public static LivingShieldBlockEvent onDamageBlock(LivingEntity blocker, DamageContainer container, float blockedDamage, boolean originalBlocked) {
-        LivingShieldBlockEvent e = new LivingShieldBlockEvent(blocker, container, blockedDamage, originalBlocked);
-        NeoForge.EVENT_BUS.post(e);
-        return e;
+    /// Creates, posts, and returns a [LivingShieldBlockEvent]. This method is invoked in [LivingEntity#hurt(DamageSource, float)]
+    /// and requires internal access to the top entry in the protected field [LivingEntity#damageContainers] as a parameter.
+    ///
+    /// @param blocker         the entity performing the block
+    /// @param container       the entity's internal damage container for accessing current values in the damage pipeline at the time of this invocation.
+    /// @param blockedDamage   the amount of damage that would be blocked
+    /// @param originalBlocked whether this entity is blocking according to preceding/vanilla logic
+    /// @return the event object after event listeners have been invoked.
+    public static LivingShieldBlockEvent onDamageBlock(LivingEntity blocker, DamageContainer container, Optional<Float> blockedDamage, boolean originalBlocked) {
+        LivingShieldBlockEvent event = new LivingShieldBlockEvent(blocker, container, blockedDamage, originalBlocked);
+        NeoForge.EVENT_BUS.post(event);
+        return event;
     }
 
     public static LivingSwapItemsEvent.Hands onLivingSwapHandItems(LivingEntity livingEntity) {
@@ -1739,7 +1688,7 @@ public class CommonHooks {
         if (DevUtil.IS_RUNNING_IN_IDE) {
             throw new IllegalStateException(message.toString());
         } else {
-            LOGGER.warn(message);
+            LOGGER.warn(message.toString());
         }
     }
 
@@ -1781,11 +1730,6 @@ public class CommonHooks {
             rotation = rotation.getRotated(prevRotation.get());
         }
         blockEntity.applyStructureRotation(settings.getMirror(), rotation);
-    }
-
-    @ApiStatus.Internal
-    public static boolean onCustomClickAction(@Nullable ServerPlayer player, GameProfile profile, Identifier id, Optional<Tag> payload) {
-        return NeoForge.EVENT_BUS.post(new CustomClickActionEvent(player, profile, id, payload.orElse(null))).isCanceled();
     }
 
     /// Toposort the given graph, throwing a descriptive exception if the graph contains cycles.

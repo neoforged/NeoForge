@@ -74,7 +74,7 @@
                  while (processedBlockInfo != null && iterator.hasNext()) {
 -                    processedBlockInfo = iterator.next().processBlock(level, position, referencePos, blockInfo.pos, processedBlockInfo, settings);
 +                    // Neo: add additional context to block processing
-+                    processedBlockInfo = iterator.next().process(level, position, referencePos, blockInfo, processedBlockInfo, settings, template);
++                    processedBlockInfo = iterator.next().processBlock(level, position, referencePos, blockInfo, processedBlockInfo, settings, template);
                  }
  
                  if (processedBlockInfo != null) {

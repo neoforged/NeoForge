@@ -24,11 +24,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.neoforge.client.gui.GuiLayer;
+import net.neoforged.neoforge.client.gui.HudLayer;
 import net.neoforged.testframework.Test;
 import net.neoforged.testframework.impl.MutableTestFramework;
 
-public final class TestsOverlay implements GuiLayer {
+public final class TestsOverlay implements HudLayer {
     public static final int MAX_DISPLAYED = 5;
     public static final Identifier BG_TEXTURE = Identifier.fromNamespaceAndPath("testframework", "background");
 

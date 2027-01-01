@@ -17,14 +17,8 @@ public interface PieceBeardifierModifier {
 
     TerrainAdjustment getTerrainAdjustment();
 
-    /// @deprecated To be removed in 26.4. Override [#getBeardifierGroundLevelDelta()] instead.
-    @Deprecated(forRemoval = true, since = "26.3")
-    int getGroundLevelDelta();
-
     /// {@return how far above the bottom of [the beardifier box][#getBeardifierBox()] the ground lies}
-    default int getBeardifierGroundLevelDelta() {
-        return getGroundLevelDelta();
-    }
+    int getBeardifierGroundLevelDelta();
 
     /// {@return the junctions which the beardifier blends the terrain around}
     /// 

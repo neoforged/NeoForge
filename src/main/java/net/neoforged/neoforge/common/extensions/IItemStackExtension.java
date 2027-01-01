@@ -8,7 +8,6 @@ package net.neoforged.neoforge.common.extensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.RegistryLookup;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.stats.Stats;
@@ -31,6 +30,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.ItemCapability;
@@ -104,22 +104,6 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     default ItemEnchantments getAllEnchantments(RegistryLookup<Enchantment> lookup) {
         var enchantments = self().getItem().getAllEnchantments(self(), lookup);
         return EventHooks.getAllEnchantmentLevels(enchantments, self(), lookup);
-    }
-
-    /// {@return the equipment slot for the stack, or `null` to use the vanilla logic in [LivingEntity#getEquipmentSlotForItem(ItemStack)]}
-    ///
-    /// Override this to set a non-default armor slot for an ItemStack, but _do
-    /// not_ call this to get the equipment slot of said stack; for that, use
-    /// [LivingEntity#getEquipmentSlotForItem(ItemStack)].
-    ///
-    /// @deprecated To be removed in 26.4. Apply the [net.minecraft.world.item.equipment.Equippable] component to your item instead, such as through the
-    ///             [Item.Properties#equippable(EquipmentSlot)] helper, using [Item.Properties#component(DataComponentType, Object)], or dynamically
-    ///             adding the component.
-    @SuppressWarnings("removal")
-    @Deprecated(forRemoval = true, since = "26.3")
-    @Nullable
-    default EquipmentSlot getEquipmentSlot() {
-        return self().getItem().getEquipmentSlot(self());
     }
 
     /**
@@ -227,7 +211,7 @@ public interface IItemStackExtension extends ItemInstanceExtension {
      * @param pos    Block position in level
      * @param player The Player that is wielding the item
      */
-    default boolean doesSneakBypassUse(net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
+    default boolean doesSneakBypassUse(LevelReader level, BlockPos pos, Player player) {
         return self().isEmpty() || self().getItem().doesSneakBypassUse(self(), level, pos, player);
     }
 
@@ -376,5 +360,18 @@ public interface IItemStackExtension extends ItemInstanceExtension {
     /// @see IItemExtension#onGlideDamage(ItemStack, LivingEntity, EquipmentSlot)
     default void onGlideDamage(LivingEntity wearer, EquipmentSlot slot) {
         self().getItem().onGlideDamage(self(), wearer, slot);
+    }
+
+    /// Returns the mod ID (namespace) of the mod that *created* the item stack, instead of the mod that *registered* it.
+    /// For example, the potion item (added by vanilla or `minecraft`) would return the mod ID of the potion effect contained within.
+    /// If the creator mod ID cannot be identified clearly, the namespace of this item's ID is returned.
+    ///
+    /// Mods that register subitems for other mods can override this. Informational mods can call it to show the mod that created the item.
+    ///
+    /// @return the creator mod ID of the item stack
+    /// @throws NullPointerException if this method is called on an unregistered item stack
+    /// @see IItemExtension#getCreatorModId(ItemStack)
+    default String getCreatorModId() {
+        return self().getItem().getCreatorModId(self());
     }
 }

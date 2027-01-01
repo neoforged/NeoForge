@@ -222,16 +222,10 @@
          return configureRepositoryWithSelection(packRepository, selected, forcedFeatures, true);
      }
  
-@@ -2067,6 +_,14 @@
+@@ -2067,6 +_,8 @@
          return true;
      }
  
-+    public void handleCustomClickAction(Identifier id, Optional<Tag> payload, @Nullable ServerPlayer player, GameProfile profile) {
-+        if (!net.neoforged.neoforge.common.CommonHooks.onCustomClickAction(player, profile, id, payload)) {
-+            this.handleCustomClickAction(id, payload);
-+        }
-+    }
-+
 +    /// @deprecated Neo: Use [#handleCustomClickAction(Identifier, Optional, ServerPlayer, GameProfile)] instead
 +    @Deprecated
      public void handleCustomClickAction(Identifier id, Optional<Tag> payload) {
@@ -247,7 +241,7 @@
      }
  
      @Deprecated
-@@ -2225,6 +_,27 @@
+@@ -2225,6 +_,21 @@
  
      public ServerDebugSubscribers debugSubscribers() {
          return this.debugSubscribers;
@@ -266,12 +260,6 @@
 +    /// Neo: {@return the tick time of the given dimension over the last 100 ticks}
 +    public long @Nullable[] getTickTime(ResourceKey<Level> dimension) {
 +        return this.perDimensionTickTimes.get(dimension);
-+    }
-+
-+    /// @deprecated Neo: cached status is non-functional
-+    @Deprecated(forRemoval = true, since = "26.3")
-+    public @Nullable String getStatusJson() {
-+        return null;
      }
  
      public enum MultiplayerScope {

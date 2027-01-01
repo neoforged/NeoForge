@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/multiplayer/SessionSearchTrees.java
 +++ b/net/minecraft/client/multiplayer/SessionSearchTrees.java
-@@ -60,18 +_,16 @@
+@@ -62,18 +_,16 @@
                  HolderLookup.Provider registryAccess = level.registryAccess();
                  Item.TooltipContext tooltipContext = Item.TooltipContext.of(registryAccess);
                  ContextMap recipeContext = SlotDisplayContext.fromLevel(level);
@@ -23,7 +23,7 @@
                          recipes
                      ),
                      Util.backgroundExecutor()
-@@ -86,44 +_,64 @@
+@@ -88,44 +_,54 @@
      }
  
      public void updateCreativeTags(List<ItemStack> items) {
@@ -51,11 +51,6 @@
      public SearchTree<ItemStack> creativeTagSearch() {
 -        return this.creativeByTagSearch.join();
 +        return this.creativeTagSearch(CREATIVE_TAGS);
-+    }
-+
-+    /// Neo: overload of [#creativeTagSearch()] with support for custom search tree keys used by modded creative tabs
-+    public SearchTree<ItemStack> creativeTagSearch(SessionSearchTrees.Key key) {
-+        return net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getTagSearchTree(key).join();
      }
  
      public void updateCreativeTooltips(HolderLookup.Provider registries, List<ItemStack> itemStacks) {
@@ -91,11 +86,6 @@
      public SearchTree<ItemStack> creativeNameSearch() {
 -        return this.creativeByNameSearch.join();
 +        return this.creativeNameSearch(CREATIVE_NAMES);
-+    }
-+
-+    /// Neo: overload of [#creativeNameSearch()] with support for custom search tree keys used by modded creative tabs
-+    public SearchTree<ItemStack> creativeNameSearch(SessionSearchTrees.Key key) {
-+        return net.neoforged.neoforge.client.CreativeModeTabSearchRegistry.getNameSearchTree(key).join();
      }
  
      public static class Key {

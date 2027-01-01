@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.server;
 
+import com.mojang.logging.LogUtils;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Locale;
@@ -18,9 +19,8 @@ import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.neoforged.fml.i18n.I18nManager;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
+import org.slf4j.Logger;
 
 /**
  * Loads the built-in language files, and handles loading the default language ({@value Language#DEFAULT}) on the
@@ -28,7 +28,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @ApiStatus.Internal
 public class LanguageHook {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static Map<String, String> defaultLanguageTable = new HashMap<>();
     private static Map<String, Component> defaultLanguageComponentTable = new HashMap<>();
     private static Map<String, String> modTable = new HashMap<>();

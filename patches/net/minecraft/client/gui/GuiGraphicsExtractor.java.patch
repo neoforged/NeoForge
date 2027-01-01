@@ -9,21 +9,17 @@
  
      public GuiGraphicsExtractor(Minecraft minecraft, GuiRenderState guiRenderState, int mouseX, int mouseY) {
          this.minecraft = minecraft;
-@@ -889,6 +_,7 @@
+@@ -886,8 +_,12 @@
+         if (!itemStack.isEmpty()) {
+             this.pose.pushMatrix();
+             this.itemBar(itemStack, x, y);
++            // Neo: Render any custom item decorations (similar to the item bar)
++            var decoratorHandler = net.neoforged.neoforge.client.ItemDecoratorHandler.of(itemStack);
++            decoratorHandler.extractDecorations(this, font, itemStack, x, y, true);
              this.itemCooldown(itemStack, x, y);
              this.itemCount(font, itemStack, x, y, overrideItemCount);
++            decoratorHandler.extractDecorations(this, font, itemStack, x, y, false);
              this.pose.popMatrix();
-+            net.neoforged.neoforge.client.ItemDecoratorHandler.of(itemStack).render(this, font, itemStack, x, y);
-         }
-     }
- 
-@@ -904,6 +_,8 @@
-     private void itemCount(Font font, ItemStack itemStack, int x, int y, @Nullable String overrideItemCount) {
-         if (itemStack.getCount() != 1 || overrideItemCount != null) {
-             String amount = overrideItemCount == null ? String.valueOf(itemStack.getCount()) : overrideItemCount;
-+            // Neo: Allow the item to override the font used for rendering the count
-+            font = net.neoforged.neoforge.client.ClientHooks.getItemCountFont(itemStack, font);
-             this.text(font, amount, x + 19 - 2 - font.width(amount), y + 6 + 3, -1, true);
          }
      }
 @@ -1030,9 +_,12 @@
@@ -63,7 +59,7 @@
      }
  
      public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, int xo, int yo) {
-@@ -1060,9 +_,48 @@
+@@ -1060,9 +_,33 @@
      }
  
      public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, int xo, int yo, @Nullable Identifier style) {
@@ -72,21 +68,6 @@
 -
 +        // Neo: improve line wrapping
 +        this.setTooltipForNextFrameInternal(font, createTooltipComponents(texts, optionalImage, xo, font), xo, yo, DefaultTooltipPositioner.INSTANCE, style, false, 0);
-+    }
-+
-+    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, int, int, Identifier)] allowing lines before extra space to be specified
-+    public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, int xo, int yo, @Nullable Identifier style, int linesBeforeExtraSpace) {
-+        this.setTooltipForNextFrame(font, texts, optionalImage, ItemStack.EMPTY, xo, yo, style, linesBeforeExtraSpace);
-+    }
-+
-+    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, int, int)] with stack context
-+    public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, ItemStack stack, int xo, int yo) {
-+        this.setTooltipForNextFrame(font, texts, optionalImage, stack, xo, yo, null);
-+    }
-+
-+    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, int, int, Identifier)] with stack context
-+    public void setTooltipForNextFrame(Font font, List<Component> texts, Optional<TooltipComponent> optionalImage, ItemStack stack, int xo, int yo, @Nullable Identifier style) {
-+        this.setTooltipForNextFrame(font, texts, optionalImage, stack, xo, yo, style, 0);
 +    }
 +
 +    /// Neo: overload of [#setTooltipForNextFrame(Font, List, Optional, int, int, Identifier, int)] with stack context
@@ -157,26 +138,16 @@
              xo,
              yo,
              DefaultTooltipPositioner.INSTANCE,
-@@ -1129,6 +_,32 @@
+@@ -1129,6 +_,22 @@
          );
      }
  
-+    /// Neo: overload of [#setComponentTooltipForNextFrame(Font, List, int, int)] with stack context and support for arbitrary [FormattedText]
-+    public void setComponentTooltipForNextFrame(Font font, List<? extends FormattedText> tooltips, int mouseX, int mouseY, ItemStack stack) {
-+        this.setComponentTooltipForNextFrame(font, tooltips, mouseX, mouseY, stack, null);
-+    }
-+
 +    /// Neo: overload of [#setComponentTooltipForNextFrame(Font, List, int, int, Identifier)] with stack context and support for arbitrary [FormattedText]
 +    public void setComponentTooltipForNextFrame(Font font, List<? extends FormattedText> tooltips, int mouseX, int mouseY, ItemStack stack, @Nullable Identifier backgroundTexture) {
 +        this.tooltipStack = stack;
 +        List<ClientTooltipComponent> components = net.neoforged.neoforge.client.ClientHooks.gatherTooltipComponents(stack, tooltips, mouseX, guiWidth(), guiHeight(), font);
 +        this.setTooltipForNextFrameInternal(font, components, mouseX, mouseY, DefaultTooltipPositioner.INSTANCE, backgroundTexture, false);
 +        this.tooltipStack = ItemStack.EMPTY;
-+    }
-+
-+    /// Neo: overload of [#setComponentTooltipForNextFrame(Font, List, int, int)] with stack context and support for arbitrary [FormattedText] and/or [TooltipComponent]s
-+    public void setComponentTooltipFromElementsForNextFrame(Font font, List<com.mojang.datafixers.util.Either<FormattedText, TooltipComponent>> elements, int mouseX, int mouseY, ItemStack stack) {
-+        this.setComponentTooltipFromElementsForNextFrame(font, elements, mouseX, mouseY, stack, null);
 +    }
 +
 +    /// Neo: overload of [#setComponentTooltipForNextFrame(Font, List, int, int, Identifier)] with stack context and support for arbitrary [FormattedText] and/or [TooltipComponent]s

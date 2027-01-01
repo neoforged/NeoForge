@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 
 public interface IMenuTypeExtension<T> {
     /**
@@ -23,7 +23,7 @@ public interface IMenuTypeExtension<T> {
      * @see IMenuProviderExtension#writeClientSideData(ServerPlayer, AbstractContainerMenu, RegistryFriendlyByteBuf)
      * @see IPlayerExtension#openMenu(MenuProvider, Consumer)
      */
-    static <T extends AbstractContainerMenu> MenuType<T> create(IContainerFactory<T> factory) {
+    static <T extends AbstractContainerMenu> MenuType<T> create(ExtendedMenuSupplier<T> factory) {
         return new MenuType<>(factory, FeatureFlags.DEFAULT_FLAGS);
     }
 

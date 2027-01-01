@@ -5,6 +5,7 @@
 
 package net.neoforged.neoforge.data.loading;
 
+import com.mojang.logging.LogUtils;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,14 +37,12 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
 import net.neoforged.neoforge.data.event.GlobalDatapackRegistryGatherer;
 import net.neoforged.neoforge.internal.CommonModLoader;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
+import org.slf4j.Logger;
 
 @ApiStatus.NonExtendable
 public abstract class DatagenModLoader extends CommonModLoader {
-    private static final Logger LOGGER = LogManager.getLogger();
-    private static DataGeneratorConfig dataGeneratorConfig;
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static boolean runningDataGen;
 
     public static boolean isRunningDataGen() {
@@ -87,7 +86,7 @@ public abstract class DatagenModLoader extends CommonModLoader {
         Bootstrap.bootStrap();
         bootstrapper.run();
         CompletableFuture<HolderLookup.Provider> worldLookupProvider = CompletableFuture.supplyAsync(VanillaRegistries::createWorldLookup, Util.backgroundExecutor());
-        dataGeneratorConfig = new DataGeneratorConfig(mods, path, inputs, worldLookupProvider, devToolGenerators, reportsGenerator, structureValidator, flat, vanillaGenerator, existingPacks, vanillaClientAssets);
+        DataGeneratorConfig dataGeneratorConfig = new DataGeneratorConfig(mods, path, inputs, worldLookupProvider, devToolGenerators, reportsGenerator, structureValidator, flat, vanillaGenerator, existingPacks, vanillaClientAssets);
 
         // Gather datapack registries first
         var mainGatherer = new DatapackRegistryGathererImpl(dataGeneratorConfig.getMods());
@@ -120,15 +119,16 @@ public abstract class DatagenModLoader extends CommonModLoader {
         // Only fire the event for mods that have their generators enabled
         for (ModContainer mod : ModList.get().getSortedMods()) {
             if (dataGeneratorConfig.getMods().contains(mod.getModId())) {
-                var generator = dataGeneratorConfig.makeGenerator(p -> dataGeneratorConfig.isFlat() ? p : p.resolve(mod.getModId()), uncached);
+                var generator = dataGeneratorConfig.makeGenerator(p -> dataGeneratorConfig.isFlat() ? p : p.resolve(mod.getModId()), uncached, mod.getModId());
+                var mainPack = generator.getPackGenerator(true, mod.getModId() + "-global");
 
                 // Add registry providers
                 var registryProviders = modRegistryProviders.getOrDefault(mod.getModId(), Collections.emptyList());
                 for (int i = 0; i < registryProviders.size(); ++i) {
-                    registryProviders.get(i).createSub(generator, registries, i);
+                    registryProviders.get(i).createSub(mainPack, registries, i);
                 }
 
-                var event = eventGenerator.create(mod, generator, dataGeneratorConfig, registries);
+                var event = eventGenerator.create(mod, generator, mainPack, dataGeneratorConfig, registries);
                 mod.acceptEvent(event);
             }
         }

@@ -55,6 +55,7 @@ class DataComponentCommand {
                             "commands.neoforge.data_components.list.tooltip.default",
                             getTypeId(component.type()));
                     text.append(print(component.type(), component.value(), ChatFormatting.WHITE, tooltip));
+                    return;
                 }
                 Object data = patch.getPatch(component.type());
                 if (data == null) { // Component is deleted

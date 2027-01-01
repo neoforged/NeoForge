@@ -29,7 +29,7 @@
 +    /// A new [net.neoforged.neoforge.common.damagesource.DamageContainer] is instantiated
 +    /// via [#hurtServer(ServerLevel, DamageSource, float)] after invulnerability checks, and is removed from
 +    /// the stack before the method's return.
-+    protected java.util.Stack<net.neoforged.neoforge.common.damagesource.DamageContainer> damageContainers = new java.util.Stack<>();
++    protected final java.util.Deque<net.neoforged.neoforge.common.damagesource.DamageContainer> damageContainers = new java.util.ArrayDeque<>();
  
      protected LivingEntity(EntityType<? extends LivingEntity> type, Level level) {
          super(type, level);
@@ -42,16 +42,15 @@
              .add(Attributes.BELOW_NAME_DISTANCE);
      }
  
-@@ -380,7 +_,11 @@
+@@ -380,7 +_,10 @@
  
                  double scale = Math.min(0.2F + power / 15.0, 2.5);
                  int particles = (int)(150.0 * scale);
 -                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
 +                // Neo: let the block control how particles are spawned when an entity falls onto it
-+                if (onState.addLandingEffects(level, pos, onState, this, particles)) {
-+                    return;
++                if (!onState.addLandingEffects(level, pos, onState, this, particles)) {
++                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
 +                }
-+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
              }
          }
  
@@ -147,7 +146,7 @@
          if (effect == null) {
              this.activeEffects.put(newEffect.getEffect(), newEffect);
              this.onEffectAdded(newEffect, source);
-@@ -1023,6 +_,11 @@
+@@ -1023,7 +_,16 @@
          return changed;
      }
  
@@ -156,9 +155,14 @@
 +    /// @param newEffect A mob effect instance
 +    /// @return If the mob effect instance can be applied to this entity
 +    @org.jetbrains.annotations.ApiStatus.OverrideOnly
-     public final boolean canBeAffected(MobEffectInstance newEffect) {
+     public boolean canBeAffected(MobEffectInstance newEffect) {
++        // Neo: Allow effects to control if they can affect a given entity
++        if (!newEffect.getEffect().value().canAffectEntity(newEffect, this)) {
++            return false;
++        }
          if (newEffect.is(MobEffects.INFESTED) && this.is(EntityTypeTags.IMMUNE_TO_INFESTED)) {
              return false;
+         } else if (newEffect.is(MobEffects.FREEZING) && this.is(EntityTypeTags.IMMUNE_TO_FREEZING)) {
 @@ -1042,7 +_,7 @@
      }
  
@@ -295,18 +299,29 @@
              if (source.getDirectEntity() instanceof AbstractArrow abstractArrow && abstractArrow.getPierceLevel() > 0) {
                  return Optional.empty();
              } else {
+@@ -1344,6 +_,10 @@
+                 }
+ 
+                 if (damage <= 0.0F) {
++                    // Neo: Fall back to vanilla behavior of returning an empty optional if the damage is negative but the type bypasses the BlocksAttacks component
++                    if (blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false)) {
++                        return Optional.empty();
++                    }
+                     ItemStack weapon = source.getWeaponItem();
+                     return weapon != null && weapon.is(ItemTags.KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE)
+                         ? blocksAttacks.resolveBlockedDamage(source, 1.0F, angle).map(var0 -> 0.0F)
 @@ -1351,7 +_,15 @@
                  }
  
                  Optional<Float> damageBlocked = blocksAttacks.resolveBlockedDamage(source, damage, angle);
 -                blocksAttacks.hurtBlockingItem(this.level(), blockingWith, this, this.getUsedItemHand(), damageBlocked.orElse(0.0F));
-+                var damageContainer = this.damageContainers.empty() ? new net.neoforged.neoforge.common.damagesource.DamageContainer(source, damage) : this.damageContainers.peek();
-+                var event = net.neoforged.neoforge.common.CommonHooks.onDamageBlock(this, damageContainer, damageBlocked.orElse(0F), !blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false));
++                var damageContainer = this.damageContainers.isEmpty() ? new net.neoforged.neoforge.common.damagesource.DamageContainer(source, damage) : this.damageContainers.peek();
++                var event = net.neoforged.neoforge.common.CommonHooks.onDamageBlock(this, damageContainer, damageBlocked, !blocksAttacks.bypassedBy().map(t -> t.contains(source.typeHolder())).orElse(false));
 +                if (!event.getBlocked()) {
 +                    return Optional.empty();
 +                }
 +
-+                damageBlocked = Optional.of(event.getBlockedDamage());
++                damageBlocked = event.getOptionalBlockedDamage();
 +                damageContainer.setBlockedDamage(event);
 +                blocksAttacks.hurtBlockingItem(this.level(), blockingWith, this, this.getUsedItemHand(), damageBlocked.orElse(0.0F), event.shieldDamage());
                  if (damageBlocked.isPresent() && !source.is(DamageTypeTags.IS_PROJECTILE) && source.getDirectEntity() instanceof LivingEntity livingEntity) {
@@ -827,18 +842,6 @@
      }
  
      private static @EntityEvent.Value byte entityEventForEquipmentBreak(EquipmentSlot equipmentSlot) {
-@@ -3912,6 +_,11 @@
-     }
- 
-     public EquipmentSlot getEquipmentSlotForItem(ItemStack itemStack) {
-+        final EquipmentSlot slot = itemStack.getEquipmentSlot();
-+        if (slot != null) {
-+            // Neo: Allow modders to set a non-default equipment slot for a stack; e.g. a non-armor chestplate-slot item
-+            return slot;
-+        }
-         Equippable equippable = itemStack.get(DataComponents.EQUIPPABLE);
-         return equippable != null && this.canUseSlot(equippable.slot()) ? equippable.slot() : EquipmentSlot.MAINHAND;
-     }
 @@ -4037,6 +_,10 @@
      }
  

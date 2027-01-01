@@ -5,7 +5,7 @@
  
  import net.neoforged.fml.common.asm.enumextension.IExtensibleEnum;
 +// Neo: Exceptionally add a static wildcard import to make the patch bearable, and comments to avoid the detection by Immaculate rules.
-+/* space for import change */ import static net.neoforged.neoforge.client.gui.VanillaGuiLayers.* /* space for wildcard import */;
++/* space for import change */ import static net.neoforged.neoforge.client.gui.VanillaHudLayers.* /* space for wildcard import */;
  
  @OnlyIn(Dist.CLIENT)
  public class Hud implements Renderable, Updatable {
@@ -13,7 +13,7 @@
      private Pair<Hud.ContextualInfo, ContextualBar> contextualInfoBar = Pair.of(Hud.ContextualInfo.EMPTY, ContextualBar.EMPTY);
      private final Map<Hud.ContextualInfo, Supplier<ContextualBar>> contextualInfoBars;
      private float scopeScale;
-+    private final net.neoforged.neoforge.client.gui.GuiLayerManager layerManager = new net.neoforged.neoforge.client.gui.GuiLayerManager();
++    private final net.neoforged.neoforge.client.gui.HudLayerManager layerManager = new net.neoforged.neoforge.client.gui.HudLayerManager();
 +    /// Neo: This variable controls the height of overlays on the left of the hotbar (e.g. health, armor).
 +    public int leftHeight;
 +    /// Neo: This variable controls the height of overlays on the right of the hotbar (e.g. food, vehicle health, air).
@@ -133,7 +133,7 @@
 +            // Neo: Allow customizing position of chat component
 +            var chatBottomMargin = 40; // See ChatComponent#BOTTOM_MARGIN (used in translate calls in ChatComponent#render)
 +            var event = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
-+                    new net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.Chat(this.minecraft.getWindow(), graphics, 0, graphics.guiHeight() - chatBottomMargin)
++                    new net.neoforged.neoforge.client.event.CustomizeHudOverlayEvent.Chat(this.minecraft.getWindow(), graphics, 0, graphics.guiHeight() - chatBottomMargin)
 +            );
 +            // Neo: The event is given the absolute Y position; account for chat component's own offsetting here
 +            graphics.pose().pushMatrix();
@@ -256,18 +256,12 @@
              if (!this.minecraft.gameMode.canHurtPlayer()) {
                  y += 14;
              }
-@@ -639,7 +_,13 @@
+@@ -639,7 +_,7 @@
              }
  
              if (alpha > 0) {
 -                graphics.textWithBackdrop(this.getFont(), str, x, y, strWidth, ARGB.white(alpha));
-+                // Neo: Allow overriding the font used for the selected name
-+                Font fallbackFont = this.getFont();
-+                Font font = net.neoforged.neoforge.client.ClientHooks.getSelectedNameFont(this.lastToolHighlight, fallbackFont);
-+                if (font != fallbackFont) {
-+                    x = (graphics.guiWidth() - font.width(highlightTip)) / 2;
-+                }
-+                graphics.textWithBackdrop(font, highlightTip, x, y, strWidth, ARGB.white(alpha));
++                graphics.textWithBackdrop(this.getFont(), highlightTip, x, y, strWidth, ARGB.white(alpha));
              }
          }
      }

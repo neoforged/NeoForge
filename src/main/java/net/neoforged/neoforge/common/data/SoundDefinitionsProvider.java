@@ -6,6 +6,7 @@
 package net.neoforged.neoforge.common.data;
 
 import com.google.gson.JsonObject;
+import com.mojang.logging.LogUtils;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,15 +19,14 @@ import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 /**
  * Data provider for the {@code sounds.json} file, which identifies sound definitions
  * for the various sound events in Minecraft.
  */
 public abstract class SoundDefinitionsProvider implements DataProvider {
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     private final PackOutput output;
     private final String modId;
 
@@ -36,11 +36,10 @@ public abstract class SoundDefinitionsProvider implements DataProvider {
      * Creates a new instance of this data provider.
      *
      * @param output The {@linkplain PackOutput} instance provided by the data generator.
-     * @param modId  The mod ID of the current mod.
      */
-    protected SoundDefinitionsProvider(final PackOutput output, final String modId) {
+    protected SoundDefinitionsProvider(final PackOutput output) {
         this.output = output;
-        this.modId = modId;
+        this.modId = output.getModIdOrThrow();
     }
 
     /**

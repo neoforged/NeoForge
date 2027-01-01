@@ -114,7 +114,7 @@
              speed *= (float)this.getAttribute(Attributes.SUBMERGED_MINING_SPEED).getValue();
          }
  
-@@ -617,9 +_,16 @@
+@@ -617,9 +_,12 @@
              speed /= 5.0F;
          }
  
@@ -122,10 +122,6 @@
          return speed;
      }
  
-+    public boolean hasCorrectToolForDrops(BlockState state, Level level, BlockPos pos) {
-+        return net.neoforged.neoforge.event.EventHooks.doPlayerHarvestCheck(this, state, level, pos);
-+    }
-+
 +    /// @deprecated Neo: use [#hasCorrectToolForDrops(BlockState, Level, BlockPos)] instead
 +    @Deprecated
      public boolean hasCorrectToolForDrops(BlockState state) {

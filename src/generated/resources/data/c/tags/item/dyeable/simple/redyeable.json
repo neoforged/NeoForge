@@ -4,30 +4,6 @@
       "id": "#minecraft:beds",
       "required": false
     },
-    "minecraft:white_bundle",
-    "minecraft:orange_bundle",
-    "minecraft:magenta_bundle",
-    "minecraft:light_blue_bundle",
-    "minecraft:yellow_bundle",
-    "minecraft:lime_bundle",
-    "minecraft:pink_bundle",
-    "minecraft:gray_bundle",
-    "minecraft:light_gray_bundle",
-    "minecraft:cyan_bundle",
-    "minecraft:purple_bundle",
-    "minecraft:blue_bundle",
-    "minecraft:brown_bundle",
-    "minecraft:green_bundle",
-    "minecraft:red_bundle",
-    "minecraft:black_bundle",
-    {
-      "id": "#minecraft:cushions",
-      "required": false
-    },
-    {
-      "id": "#minecraft:harnesses",
-      "required": false
-    },
     {
       "id": "#minecraft:wool",
       "required": false
@@ -59,6 +35,30 @@
     "minecraft:brown_shulker_box",
     "minecraft:green_shulker_box",
     "minecraft:red_shulker_box",
-    "minecraft:black_shulker_box"
+    "minecraft:black_shulker_box",
+    "minecraft:white_bundle",
+    "minecraft:orange_bundle",
+    "minecraft:magenta_bundle",
+    "minecraft:light_blue_bundle",
+    "minecraft:yellow_bundle",
+    "minecraft:lime_bundle",
+    "minecraft:pink_bundle",
+    "minecraft:gray_bundle",
+    "minecraft:light_gray_bundle",
+    "minecraft:cyan_bundle",
+    "minecraft:purple_bundle",
+    "minecraft:blue_bundle",
+    "minecraft:brown_bundle",
+    "minecraft:green_bundle",
+    "minecraft:red_bundle",
+    "minecraft:black_bundle",
+    {
+      "id": "#minecraft:cushions",
+      "required": false
+    },
+    {
+      "id": "#minecraft:harnesses",
+      "required": false
+    }
   ]
 }
