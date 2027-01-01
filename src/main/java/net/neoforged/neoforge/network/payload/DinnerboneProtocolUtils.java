@@ -20,7 +20,7 @@ import org.slf4j.Logger;
  */
 @ApiStatus.Internal
 public final class DinnerboneProtocolUtils {
-    public static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final int MAX_IDENTIFIER_LENGTH = 32767;
 

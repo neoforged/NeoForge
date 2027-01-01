@@ -7,6 +7,7 @@ package net.neoforged.neoforge.common;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.MapMaker;
+import com.mojang.logging.LogUtils;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -21,13 +22,12 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ticket.AABBTicket;
 import net.neoforged.neoforge.common.ticket.ChunkTicketManager;
 import net.neoforged.neoforge.common.ticket.SimpleTicket;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.slf4j.Logger;
 
 public class FarmlandWaterManager {
     private static final boolean DEBUG = Boolean.parseBoolean(System.getProperty("neoforge.debugFarmlandWaterManager", "false"));
     private static final Map<LevelReader, Map<ChunkPos, ChunkTicketManager<Vec3>>> customWaterHandler = new WeakHashMap<>();
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     /**
      * Adds a custom ticket.
