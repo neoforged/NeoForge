@@ -262,6 +262,68 @@ public class GrindstoneEventTests {
 
     @GameTest
     @EmptyTemplate
+    @TestHolder(description = "Negative XP is clamped to 0, keeping the custom output and awarding no XP")
+    static void grindstoneNegativeXpIsClamped(DynamicTest test) {
+        AtomicReference<GrindstoneEvent.OnTakeItem> takeEvent = new AtomicReference<>();
+        test.whenEnabled(listeners -> {
+            listeners.forge().addListener((GrindstoneEvent.OnPlaceItem e) -> {
+                e.setOutput(new ItemStack(Items.DIAMOND));
+                e.setXp(Integer.MIN_VALUE);
+            });
+            listeners.forge().addListener((GrindstoneEvent.OnTakeItem e) -> takeEvent.set(e));
+        });
+
+        withGrindstone(test, ctx -> {
+            // Vanilla always awards XP for this input, so awarding none shows that the clamped amount was used
+            ctx.player.getInventory().setItem(INVENTORY_SLOT_FIRST, enchantedSword(ctx.helper));
+
+            moveItemsToInputs(ctx.menu, ctx.player);
+            ItemStack taken = takeResult(ctx.menu, ctx.player);
+            ctx.helper.assertTrue(taken.is(Items.DIAMOND), "Expected to carry the custom diamond output; carrying " + taken);
+
+            GrindstoneEvent.OnTakeItem take = takeEvent.get();
+            ctx.helper.assertNotNull(take, "OnTakeItem should fire when taking the result");
+            ctx.helper.assertValueEqual(take.getXp(), 0, "Expected the negative XP to be clamped to 0");
+            ctx.helper.assertValueEqual(experienceAroundGrindstone(ctx.helper), 0, "Expected no XP to be awarded");
+
+            ctx.helper.succeed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate
+    @TestHolder(description = "Custom output with vanilla XP, discarding a previously set XP amount")
+    static void grindstoneCustomOutputWithVanillaXp(DynamicTest test) {
+        AtomicReference<GrindstoneEvent.OnTakeItem> takeEvent = new AtomicReference<>();
+        test.whenEnabled(listeners -> {
+            listeners.forge().addListener((GrindstoneEvent.OnPlaceItem e) -> {
+                e.setOutput(new ItemStack(Items.DIAMOND));
+                e.setXp(CUSTOM_XP);
+                e.useVanillaXp();
+            });
+            listeners.forge().addListener((GrindstoneEvent.OnTakeItem e) -> takeEvent.set(e));
+        });
+
+        withGrindstone(test, ctx -> {
+            ctx.player.getInventory().setItem(INVENTORY_SLOT_FIRST, enchantedSword(ctx.helper));
+
+            moveItemsToInputs(ctx.menu, ctx.player);
+            ItemStack taken = takeResult(ctx.menu, ctx.player);
+            ctx.helper.assertTrue(taken.is(Items.DIAMOND), "Expected to carry the custom diamond output; carrying " + taken);
+
+            GrindstoneEvent.OnTakeItem take = takeEvent.get();
+            ctx.helper.assertNotNull(take, "OnTakeItem should fire when taking the result");
+            XpRange vanillaXp = vanillaXpRange(enchantedSword(ctx.helper));
+            ctx.helper.assertTrue(vanillaXp.contains(take.getXp()), "Expected the vanilla XP amount, within " + vanillaXp + "; XP is " + take.getXp());
+            int awardedXp = experienceAroundGrindstone(ctx.helper);
+            ctx.helper.assertTrue(vanillaXp.contains(awardedXp), "Expected the vanilla XP amount to be awarded, within " + vanillaXp + "; awarded " + awardedXp);
+
+            ctx.helper.succeed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate
     @TestHolder(description = "Take event overrides the remaining inputs and the XP")
     static void grindstoneTakeOverridesInputsAndXp(DynamicTest test) {
         test.whenEnabled(listeners -> {

@@ -5,10 +5,8 @@
 
 package net.neoforged.neoforge.event;
 
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
@@ -24,58 +22,36 @@ public abstract class GrindstoneEvent extends Event {
         this.xp = xp;
     }
 
-    /**
-     * @return The item in the top input grindstone slot. <br>
-     */
+    /// {@return the item in the top input grindstone slot}
     public ItemStack getTopItem() {
         return top;
     }
 
-    /**
-     * @return The item in the bottom input grindstone slot. <br>
-     */
+    /// {@return the item in the bottom input grindstone slot}
     public ItemStack getBottomItem() {
         return bottom;
     }
 
-    /**
-     * This is the experience amount determined by the event. It will be {@code -1} unless {@link #setXp(int)} is called. <br>
-     * 
-     * @return The experience amount given to the player. <br>
-     */
+    /// {@return the experience amount given to the player}
     public int getXp() {
         return xp;
     }
 
-    /**
-     * Sets the experience amount. <br>
-     * 
-     * @param xp The experience amount given to the player. <br>
-     */
+    /// Sets the experience amount given to the player. Negative amounts are treated as `0`.
+    ///
+    /// @param xp the experience amount
     public void setXp(int xp) {
-        this.xp = xp;
+        this.xp = Math.max(0, xp);
     }
 
-    /**
-     * This event is {@link ICancellableEvent} <br>
-     * {@link OnPlaceItem} is fired when the inputs to a grindstone are changed. <br>
-     *
-     * The following rules apply:
-     * <ul>
-     * <li>If the event is canceled, vanilla behavior will not run, and the output will be {@linkplain ItemStack#EMPTY empty}.</li>
-     * <li>If the event is not canceled</li>
-     * <ul>
-     * <li>and the output is empty, the output will be determined by vanilla.</li>
-     * <li>and the output is not empty, the output will be set, without running vanilla behavior.</li>
-     * </ul>
-     * <li>Vanilla XP calculation logic will be used unless all of the following criterias are met:</li>
-     * <ul>
-     * <li>the amount of experience is greater than or equal to {@code 0};</li>
-     * <li>the event is not {@linkplain #isCanceled() canceled};</li>
-     * <li>the {@linkplain #getOutput() output} is not empty.</li>
-     * </ul>
-     * </ul>
-     */
+    /// Fired when the inputs to a grindstone are changed.
+    ///
+    /// If the event is [cancelled][ICancellableEvent], vanilla behavior will not run, and the output will be [empty][ItemStack#EMPTY].
+    ///
+    /// If the event is not cancelled, the [output][#getOutput()] determines what happens:
+    /// - If it is empty, the output and the experience amount will be determined by vanilla.
+    /// - If it is not empty, it will be used instead of the vanilla output. The experience amount will be the one passed to [#setXp(int)],
+    ///   or determined by vanilla if none was set or [#useVanillaXp()] was called afterwards.
     public static class OnPlaceItem extends GrindstoneEvent implements ICancellableEvent {
         private ItemStack output;
 
@@ -84,35 +60,40 @@ public abstract class GrindstoneEvent extends Event {
             this.output = ItemStack.EMPTY;
         }
 
-        /**
-         * This is the output as determined by the event, not by the vanilla behavior between these two items. <br>
-         * If you are the first receiver of this event, it is guaranteed to be empty. <br>
-         * It will only be non-empty if changed by an event handler. <br>
-         * If this event is cancelled, this output stack is discarded. <br>
-         * 
-         * @return The item to set in the output grindstone slot. <br>
-         */
+        /// {@return the experience amount set by the event, or `-1` if it will be determined by vanilla}
+        @Override
+        public int getXp() {
+            return super.getXp();
+        }
+
+        /// Lets vanilla determine the experience amount from the inputs, discarding any amount passed to [#setXp(int)].
+        /// This is the default.
+        public void useVanillaXp() {
+            super.xp = -1;
+        }
+
+        /// This is the output as determined by the event, not by the vanilla behavior between these two items.
+        /// If you are the first receiver of this event, it is guaranteed to be empty.
+        /// It will only be non-empty if changed by an event handler.
+        /// If this event is cancelled, this output stack is discarded.
+        ///
+        /// @return the item to set in the output grindstone slot
         public ItemStack getOutput() {
             return output;
         }
 
-        /**
-         * Sets the output slot to a specific itemstack.
-         * 
-         * @param output The stack to change the output to.
-         */
+        /// Sets the output slot to a specific itemstack.
+        ///
+        /// @param output the stack to change the output to
         public void setOutput(ItemStack output) {
             this.output = output;
         }
     }
 
-    /**
-     * This event is {@link ICancellableEvent} <br>
-     * {@link OnTakeItem} is fired when the output in a grindstone are is taken. <br>
-     * It is called from {@link GrindstoneMenu#GrindstoneMenu(int, Inventory)}. <br>
-     * If the event is canceled, vanilla behavior will not run, and no inputs will be consumed. <br>
-     * if the amount of experience is larger than or equal 0, the vanilla behavior for calculating experience will not run. <br>
-     */
+    /// Fired after the output of a grindstone has been taken.
+    ///
+    /// If the event is [cancelled][ICancellableEvent], the inputs will not be consumed, the grindstone sound will not play,
+    /// and no experience will be given. The player keeps the output either way.
     public static class OnTakeItem extends GrindstoneEvent implements ICancellableEvent {
         private ItemStack newTop = ItemStack.EMPTY;
         private ItemStack newBottom = ItemStack.EMPTY;
@@ -126,57 +107,44 @@ public abstract class GrindstoneEvent extends Event {
             this.player = player;
         }
 
-        /**
-         * {@return the item in that will be in the top input grindstone slot after the event}
-         */
+        /// {@return the item that will be in the top input grindstone slot after the event}
         public ItemStack getNewTopItem() {
             return newTop;
         }
 
-        /**
-         * {@return the item in that will be in the bottom input grindstone slot after the event}
-         */
+        /// {@return the item that will be in the bottom input grindstone slot after the event}
         public ItemStack getNewBottomItem() {
             return newBottom;
         }
 
-        /**
-         * Sets the itemstack in the top slot. <br>
-         * 
-         * @param newTop
-         */
+        /// Sets the itemstack in the top slot.
+        ///
+        /// @param newTop the item to put in the top input grindstone slot after the event
         public void setNewTopItem(ItemStack newTop) {
             this.newTop = newTop;
         }
 
-        /**
-         * Sets the itemstack in the bottom slot. <br>
-         * 
-         * @param newBottom
-         */
+        /// Sets the itemstack in the bottom slot.
+        ///
+        /// @param newBottom the item to put in the bottom input grindstone slot after the event
         public void setNewBottomItem(ItemStack newBottom) {
             this.newBottom = newBottom;
         }
 
-        /**
-         * This is the experience amount that will be returned by the event. <br>
-         * 
-         * @return The experience amount given to the player. <br>
-         */
+        /// This is initially the amount set in [OnPlaceItem], or the amount determined by vanilla if no custom amount applies.
+        ///
+        /// @return the experience amount given to the player
+        @Override
         public int getXp() {
             return super.getXp();
         }
 
-        /**
-         * {@return an accessor for the grindstone's level and position}
-         */
+        /// {@return an accessor for the grindstone's level and position}
         public ContainerLevelAccess getContainerAccess() {
             return this.access;
         }
 
-        /**
-         * {@return the player currently using the grindstone}
-         */
+        /// {@return the player currently using the grindstone}
         public Player getPlayer() {
             return this.player;
         }
