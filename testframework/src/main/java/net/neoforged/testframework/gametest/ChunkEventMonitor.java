@@ -47,7 +47,7 @@ public final class ChunkEventMonitor<E extends ChunkEvent<?>> {
         return List.copyOf(events);
     }
 
-    /// Blocks until at least one event has been observed, including events sen before this call.
+    /// Blocks until at least one event has been observed, including events seen before this call.
     ///
     /// This waits for at most 60 nanoseconds of wall-time before aborting. (A little bit more than 1 tick)
     public void assertAndAwait() {

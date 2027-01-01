@@ -78,32 +78,32 @@ public final class EntityItemDropHarness {
         return this;
     }
 
-    /// Allows equipment in `slot`] to drop even without a player kill.
-    /// Sets `canDrop` on the [GetEquipmentDropChanceEvent] for `slot`]. Whether it actually drops
+    /// Allows equipment in `slot` to drop even without a player kill.
+    /// Sets `canDrop` on the [GetEquipmentDropChanceEvent] for `slot`. Whether it actually drops
     /// still depends on its drop chance, and it is not preserved - pair with [preserve] for that.
     public EntityItemDropHarness drop(EquipmentSlot slot) {
         return eventBased(slot, event -> event.setCanDrop(true));
     }
 
-    /// Marks equipment in `slot`] as preserved, so it drops undamaged instead of taking vanilla's
-    /// random damage. Sets `preserved` on the [GetEquipmentDropChanceEvent] for `slot`]; it does not
+    /// Marks equipment in `slot` as preserved, so it drops undamaged instead of taking vanilla's
+    /// random damage. Sets `preserved` on the [GetEquipmentDropChanceEvent] for `slot`; it does not
     /// make the item drop by itself - pair with [drop] to allow dropping without a player kill.
     public EntityItemDropHarness preserve(EquipmentSlot slot) {
         return eventBased(slot, event -> event.setPreserved(true));
     }
 
-    /// Overrides the drop chance used for equipment in `slot`] when it drops.
-    /// Sets the chance on the [GetEquipmentDropChanceEvent] for `slot`]. Changes only the chance -
+    /// Overrides the drop chance used for equipment in `slot` when it drops.
+    /// Sets the chance on the [GetEquipmentDropChanceEvent] for `slot`. Changes only the chance -
     /// it does not preserve the item or let it drop without a player kill; use [preserve] and [drop]
     /// for those.
     public EntityItemDropHarness eventBasedChance(EquipmentSlot slot, float chance) {
         return eventBased(slot, event -> event.setChance(chance));
     }
 
-    /// Applies `eventHandler` to the [GetEquipmentDropChanceEvent] fired for equipment in `slot`]
+    /// Applies `eventHandler` to the [GetEquipmentDropChanceEvent] fired for equipment in `slot`
     /// on this mob, at drop time. This is the general form behind [drop], [preserve] and
     /// [eventBasedChance]. Like the event itself, it only applies when the mob's drop chance for
-    /// `slot`] is not zero.
+    /// `slot` is not zero.
     public EntityItemDropHarness eventBased(EquipmentSlot slot, Consumer<GetEquipmentDropChanceEvent> eventHandler) {
         helper.<GetEquipmentDropChanceEvent>addTemporaryListener(event -> {
             if (event.getEntity() == mob && event.getSlot() == slot) {

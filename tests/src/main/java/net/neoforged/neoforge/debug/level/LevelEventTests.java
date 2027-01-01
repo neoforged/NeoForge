@@ -233,8 +233,8 @@ public class LevelEventTests {
             chunkSource.addTicketAndLoadWithRadius(ticket, pos, 0);
 
             monitor.assertAndAwait();
-            helper.assertValueEqual(monitor.events().size(), 1, "Expected one load event for the monitored chunk");
-            helper.assertTrue(other.events().isEmpty(), "A different chunk's monitor must not observe the load");
+            helper.assertValueEqual(monitor.events().size(), 1, "one load event for the monitored chunk");
+            helper.assertTrue(other.events().isEmpty(), "Expected that a different chunk's monitor not observe the load");
             helper.succeed();
         });
     }
