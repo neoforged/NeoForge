@@ -405,6 +405,7 @@ public class LivingEntityEventTests {
             EntityItemDropHarness guaranteed = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
             // non-standard helmet so we know we added it
             guaranteed.equip(EquipmentSlot.HEAD, Items.TURTLE_HELMET);
+            guaranteed.dropChance(EquipmentSlot.HEAD, 1f);
             guaranteed.drop(EquipmentSlot.HEAD);
             guaranteed.preserve(EquipmentSlot.HEAD); //No damage applied.
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -413,28 +414,28 @@ public class LivingEntityEventTests {
 
             // guaranteed drop, but the player holds an anvil - the event reduces the drop chance to 0
             EntityItemDropHarness zeroed = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
-            zeroed.equip(EquipmentSlot.HEAD, Items.TURTLE_HELMET);
+            zeroed.equip(EquipmentSlot.HEAD, Items.IRON_HELMET);
             zeroed.guaranteedDrop(EquipmentSlot.HEAD);
             zeroed.eventBasedChance(EquipmentSlot.HEAD, 0f);
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ANVIL));
             zeroed.killByPlayer(player);
-            zeroed.assertNotDropped(Items.TURTLE_HELMET);
+            zeroed.assertNotDropped(Items.IRON_HELMET);
 
             // guaranteed drop, without the player - the event increases the drop chance to 100%
             EntityItemDropHarness oned = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
-            oned.equip(EquipmentSlot.HEAD, Items.TURTLE_HELMET);
+            oned.equip(EquipmentSlot.HEAD, Items.GOLDEN_HELMET);
             oned.preserve(EquipmentSlot.HEAD);
             oned.eventBasedChance(EquipmentSlot.HEAD, 1f);
             oned.drop(EquipmentSlot.HEAD);
             oned.killWithoutPlayer(nonPlayerKill);
-            oned.assertNotDropped(Items.TURTLE_HELMET);
+            oned.assertDropped(Items.GOLDEN_HELMET);
 
             // killing with no player means no drops, despite the 100% drop chance
             EntityItemDropHarness noPlayer = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
-            noPlayer.equip(EquipmentSlot.HEAD, Items.TURTLE_HELMET);
+            noPlayer.equip(EquipmentSlot.HEAD, Items.DIAMOND_HELMET);
             noPlayer.dropChance(EquipmentSlot.HEAD, 1.0f);
             noPlayer.killWithoutPlayer(nonPlayerKill);
-            noPlayer.assertNotDropped(Items.TURTLE_HELMET);
+            noPlayer.assertNotDropped(Items.DIAMOND_HELMET);
 
             helper.succeed();
         });
