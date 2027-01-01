@@ -22,6 +22,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.references.BlockItemId;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -484,6 +485,8 @@ public class DeferredRegister<T> {
         /**
          * Adds a new simple {@link BlockItem} for the given {@link Block} to the list of entries to be registered and
          * returns a {@link DeferredItem} that will be populated with the created item automatically.
+         * 
+         * @implSpec Matches the properties specified by {@link net.minecraft.world.item.Items#registerBlock(BlockItemId, Block, BiFunction, Item.Properties)}
          *
          * @param name       The new item's name. It will automatically have the {@linkplain #getNamespace() namespace} prefixed.
          * @param block      The supplier for the block to create a {@link BlockItem} for.
@@ -496,7 +499,7 @@ public class DeferredRegister<T> {
          * @see #registerSimpleBlockItem(Holder)
          */
         public DeferredItem<BlockItem> registerSimpleBlockItem(String name, Supplier<? extends Block> block, Supplier<Item.Properties> properties) {
-            return this.registerItem(name, props -> new BlockItem(block.get(), props), () -> properties.get().useBlockDescriptionPrefix());
+            return this.registerItem(name, props -> new BlockItem(block.get(), props), () -> properties.get().useBlockDescriptionPrefix().requiredFeatures(block.get().requiredFeatures()));
         }
 
         /**
