@@ -21,17 +21,20 @@
  
      private LootPool(
          List<LootPoolEntryContainer> entries,
-@@ -49,7 +_,9 @@
+@@ -49,8 +_,11 @@
          Optional<Holder<LootItemFunction>> modifier,
          Holder<ContextIntProvider> rolls,
          Holder<ContextFloatProvider> bonusRolls
 +        , Optional<String> name
      ) {
+-        this.entries = entries;
 +        this.name = name.orElse(null);
-         this.entries = entries;
++        // Neo: copy into a mutable list so entries can be added or removed
++        this.entries = Lists.newArrayList(entries);
          this.condition = condition;
          this.modifier = modifier;
-@@ -110,6 +_,59 @@
+         this.rolls = rolls;
+@@ -110,6 +_,90 @@
          Validatable.validateHolder(output, "bonus_rolls", this.bonusRolls);
      }
  
@@ -86,6 +89,37 @@
 +    public void setBonusRolls(Holder<ContextFloatProvider> bonusRolls) {
 +        this.checkFrozen();
 +        this.bonusRolls = bonusRolls;
++    }
++
++    /// Neo: {@return an unmodifiable view of the entries of this loot pool}
++    public List<LootPoolEntryContainer> getEntries() {
++        return java.util.Collections.unmodifiableList(this.entries);
++    }
++
++    /// Neo: add the given entry to the end of this loot pool
++    ///
++    /// @throws RuntimeException if this loot pool is frozen
++    public void addEntry(LootPoolEntryContainer entry) {
++        this.checkFrozen();
++        this.entries.add(java.util.Objects.requireNonNull(entry));
++    }
++
++    /// Neo: remove the given entry from this loot pool
++    ///
++    /// @return `true` if the entry was part of this loot pool
++    /// @throws RuntimeException if this loot pool is frozen
++    public boolean removeEntry(LootPoolEntryContainer entry) {
++        this.checkFrozen();
++        return this.entries.remove(entry);
++    }
++
++    /// Neo: remove all entries of this loot pool that match the given predicate
++    ///
++    /// @return `true` if any entry was removed
++    /// @throws RuntimeException if this loot pool is frozen
++    public boolean removeEntriesIf(java.util.function.Predicate<? super LootPoolEntryContainer> filter) {
++        this.checkFrozen();
++        return this.entries.removeIf(filter);
 +    }
 +
      public static LootPool.Builder lootPool() {
