@@ -15,6 +15,7 @@ import com.google.common.graph.Graph;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
@@ -229,14 +230,13 @@ import net.neoforged.neoforge.resource.NeoForgeReloadListeners;
 import net.neoforged.neoforge.resource.ResourcePackLoader;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.Marker;
-import org.apache.logging.log4j.MarkerManager;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.Marker;
+import org.slf4j.MarkerFactory;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
@@ -247,8 +247,8 @@ public class CommonHooks {
             .<Identifier, Boolean>comparing(location -> !location.getNamespace().equals(Identifier.DEFAULT_NAMESPACE))
             .thenComparing(Identifier::compareNamespaced);
 
-    private static final Logger LOGGER = LogManager.getLogger();
-    private static final Marker WORLDPERSISTENCE = MarkerManager.getMarker("WP");
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Marker WORLDPERSISTENCE = MarkerFactory.getMarker("WP");
 
     public static boolean canContinueUsing(ItemStack from, ItemStack to) {
         if (!from.isEmpty() && !to.isEmpty()) {
@@ -1688,7 +1688,7 @@ public class CommonHooks {
         if (DevUtil.IS_RUNNING_IN_IDE) {
             throw new IllegalStateException(message.toString());
         } else {
-            LOGGER.warn(message);
+            LOGGER.warn(message.toString());
         }
     }
 
