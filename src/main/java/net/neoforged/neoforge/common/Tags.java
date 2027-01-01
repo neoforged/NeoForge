@@ -1351,11 +1351,10 @@ public class Tags {
          */
         public static final TagKey<DamageType> IS_ENVIRONMENT = neoforgeTag("is_environment");
 
-        /**
-         * Damage types representing physical damage.<br>
-         * These are types that do not fit other #is_x tags (except #is_fall)
-         * and would meet the general definition of physical damage.
-         */
+        /// Damage types representing physical damage.
+        ///
+        /// Physical damage is classified as "Contact based non-elemental damage"
+        /// Elemental is classified as anything magical (ender\_pearl, poison, dragon\_breath, etc.), fire (campfire, lava, on\_fire, etc), lightning (lightning\_bolt), wind (wind\_charge), explosion (explosion, player\_explosion), sound (sonic\_boom), freezing (freeze) etc.
         public static final TagKey<DamageType> IS_PHYSICAL = neoforgeTag("is_physical");
 
         /**
@@ -1371,6 +1370,9 @@ public class Tags {
          * @see GameRenderer#bobHurt
          */
         public static final TagKey<DamageType> NO_FLINCH = neoforgeTag("no_flinch");
+
+        /// Damage types representing direct melee attack.
+        public static final TagKey<DamageType> IS_MELEE = neoforgeTag("is_melee");
 
         private static TagKey<DamageType> neoforgeTag(String name) {
             return TagKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath("neoforge", name));

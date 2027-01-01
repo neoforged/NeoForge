@@ -4,6 +4,8 @@
     "minecraft:indirect_magic",
     "minecraft:thorns",
     "minecraft:dragon_breath",
+    "minecraft:ender_pearl",
+    "minecraft:sonic_boom",
     "#neoforge:is_poison",
     "#neoforge:is_wither"
   ]
