@@ -70,7 +70,7 @@ import org.slf4j.Logger;
 
 @Mod(LoginPacketSplitTest.MOD_ID)
 public class LoginPacketSplitTest {
-    public static final Logger LOG = LogUtils.getLogger();
+    private static final Logger LOG = LogUtils.getLogger();
     public static final String MOD_ID = "login_packet_split_test";
     public static final boolean ENABLED = false;
     private static final Gson GSON = new Gson();

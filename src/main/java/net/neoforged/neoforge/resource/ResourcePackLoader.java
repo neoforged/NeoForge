@@ -8,6 +8,7 @@ package net.neoforged.neoforge.resource;
 import com.google.common.collect.Sets;
 import com.google.gson.JsonParseException;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -58,16 +59,15 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 import net.neoforged.neoforgespi.language.IModInfo;
 import net.neoforged.neoforgespi.locating.IModFile;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.jetbrains.annotations.ApiStatus;
+import org.slf4j.Logger;
 
 public class ResourcePackLoader {
     public static final String MOD_DATA_ID = "mod_data";
     public static final String MOD_RESOURCES_ID = "mod_resources";
     private static Map<IModFile, Pack.ResourcesSupplier> modResourcePacks;
-    private static final Logger LOGGER = LogManager.getLogger();
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final PackSelectionConfig MOD_PACK_SELECTION_CONFIG = new PackSelectionConfig(false, Pack.Position.TOP, false);
 
     public static Optional<Pack.ResourcesSupplier> getPackFor(String modId) {
