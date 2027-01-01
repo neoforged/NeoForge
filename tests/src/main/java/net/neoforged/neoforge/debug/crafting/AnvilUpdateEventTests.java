@@ -134,6 +134,30 @@ public class AnvilUpdateEventTests {
 
     @GameTest
     @EmptyTemplate
+    @TestHolder(description = "Custom output with zero xp cost can be taken")
+    static void zeroCostOutputCanBeTakenTest(DynamicTest test) {
+        test.whenEnabled(listeners -> listeners.forge().addListener((AnvilUpdateEvent e) -> {
+            e.setOutput(new ItemStack(Items.COBBLESTONE));
+            e.setXpCost(0);
+        }));
+
+        withAnvil(test, ctx -> {
+            ctx.player.getInventory().setItem(INVENTORY_SLOT_FIRST, sampleStack().copy());
+            ctx.player.getInventory().setItem(INVENTORY_SLOT_SECOND, sampleStack().copy());
+
+            moveItemsToInputs(ctx.menu, ctx.player);
+            ctx.helper.assertValueEqual(0, ctx.menu.getCost(), "Cost override not applied");
+            ctx.helper.assertTrue(
+                    ctx.menu.getSlot(MENU_SLOT_RESULT).mayPickup(ctx.player),
+                    "Expected output with zero xp cost to be takeable");
+
+            clearInputs(ctx.menu, ctx.player);
+            ctx.helper.succeed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate
     @TestHolder(description = "Cancelled event clears output")
     static void cancelClearsOutputTest(DynamicTest test) {
         AtomicBoolean cancel = new AtomicBoolean(false);
