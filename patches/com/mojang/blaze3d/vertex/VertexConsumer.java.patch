@@ -19,7 +19,7 @@
              Vector3f pos = matrix.transformPosition(position, new Vector3f());
              float u = UVPair.unpackU(packedUv);
              float v = UVPair.unpackV(packedUv);
-+            applyBakedNormals(normal, quad.bakedNormals(), vertex, pose.normal()); // Neo: apply baked normals from the quad
++            applyBakedNormals(normal, quad.bakedNormals(), vertex, pose); // Neo: apply baked normals from the quad
              this.addVertex(pos.x(), pos.y(), pos.z(), vertexColor, u, v, instance.overlayCoords(), light, normal.x(), normal.y(), normal.z());
          }
      }
