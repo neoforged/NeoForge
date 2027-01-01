@@ -11,8 +11,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.commands.TimeCommand;
 import net.minecraft.tags.*;
 import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.DyeColor;
@@ -1345,17 +1345,16 @@ public class Tags {
          * Damage types representing environmental damage, such as fire, lava, magma, cactus, lightning, etc.
          */
         public static final TagKey<DamageType> IS_ENVIRONMENT = neoforgeTag("is_environment");
-
         /// Damage types representing physical damage.
         ///
         /// Physical damage is classified as "Contact based non-elemental damage"
-        /// Elemental is classified as anything magical (See [#minecraft:witch_resistant_to][DamageTypeTags#WITCH_RESISTANT_TO] and [neoforge:magic](#IS_MAGIC)),
-        /// fire (See [#minecraft:is_fire][DamageTypeTags#IS_FIRE]),
-        /// lightning (See [#minecraft:is_lightning][DamageTypeTags#IS_LIGHTNING]),
-        ///  wind (See [wind_charge][net.minecraft.world.damagesource.DamageTypes#WIND_CHARGE]),
-        ///  explosion (See [#minecraft:is_explosion][DamageTypeTags#IS_EXPLOSION]),
-        ///  sound (See [sonic_boom][net.minecraft.world.damagesource.DamageTypes#SONIC_BOOM]),
-        ///  freezing (See [#minecraft:is_freezing][DamageTypeTags#IS_FREEZING]) etc.
+        /// Elemental is classified as anything magical ([DamageTypeTags#WITCH_RESISTANT_TO] and [Tags.DamageTypes#IS_MAGIC]),
+        /// fire ([DamageTypeTags#IS_FIRE]),
+        /// lightning ([DamageTypeTags#IS_LIGHTNING]),
+        ///  wind ([DamageTypes.WIND_CHARGE][net.minecraft.world.damagesource.DamageTypes#WIND_CHARGE]),
+        ///  explosion ([DamageTypeTags#IS_EXPLOSION]),
+        ///  sound ([DamageTypes.SONIC_BOOM][net.minecraft.world.damagesource.DamageTypes#SONIC_BOOM]),
+        ///  freezing ([DamageTypeTags#IS_FREEZING]) etc.
         public static final TagKey<DamageType> IS_PHYSICAL = neoforgeTag("is_physical");
 
         /**
@@ -1371,8 +1370,10 @@ public class Tags {
          * @see GameRenderer#bobHurt
          */
         public static final TagKey<DamageType> NO_FLINCH = neoforgeTag("no_flinch");
-
-        /// Damage types representing direct melee attack.
+        /// Damage types representing direct melee attack. <br>
+        /// Typically these types are used with [DamageSource#isDirect()]
+        ///
+        /// See also [DamageTypeTags#IS_PROJECTILE] as a similar concept.
         public static final TagKey<DamageType> IS_MELEE = neoforgeTag("is_melee");
 
         private static TagKey<DamageType> neoforgeTag(String name) {
