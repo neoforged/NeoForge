@@ -48,6 +48,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -219,6 +220,19 @@ public class ExtendedGameTestHelper extends GameTestHelper {
     /// Monitors unload events for an absolute chunk position until this test ends.
     public ChunkEventMonitor<ChunkEvent.Unload> createChunkUnloadMonitor(ChunkPos pos) {
         return new ChunkEventMonitor<>(this, pos, ChunkEvent.Unload.class, true);
+    }
+
+    /// Creates an [EntityItemDropHarness] for a mob of [type] spawned at [pos] with free will disabled.
+    /// The drops it produces are captured and, by default, removed from the world.
+    public <E extends Mob> EntityItemDropHarness createEntityItemDropHarness(EntityType<E> type, BlockPos pos) {
+        return createEntityItemDropHarness(type, pos, true);
+    }
+
+    /// Creates an [EntityItemDropHarness] for a mob of [type] spawned at [pos] with free will disabled.
+    /// When [removeFromWorld] is false the dropped items are also left spawned in the world, so they stay
+    /// visible to world-scan assertions such as [net.minecraft.gametest.framework.GameTestHelper.assertItemEntityPresent].
+    public <E extends Mob> EntityItemDropHarness createEntityItemDropHarness(EntityType<E> type, BlockPos pos, boolean removeFromWorld) {
+        return new EntityItemDropHarness(this, spawnWithNoFreeWill(type, pos), removeFromWorld);
     }
 
     public <T> ParametrizedGameTestSequence<T> startSequence(Supplier<T> value) {
