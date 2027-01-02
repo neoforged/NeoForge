@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
@@ -26,6 +27,7 @@ import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.player.Player;
@@ -34,9 +36,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.MutableDataComponentHolder;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -47,94 +51,91 @@ import org.jspecify.annotations.Nullable;
  * <p>Most methods in this class are adapted from {@link ItemStack}.
  */
 public final class FluidStack implements MutableDataComponentHolder, FluidInstance {
-    /**
-     * A standard map codec for fluid stacks that does not accept empty stacks.
-     */
-    public static final MapCodec<FluidStack> MAP_CODEC = MapCodec.recursive(
-            "FluidStack",
-            c -> RecordCodecBuilder.mapCodec(
-                    instance -> instance.group(
-                            FLUID_HOLDER_CODEC_WITH_BOUND_COMPONENTS.fieldOf(FIELD_ID).forGetter(FluidStack::typeHolder),
-                            ExtraCodecs.POSITIVE_INT.fieldOf(FIELD_AMOUNT).forGetter(FluidStack::getAmount), // note: no .orElse(1) compared to ItemStack
-                            DataComponentPatch.CODEC.optionalFieldOf(FIELD_COMPONENTS, DataComponentPatch.EMPTY)
-                                    .forGetter(stack -> stack.components.asPatch()))
-                            .apply(instance, FluidStack::new)));
-    /**
-     * A standard codec for fluid stacks that does not accept empty stacks.
-     */
+    /// A standard map codec for fluid stacks that does not accept empty stacks.
+    /// 
+    /// @apiNote Fluid equivalent of [ItemStack#MAP_CODEC]
+    public static final MapCodec<FluidStack> MAP_CODEC = MapCodec.recursive("FluidStack", _ -> RecordCodecBuilder.mapCodec(instance -> instance.group(
+            FLUID_HOLDER_CODEC_WITH_BOUND_COMPONENTS.fieldOf(FIELD_ID).forGetter(FluidStack::typeHolder),
+            ExtraCodecs.POSITIVE_INT.fieldOf(FIELD_AMOUNT).forGetter(FluidStack::getAmount), // note: no .orElse(1) compared to ItemStack
+            DataComponentPatch.CODEC.optionalFieldOf(FIELD_COMPONENTS, DataComponentPatch.EMPTY)
+                    .forGetter(stack -> stack.components.asPatch()))
+            .apply(instance, FluidStack::new)));
+    /// A standard codec for fluid stacks that does not accept empty stacks.
+    /// 
+    /// @apiNote Fluid equivalent of [ItemStack#CODEC]
     public static final Codec<FluidStack> CODEC = Codec.lazyInitialized(MAP_CODEC::codec);
-
-    /**
-     * A standard codec for fluid stacks that always deserializes with a fixed amount,
-     * and does not accept empty stacks.
-     *
-     * <p>Fluid equivalent of {@link ItemStack#SINGLE_ITEM_CODEC}.
-     */
-    public static Codec<FluidStack> fixedAmountCodec(int amount) {
-        return Codec.lazyInitialized(
-                () -> RecordCodecBuilder.create(
-                        instance -> instance.group(
-                                FLUID_HOLDER_CODEC.fieldOf(FIELD_ID).forGetter(FluidStack::typeHolder),
-                                DataComponentPatch.CODEC.optionalFieldOf(FIELD_COMPONENTS, DataComponentPatch.EMPTY)
-                                        .forGetter(stack -> stack.components.asPatch()))
-                                .apply(instance, (holder, patch) -> new FluidStack(holder, amount, patch))));
-    }
-
-    /**
-     * A standard codec for fluid stacks that accepts empty stacks, serializing them as {@code {}}.
-     */
+    /// A standard codec for fluid stacks that accepts empty stacks, serializing them as `{}`.
+    /// 
+    /// @apiNote Fluid equivalent of [ItemStack#OPTIONAL_CODEC]
     public static final Codec<FluidStack> OPTIONAL_CODEC = ExtraCodecs.optionalEmptyMap(CODEC)
             .xmap(optional -> optional.orElse(FluidStack.EMPTY), stack -> stack.isEmpty() ? Optional.empty() : Optional.of(stack));
-    /**
-     * A stream codec for fluid stacks that accepts empty stacks.
-     */
-    public static final StreamCodec<RegistryFriendlyByteBuf, FluidStack> OPTIONAL_STREAM_CODEC = new StreamCodec<>() {
-        @Override
-        public FluidStack decode(RegistryFriendlyByteBuf buf) {
-            int amount = buf.readVarInt();
-            if (amount <= 0) {
-                return FluidStack.EMPTY;
-            } else {
-                Holder<Fluid> holder = FLUID_HOLDER_STREAM_CODEC.decode(buf);
-                DataComponentPatch patch = DataComponentPatch.STREAM_CODEC.decode(buf);
-                return new FluidStack(holder, amount, patch);
-            }
-        }
-
-        @Override
-        public void encode(RegistryFriendlyByteBuf buf, FluidStack stack) {
-            if (stack.isEmpty()) {
-                buf.writeVarInt(0);
-            } else {
-                buf.writeVarInt(stack.getAmount());
-                FLUID_HOLDER_STREAM_CODEC.encode(buf, stack.typeHolder());
-                DataComponentPatch.STREAM_CODEC.encode(buf, stack.components.asPatch());
-            }
-        }
-    };
-    /**
-     * A stream codec for fluid stacks that does not accept empty stacks.
-     */
+    /// A stream codec for fluid stacks that accepts empty stacks.
+    /// 
+    /// @apiNote Fluid equivalent of [ItemStack#OPTIONAL_STREAM_CODEC]
+    public static final StreamCodec<RegistryFriendlyByteBuf, FluidStack> OPTIONAL_STREAM_CODEC = createOptionalStreamCodec(DataComponentPatch.STREAM_CODEC);
+    /// A stream codec for untrusted fluid stacks that accepts empty stacks.
+    /// 
+    /// @apiNote Fluid equivalent of [ItemStack#OPTIONAL_UNTRUSTED_STREAM_CODEC]
+    public static final StreamCodec<RegistryFriendlyByteBuf, FluidStack> OPTIONAL_UNTRUSTED_STREAM_CODEC = createOptionalStreamCodec(DataComponentPatch.DELIMITED_STREAM_CODEC);
+    /// A stream codec for fluid stacks that does not accept empty stacks.
+    /// 
+    /// @apiNote Fluid equivalent of [ItemStack#STREAM_CODEC]
     public static final StreamCodec<RegistryFriendlyByteBuf, FluidStack> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public FluidStack decode(RegistryFriendlyByteBuf buf) {
             FluidStack stack = FluidStack.OPTIONAL_STREAM_CODEC.decode(buf);
             if (stack.isEmpty()) {
                 throw new DecoderException("Empty FluidStack not allowed");
-            } else {
-                return stack;
             }
+            return stack;
         }
 
         @Override
         public void encode(RegistryFriendlyByteBuf buf, FluidStack stack) {
             if (stack.isEmpty()) {
                 throw new EncoderException("Empty FluidStack not allowed");
-            } else {
-                FluidStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
             }
+            FluidStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
         }
     };
+    /// A stream codec for a list of fluid stacks that may contain empty stacks.
+    /// 
+    /// @apiNote Fluid equivalent of [ItemStack#OPTIONAL_LIST_STREAM_CODEC]
+    public static final StreamCodec<RegistryFriendlyByteBuf, List<FluidStack>> OPTIONAL_LIST_STREAM_CODEC = OPTIONAL_STREAM_CODEC.apply(
+            ByteBufCodecs.collection(NonNullList::createWithCapacity));
+
+    /// @apiNote Fluid equivalent of [ItemStack#createOptionalStreamCodec(StreamCodec)]
+    private static StreamCodec<RegistryFriendlyByteBuf, FluidStack> createOptionalStreamCodec(StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> patchCodec) {
+        return new StreamCodec<>() {
+            @Override
+            public FluidStack decode(RegistryFriendlyByteBuf input) {
+                int amount = input.readVarInt();
+                if (amount <= 0) {
+                    return FluidStack.EMPTY;
+                }
+                Holder<Fluid> holder = FLUID_HOLDER_STREAM_CODEC.decode(input);
+                DataComponentPatch patch = patchCodec.decode(input);
+                return new FluidStack(holder, amount, patch);
+            }
+
+            @Override
+            public void encode(RegistryFriendlyByteBuf output, FluidStack stack) {
+                if (stack.isEmpty()) {
+                    output.writeVarInt(0);
+                } else {
+                    output.writeVarInt(stack.getAmount());
+                    FLUID_HOLDER_STREAM_CODEC.encode(output, stack.typeHolder());
+                    patchCodec.encode(output, stack.components.asPatch());
+                }
+            }
+        };
+    }
+
+    /// @apiNote Fluid equivalent of [ItemStack#validatedStreamCodec(StreamCodec)]
+    public static StreamCodec<RegistryFriendlyByteBuf, FluidStack> validatedStreamCodec(StreamCodec<RegistryFriendlyByteBuf, FluidStack> codec) {
+        return NeoForgeStreamCodecs.validatedStreamCodec(codec, CODEC, FluidStack::isEmpty);
+    }
+
     public static final FluidStack EMPTY = new FluidStack(null);
     private int amount;
     private final @Nullable Holder<Fluid> fluid;
@@ -196,7 +197,7 @@ public final class FluidStack implements MutableDataComponentHolder, FluidInstan
      * Checks if this fluid stack is empty.
      */
     public boolean isEmpty() {
-        return this == EMPTY || fluid.value() == Fluids.EMPTY || this.amount <= 0;
+        return this == EMPTY || fluid.is(FluidIds.EMPTY) || this.amount <= 0;
     }
 
     /**

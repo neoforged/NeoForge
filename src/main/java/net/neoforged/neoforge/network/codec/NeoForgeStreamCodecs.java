@@ -5,38 +5,19 @@
 
 package net.neoforged.neoforge.network.codec;
 
+import com.mojang.serialization.Codec;
+import io.netty.handler.codec.DecoderException;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
-import net.minecraft.core.Registry;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.util.NullOps;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.Lazy;
 
 public final class NeoForgeStreamCodecs {
-    public static final StreamCodec<FriendlyByteBuf, byte[]> UNBOUNDED_BYTE_ARRAY = new StreamCodec<>() {
-        public byte[] decode(FriendlyByteBuf buf) {
-            return buf.readByteArray();
-        }
-
-        public void encode(FriendlyByteBuf buf, byte[] data) {
-            buf.writeByteArray(data);
-        }
-    };
-
-    public static final StreamCodec<FriendlyByteBuf, ChunkPos> CHUNK_POS = new StreamCodec<>() {
-        @Override
-        public ChunkPos decode(FriendlyByteBuf buf) {
-            return buf.readChunkPos();
-        }
-
-        @Override
-        public void encode(FriendlyByteBuf buf, ChunkPos pos) {
-            buf.writeChunkPos(pos);
-        }
-    };
-
     public static <B, V> StreamCodec<B, V> lazy(Supplier<StreamCodec<B, V>> streamCodecSupplier) {
         return new LazyStreamCodec<>(streamCodecSupplier);
     }
@@ -59,33 +40,27 @@ public final class NeoForgeStreamCodecs {
         }
     }
 
-    public static <B extends FriendlyByteBuf, V extends Enum<V>> StreamCodec<B, V> enumCodec(Class<V> enumClass) {
+    /// Based on vanilla's [ItemStack#validatedStreamCodec(StreamCodec)]
+    /// 
+    /// @param streamCodec        Stream codec to validate.
+    /// @param codec              Codec to use to validate the stream codec's output.
+    /// @param noValidationNeeded Check to see if validation can be skipped (for example if the object is empty)
+    public static <V> StreamCodec<RegistryFriendlyByteBuf, V> validatedStreamCodec(StreamCodec<? super RegistryFriendlyByteBuf, V> streamCodec, Codec<V> codec,
+            Predicate<V> noValidationNeeded) {
         return new StreamCodec<>() {
             @Override
-            public V decode(B buf) {
-                return buf.readEnum(enumClass);
+            public V decode(RegistryFriendlyByteBuf input) {
+                V value = streamCodec.decode(input);
+                if (!noValidationNeeded.test(value)) {
+                    RegistryOps<Unit> ops = input.registries().createSerializationContext(NullOps.INSTANCE);
+                    codec.encodeStart(ops, value).getOrThrow(DecoderException::new);
+                }
+                return value;
             }
 
             @Override
-            public void encode(B buf, V value) {
-                buf.writeEnum(value);
-            }
-        };
-    }
-
-    /**
-     * Creates a stream codec to encode and decode a {@link ResourceKey} that identifies a registry.
-     */
-    public static <B extends FriendlyByteBuf> StreamCodec<B, ResourceKey<? extends Registry<?>>> registryKey() {
-        return new StreamCodec<>() {
-            @Override
-            public ResourceKey<? extends Registry<?>> decode(B buf) {
-                return ResourceKey.createRegistryKey(buf.readIdentifier());
-            }
-
-            @Override
-            public void encode(B buf, ResourceKey<? extends Registry<?>> value) {
-                buf.writeIdentifier(value.identifier());
+            public void encode(RegistryFriendlyByteBuf output, V value) {
+                streamCodec.encode(output, value);
             }
         };
     }

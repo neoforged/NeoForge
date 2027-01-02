@@ -16,7 +16,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -26,7 +25,7 @@ public record KnownRegistryDataMapsReplyPayload(
     public static final StreamCodec<FriendlyByteBuf, KnownRegistryDataMapsReplyPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.map(
                     Maps::newHashMapWithExpectedSize,
-                    NeoForgeStreamCodecs.registryKey(),
+                    ResourceKey.REGISTRY_STREAM_CODEC,
                     Identifier.STREAM_CODEC.apply(ByteBufCodecs.collection(ArrayList::new))),
             KnownRegistryDataMapsReplyPayload::dataMaps,
             KnownRegistryDataMapsReplyPayload::new);

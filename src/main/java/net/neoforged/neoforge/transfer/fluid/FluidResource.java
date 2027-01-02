@@ -6,6 +6,7 @@
 package net.neoforged.neoforge.transfer.fluid;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -18,11 +19,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidStackTemplate;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.resource.DataComponentHolderResource;
 import org.jspecify.annotations.Nullable;
@@ -32,32 +35,45 @@ import org.jspecify.annotations.Nullable;
  * Similar to a {@link FluidStack}, but immutable and without amount information.
  */
 public final class FluidResource implements DataComponentHolderResource<Fluid> {
-    /**
-     * The empty resource instance of a {@link FluidResource}
-     */
+    /// The empty resource instance of a [FluidResource]
     public static final FluidResource EMPTY = new FluidResource(FluidStack.EMPTY);
 
-    /**
-     * Codec for a fluid resource.
-     * Same format as {@link FluidStack#fixedAmountCodec}.
-     * Does <b>not</b> accept empty resources.
-     */
-    public static final Codec<FluidResource> CODEC = FluidStack.fixedAmountCodec(FluidInstance.BUCKET_VOLUME).xmap(FluidResource::of, resource -> resource.toStack(FluidInstance.BUCKET_VOLUME));
+    /// Codec for a fluid resource.
+    /// 
+    /// @apiNote Does **not** accept empty resources.
+    public static final Codec<FluidResource> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(i -> i.group(
+            FluidInstance.FLUID_HOLDER_CODEC_WITH_BOUND_COMPONENTS.fieldOf(FluidInstance.FIELD_ID).forGetter(FluidResource::typeHolder),
+            DataComponentPatch.CODEC.optionalFieldOf(FluidInstance.FIELD_COMPONENTS, DataComponentPatch.EMPTY).forGetter(FluidResource::getComponentsPatch))
+            .apply(i, FluidResource::of)));
 
-    /**
-     * Codec for a fluid resource. Same format as {@link #CODEC}, and also accepts empty resources.
-     */
+    /// Codec for a fluid resource. Same format as [#CODEC].
+    /// 
+    /// @apiNote Accepts empty resources.
     public static final Codec<FluidResource> OPTIONAL_CODEC = ExtraCodecs.optionalEmptyMap(CODEC).xmap(
             optional -> optional.orElse(FluidResource.EMPTY),
             resource -> resource.isEmpty() ? Optional.empty() : Optional.of(resource));
 
-    /**
-     * Stream codec for a fluid resource. Accepts empty resources.
-     */
-    public static final StreamCodec<RegistryFriendlyByteBuf, FluidResource> STREAM_CODEC = StreamCodec.composite(
-            FluidInstance.FLUID_HOLDER_STREAM_CODEC, FluidResource::typeHolder,
-            DataComponentPatch.STREAM_CODEC, FluidResource::getComponentsPatch,
-            FluidResource::of);
+    /// Stream codec for a fluid resource.
+    /// 
+    /// @apiNote Accepts empty resources.
+    public static final StreamCodec<RegistryFriendlyByteBuf, FluidResource> STREAM_CODEC = createOptionalStreamCodec(DataComponentPatch.STREAM_CODEC);
+
+    /// Stream codec for untrusted fluid resources.
+    /// 
+    /// @apiNote Accepts empty resources.
+    public static final StreamCodec<RegistryFriendlyByteBuf, FluidResource> UNTRUSTED_STREAM_CODEC = createOptionalStreamCodec(DataComponentPatch.DELIMITED_STREAM_CODEC);
+
+    private static StreamCodec<RegistryFriendlyByteBuf, FluidResource> createOptionalStreamCodec(StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> patchCodec) {
+        return StreamCodec.composite(
+                FluidInstance.FLUID_HOLDER_STREAM_CODEC, FluidResource::typeHolder,
+                patchCodec, FluidResource::getComponentsPatch,
+                FluidResource::of);
+    }
+
+    /// @apiNote Fluid resource equivalent of [ItemStack#validatedStreamCodec(StreamCodec)]
+    public static StreamCodec<RegistryFriendlyByteBuf, FluidResource> validatedStreamCodec(StreamCodec<RegistryFriendlyByteBuf, FluidResource> codec) {
+        return NeoForgeStreamCodecs.validatedStreamCodec(codec, CODEC, FluidResource::isEmpty);
+    }
 
     /**
      * Creates a {@link FluidResource} for the given fluid stack. Note the amount is lost.

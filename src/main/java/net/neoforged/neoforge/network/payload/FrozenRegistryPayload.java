@@ -23,10 +23,8 @@ import org.jetbrains.annotations.ApiStatus;
 public record FrozenRegistryPayload(Identifier registryName, RegistrySnapshot snapshot) implements CustomPacketPayload {
     public static final Type<FrozenRegistryPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "frozen_registry"));
     public static final StreamCodec<FriendlyByteBuf, FrozenRegistryPayload> STREAM_CODEC = StreamCodec.composite(
-            Identifier.STREAM_CODEC,
-            FrozenRegistryPayload::registryName,
-            RegistrySnapshot.STREAM_CODEC,
-            FrozenRegistryPayload::snapshot,
+            Identifier.STREAM_CODEC, FrozenRegistryPayload::registryName,
+            RegistrySnapshot.STREAM_CODEC, FrozenRegistryPayload::snapshot,
             FrozenRegistryPayload::new);
 
     @Override
