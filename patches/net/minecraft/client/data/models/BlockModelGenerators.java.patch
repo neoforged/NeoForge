@@ -1,17 +1,28 @@
 --- a/net/minecraft/client/data/models/BlockModelGenerators.java
 +++ b/net/minecraft/client/data/models/BlockModelGenerators.java
-@@ -4657,4 +_,14 @@
+@@ -4657,4 +_,25 @@
              return this;
          }
      }
++
++    /// Neo: variant of [#familyWithExistingFullBlock(Block, TextureMapping)] which uses the default cube texture mapping for the generated models.
++    public BlockModelGenerators.BlockFamilyProvider familyWithExistingFullBlock(Block fullBlock) {
++        return familyWithExistingFullBlock(fullBlock, TextureMapping.cube(fullBlock));
++    }
 +
 +    /// Neo: create a [BlockModelGenerators.BlockFamilyProvider] which re-uses the existing model of the given full
 +    /// block instead of creating a model and blockstate file for it. Intended for use cases where the full block is
 +    /// separately generated or otherwise exists such as when a dummy [BlockFamily] is used to create additional
 +    /// variants for existing vanilla block families.
-+    public BlockModelGenerators.BlockFamilyProvider familyWithExistingFullBlock(Block fullBlock) {
-+        var provider = new BlockModelGenerators.BlockFamilyProvider(TextureMapping.cube(fullBlock));
++    /// @param mapping must define the texture slots used by the models of the generated variants
++    public BlockModelGenerators.BlockFamilyProvider familyWithExistingFullBlock(Block fullBlock, TextureMapping mapping) {
++        var provider = new BlockModelGenerators.BlockFamilyProvider(mapping);
 +        provider.fullBlock = BlockModelGenerators.plainModel(ModelLocationUtils.getModelLocation(fullBlock));
 +        return provider;
++    }
++
++    /// Neo: alternative to vanilla's [#family(Block)] which uses the given model instead of looking it up in `TEXTURED_MODELS`.
++    public BlockModelGenerators.BlockFamilyProvider family(Block fullBlock, TexturedModel model) {
++        return new BlockModelGenerators.BlockFamilyProvider(model.getMapping()).fullBlock(fullBlock, model.getTemplate());
 +    }
  }
