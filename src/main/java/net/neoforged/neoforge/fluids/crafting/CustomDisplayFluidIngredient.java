@@ -30,10 +30,8 @@ public final class CustomDisplayFluidIngredient extends FluidIngredient {
                     .apply(instance, CustomDisplayFluidIngredient::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CustomDisplayFluidIngredient> STREAM_CODEC = StreamCodec.composite(
-            FluidIngredient.STREAM_CODEC,
-            CustomDisplayFluidIngredient::base,
-            SlotDisplay.STREAM_CODEC,
-            CustomDisplayFluidIngredient::display,
+            FluidIngredient.STREAM_CODEC, CustomDisplayFluidIngredient::base,
+            SlotDisplay.STREAM_CODEC, CustomDisplayFluidIngredient::display,
             CustomDisplayFluidIngredient::new);
 
     private final FluidIngredient base;

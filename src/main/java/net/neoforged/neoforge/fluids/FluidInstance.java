@@ -17,7 +17,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FluidIds;
 
 public interface FluidInstance extends TypedInstance<Fluid>, DataComponentGetter {
     /// The number of fluid units that a bucket represents.
@@ -28,7 +28,7 @@ public interface FluidInstance extends TypedInstance<Fluid>, DataComponentGetter
 
     Codec<Holder<Fluid>> FLUID_HOLDER_CODEC = BuiltInRegistries.FLUID
             .holderByNameCodec()
-            .validate(fluid -> fluid.is(Fluids.EMPTY.builtInRegistryHolder()) ? DataResult.error(() -> "Fluid must not be minecraft:empty") : DataResult.success(fluid));
+            .validate(fluid -> fluid.is(FluidIds.EMPTY) ? DataResult.error(() -> "Fluid must not be minecraft:empty") : DataResult.success(fluid));
 
     StreamCodec<RegistryFriendlyByteBuf, Holder<Fluid>> FLUID_HOLDER_STREAM_CODEC = ByteBufCodecs.holderRegistry(Registries.FLUID);
 

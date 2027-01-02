@@ -11,7 +11,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.registration.PayloadRegistration;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -28,7 +27,7 @@ public record ModdedNetworkQueryComponent(Identifier id, String version, Optiona
     public static final StreamCodec<FriendlyByteBuf, ModdedNetworkQueryComponent> STREAM_CODEC = StreamCodec.composite(
             Identifier.STREAM_CODEC, ModdedNetworkQueryComponent::id,
             ByteBufCodecs.STRING_UTF8, ModdedNetworkQueryComponent::version,
-            ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(PacketFlow.class)), ModdedNetworkQueryComponent::flow,
+            ByteBufCodecs.optional(ByteBufCodecs.enumCodec(PacketFlow.class, PacketFlow::ordinal)), ModdedNetworkQueryComponent::flow,
             ByteBufCodecs.BOOL, ModdedNetworkQueryComponent::optional,
             ModdedNetworkQueryComponent::new);
 

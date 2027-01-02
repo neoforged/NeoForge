@@ -42,10 +42,8 @@ public final class SizedIngredient {
             .apply(instance, SizedIngredient::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SizedIngredient> STREAM_CODEC = StreamCodec.composite(
-            Ingredient.CONTENTS_STREAM_CODEC,
-            SizedIngredient::ingredient,
-            ByteBufCodecs.VAR_INT,
-            SizedIngredient::count,
+            Ingredient.CONTENTS_STREAM_CODEC, SizedIngredient::ingredient,
+            ByteBufCodecs.VAR_INT, SizedIngredient::count,
             SizedIngredient::new);
 
     /**

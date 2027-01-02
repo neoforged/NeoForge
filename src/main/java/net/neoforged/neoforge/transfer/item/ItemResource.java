@@ -23,10 +23,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
 import net.neoforged.neoforge.transfer.resource.DataComponentHolderResource;
 import org.jspecify.annotations.Nullable;
@@ -38,36 +40,44 @@ import org.slf4j.Logger;
  */
 public final class ItemResource implements DataComponentHolderResource<Item> {
     private static final Logger LOGGER = LogUtils.getLogger();
-    /**
-     * The empty resource instance of a {@link ItemResource}
-     */
+    /// The empty resource instance of a [ItemResource]
     public static final ItemResource EMPTY = new ItemResource(ItemStack.EMPTY);
 
-    /**
-     * Codec for an item resource.
-     * Does <b>not</b> accept empty resources.
-     */
-    public static final Codec<ItemResource> CODEC = Codec.lazyInitialized(
-            () -> RecordCodecBuilder.create(
-                    i -> i.group(
-                            Item.CODEC.fieldOf("id").forGetter(ItemResource::typeHolder),
-                            DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(ItemResource::getComponentsPatch))
-                            .apply(i, ItemResource::of)));
+    /// Codec for an item resource.
+    /// 
+    /// @apiNote Does **not** accept empty resources.
+    public static final Codec<ItemResource> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(i -> i.group(
+            Item.CODEC_WITH_BOUND_COMPONENTS.fieldOf(ItemInstance.FIELD_ID).forGetter(ItemResource::typeHolder),
+            DataComponentPatch.CODEC.optionalFieldOf(ItemInstance.FIELD_COMPONENTS, DataComponentPatch.EMPTY).forGetter(ItemResource::getComponentsPatch))
+            .apply(i, ItemResource::of)));
 
-    /**
-     * Codec for an item resource. Same format as {@link #CODEC}, and also accepts empty resources.
-     */
+    /// Codec for an item resource. Same format as [#CODEC].
+    /// 
+    /// @apiNote Accepts empty resources.
     public static final Codec<ItemResource> OPTIONAL_CODEC = ExtraCodecs.optionalEmptyMap(CODEC).xmap(
             optional -> optional.orElse(ItemResource.EMPTY),
             itemResource -> itemResource.isEmpty() ? Optional.empty() : Optional.of(itemResource));
 
-    /**
-     * Stream codec for an item resource. Accepts empty resources.
-     */
-    public static final StreamCodec<RegistryFriendlyByteBuf, ItemResource> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.holderRegistry(Registries.ITEM), ItemResource::typeHolder,
-            DataComponentPatch.STREAM_CODEC, ItemResource::getComponentsPatch,
-            ItemResource::of);
+    /// Stream codec for an item resource.
+    /// 
+    /// @apiNote Accepts empty resources.
+    public static final StreamCodec<RegistryFriendlyByteBuf, ItemResource> STREAM_CODEC = createOptionalStreamCodec(DataComponentPatch.STREAM_CODEC);
+    /// Stream codec for untrusted item resources.
+    /// 
+    /// @apiNote Accepts empty resources.
+    public static final StreamCodec<RegistryFriendlyByteBuf, ItemResource> UNTRUSTED_STREAM_CODEC = createOptionalStreamCodec(DataComponentPatch.DELIMITED_STREAM_CODEC);
+
+    private static StreamCodec<RegistryFriendlyByteBuf, ItemResource> createOptionalStreamCodec(StreamCodec<RegistryFriendlyByteBuf, DataComponentPatch> patchCodec) {
+        return StreamCodec.composite(
+                ByteBufCodecs.holderRegistry(Registries.ITEM), ItemResource::typeHolder,
+                patchCodec, ItemResource::getComponentsPatch,
+                ItemResource::of);
+    }
+
+    /// @apiNote Item resource equivalent of [ItemStack#validatedStreamCodec(StreamCodec)]
+    public static StreamCodec<RegistryFriendlyByteBuf, ItemResource> validatedStreamCodec(StreamCodec<RegistryFriendlyByteBuf, ItemResource> codec) {
+        return NeoForgeStreamCodecs.validatedStreamCodec(codec, CODEC, ItemResource::isEmpty);
+    }
 
     /**
      * Creates an ItemResource using the default or copy of the passed in item stack. Note the count is lost.
