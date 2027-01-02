@@ -5,10 +5,12 @@
 
 package net.neoforged.neoforge.transfer;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +25,7 @@ import net.neoforged.neoforge.transfer.resource.Resource;
 import net.neoforged.neoforge.transfer.resource.ResourceStack;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import org.slf4j.Logger;
 
 /**
  * Base implementation of a {@link ResourceHandler} backed by a list of stacks.
@@ -47,6 +50,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
  */
 public abstract class StacksResourceHandler<S, T extends Resource> implements ResourceHandler<T>, ValueIOSerializable {
     public static final String VALUE_IO_KEY = "stacks";
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     protected final S emptyStack;
     protected NonNullList<S> stacks;
@@ -62,7 +66,8 @@ public abstract class StacksResourceHandler<S, T extends Resource> implements Re
         this.emptyStack = emptyStack;
         this.stacks = mutableCopyOf(stacks);
         // Don't use NonNullList.codecOf because it creates an unmodifiable list
-        this.codec = stackCodec.listOf().xmap(this::mutableCopyOf, Function.identity());
+        Codec<S> lenientCodec = stackCodec.orElse((Consumer<String>) warn -> LOGGER.warn("Failed to decode stack: {}", warn), emptyStack);
+        this.codec = lenientCodec.listOf().xmap(this::mutableCopyOf, Function.identity());
         this.snapshotJournals = new ArrayList<>(this.stacks.size());
         updateStacksSize();
     }
@@ -104,7 +109,17 @@ public abstract class StacksResourceHandler<S, T extends Resource> implements Re
     @Override
     public void deserialize(ValueInput input) {
         input.read(VALUE_IO_KEY, codec).ifPresent(l -> {
-            stacks = l;
+            if (l.size() >= stacks.size()) {
+                stacks = l;
+            } else {
+                // Saved data must not shrink the handler
+                var loaded = NonNullList.withSize(stacks.size(), emptyStack);
+                for (int i = 0; i < l.size(); i++) {
+                    loaded.set(i, l.get(i));
+                }
+                stacks = loaded;
+            }
+
             updateStacksSize();
         });
     }
