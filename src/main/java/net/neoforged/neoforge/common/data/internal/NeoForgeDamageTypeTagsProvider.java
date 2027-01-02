@@ -116,6 +116,7 @@ public final class NeoForgeDamageTypeTagsProvider extends DamageTypeTagsProvider
         tag(DamageTypes.SPIT, Tags.DamageTypes.IS_PHYSICAL);
         tag(DamageTypes.MACE_SMASH, Tags.DamageTypes.IS_PHYSICAL);
 
+        tag(DamageTypes.GENERIC, Tags.DamageTypes.IS_TECHNICAL);
         tag(DamageTypes.GENERIC_KILL, Tags.DamageTypes.IS_TECHNICAL);
         tag(DamageTypes.OUTSIDE_BORDER, Tags.DamageTypes.IS_TECHNICAL);
         tag(DamageTypes.FELL_OUT_OF_WORLD, Tags.DamageTypes.IS_TECHNICAL);
