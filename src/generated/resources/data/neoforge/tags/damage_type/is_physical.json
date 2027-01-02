@@ -17,8 +17,9 @@
     "minecraft:thrown",
     "minecraft:trident",
     "minecraft:mob_projectile",
-    "minecraft:sonic_boom",
     "minecraft:in_wall",
-    "minecraft:generic"
+    "minecraft:spear",
+    "minecraft:spit",
+    "minecraft:mace_smash"
   ]
 }

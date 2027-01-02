@@ -17,6 +17,7 @@ import net.minecraft.data.tags.DamageTypeTagsProvider;
 import net.minecraft.data.tags.TagAppender;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagBuilder;
 import net.minecraft.tags.TagEntry;
 import net.minecraft.tags.TagKey;
@@ -54,11 +55,8 @@ public final class NeoForgeDamageTypeTagsProvider extends DamageTypeTagsProvider
         tag(DamageTypes.WITHER, Tags.DamageTypes.IS_WITHER);
         tag(DamageTypes.WITHER_SKULL, Tags.DamageTypes.IS_WITHER);
 
-        tag(DamageTypes.MAGIC, Tags.DamageTypes.IS_MAGIC);
-        tag(DamageTypes.INDIRECT_MAGIC, Tags.DamageTypes.IS_MAGIC);
-        tag(DamageTypes.THORNS, Tags.DamageTypes.IS_MAGIC);
-        tag(DamageTypes.DRAGON_BREATH, Tags.DamageTypes.IS_MAGIC);
-        tag(Tags.DamageTypes.IS_MAGIC).addTags(Tags.DamageTypes.IS_POISON, Tags.DamageTypes.IS_WITHER);
+        tag(DamageTypes.ENDER_PEARL, Tags.DamageTypes.IS_MAGIC);
+        tag(Tags.DamageTypes.IS_MAGIC).addTags(Tags.DamageTypes.IS_POISON, Tags.DamageTypes.IS_WITHER).addTag(DamageTypeTags.WITCH_RESISTANT_TO);
 
         // Poisons should have the same behaviour as in vanilla
         addAsVanilla(DamageTypes.MAGIC).addTag(Tags.DamageTypes.IS_POISON);
@@ -81,6 +79,15 @@ public final class NeoForgeDamageTypeTagsProvider extends DamageTypeTagsProvider
         tag(DamageTypes.FLY_INTO_WALL, Tags.DamageTypes.IS_ENVIRONMENT);
         tag(DamageTypes.SWEET_BERRY_BUSH, Tags.DamageTypes.IS_ENVIRONMENT);
         tag(DamageTypes.IN_WALL, Tags.DamageTypes.IS_ENVIRONMENT);
+        tag(DamageTypes.CAMPFIRE, Tags.DamageTypes.IS_ENVIRONMENT);
+
+        tag(Tags.DamageTypes.IS_MELEE)
+                .add(DamageTypes.MOB_ATTACK)
+                .add(DamageTypes.MOB_ATTACK_NO_AGGRO)
+                .add(DamageTypes.STING)
+                .add(DamageTypes.PLAYER_ATTACK)
+                .add(DamageTypes.SPEAR)
+                .add(DamageTypes.MACE_SMASH);
 
         tag(DamageTypes.CACTUS, Tags.DamageTypes.IS_PHYSICAL);
         tag(DamageTypes.STALAGMITE, Tags.DamageTypes.IS_PHYSICAL);
@@ -99,10 +106,12 @@ public final class NeoForgeDamageTypeTagsProvider extends DamageTypeTagsProvider
         tag(DamageTypes.THROWN, Tags.DamageTypes.IS_PHYSICAL);
         tag(DamageTypes.TRIDENT, Tags.DamageTypes.IS_PHYSICAL);
         tag(DamageTypes.MOB_PROJECTILE, Tags.DamageTypes.IS_PHYSICAL);
-        tag(DamageTypes.SONIC_BOOM, Tags.DamageTypes.IS_PHYSICAL);
         tag(DamageTypes.IN_WALL, Tags.DamageTypes.IS_PHYSICAL);
-        tag(DamageTypes.GENERIC, Tags.DamageTypes.IS_PHYSICAL);
+        tag(DamageTypes.SPEAR, Tags.DamageTypes.IS_PHYSICAL);
+        tag(DamageTypes.SPIT, Tags.DamageTypes.IS_PHYSICAL);
+        tag(DamageTypes.MACE_SMASH, Tags.DamageTypes.IS_PHYSICAL);
 
+        tag(DamageTypes.GENERIC, Tags.DamageTypes.IS_TECHNICAL);
         tag(DamageTypes.GENERIC_KILL, Tags.DamageTypes.IS_TECHNICAL);
         tag(DamageTypes.OUTSIDE_BORDER, Tags.DamageTypes.IS_TECHNICAL);
         tag(DamageTypes.FELL_OUT_OF_WORLD, Tags.DamageTypes.IS_TECHNICAL);

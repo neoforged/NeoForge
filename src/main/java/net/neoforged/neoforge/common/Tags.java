@@ -12,11 +12,13 @@ import net.minecraft.server.commands.TimeCommand;
 import net.minecraft.tags.BlockItemTagId;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ItemFrame;
@@ -1350,12 +1352,16 @@ public class Tags {
          * Damage types representing environmental damage, such as fire, lava, magma, cactus, lightning, etc.
          */
         public static final TagKey<DamageType> IS_ENVIRONMENT = neoforgeTag("is_environment");
-
-        /**
-         * Damage types representing physical damage.<br>
-         * These are types that do not fit other #is_x tags (except #is_fall)
-         * and would meet the general definition of physical damage.
-         */
+        /// Damage types representing physical damage.
+        ///
+        /// Physical damage is classified as "Contact based non-elemental damage"
+        /// Elemental is classified as anything magical ([DamageTypeTags#WITCH_RESISTANT_TO] and [Tags.DamageTypes#IS_MAGIC]),
+        /// fire ([DamageTypeTags#IS_FIRE]),
+        /// lightning ([DamageTypeTags#IS_LIGHTNING]),
+        /// wind ([DamageTypes.WIND_CHARGE][net.minecraft.world.damagesource.DamageTypes#WIND_CHARGE]),
+        /// explosion ([DamageTypeTags#IS_EXPLOSION]),
+        /// sound ([DamageTypes.SONIC_BOOM][net.minecraft.world.damagesource.DamageTypes#SONIC_BOOM]),
+        /// freezing ([DamageTypeTags#IS_FREEZING]) etc.
         public static final TagKey<DamageType> IS_PHYSICAL = neoforgeTag("is_physical");
 
         /**
@@ -1371,6 +1377,11 @@ public class Tags {
          * @see GameRenderer#bobHurt
          */
         public static final TagKey<DamageType> NO_FLINCH = neoforgeTag("no_flinch");
+        /// Damage types representing direct melee attack. <br>
+        /// Typically these types are used with [DamageSource#isDirect()]
+        ///
+        /// See also [DamageTypeTags#IS_PROJECTILE] as a similar concept.
+        public static final TagKey<DamageType> IS_MELEE = neoforgeTag("is_melee");
 
         private static TagKey<DamageType> neoforgeTag(String name) {
             return TagKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath("neoforge", name));
