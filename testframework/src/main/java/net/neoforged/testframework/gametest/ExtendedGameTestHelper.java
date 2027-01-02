@@ -12,6 +12,8 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -34,6 +36,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.permissions.PermissionSet;
@@ -45,12 +48,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
@@ -63,6 +68,7 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import org.jspecify.annotations.Nullable;
 
@@ -184,6 +190,63 @@ public class ExtendedGameTestHelper extends GameTestHelper {
 
     public <T extends BlockEntity> T getBlockEntity(int x, int y, int z, Class<T> type) {
         return getBlockEntity(new BlockPos(x, y, z), type);
+    }
+
+    /// Blocks the server thread until the light engine has processed the changes queued for the chunk of the given position,
+    /// so light values can be read right afterwards.
+    ///
+    /// Light is computed on background threads in wall-clock time, while a game test server ticks without pausing, so
+    /// waiting for a number of ticks gives no guarantee.
+    ///
+    /// @param pos the relative position of the block whose light changed
+    public void awaitAndAssertCompletionOfLightUpdates(BlockPos pos) {
+        ServerLevel level = getLevel();
+        ChunkPos chunk = ChunkPos.containing(absolutePos(pos));
+        CompletableFuture<?> pending = level.getChunkSource().getLightEngine().waitForPendingTasks(chunk.x(), chunk.z());
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        level.getServer().managedBlock(() -> {
+            // The server only polls its chunk sources while the tick has time left, and polling them schedules the light updates
+            level.getChunkSource().pollTask();
+            return pending.isDone() || System.nanoTime() > deadline;
+        });
+        assertTrue(pending.isDone(), "Light engine did not process the pending updates");
+    }
+
+    /// Monitors load events for an absolute chunk position until this test ends.
+    ///
+    /// @param pos The chunk position to create a monitor for.
+    public ChunkEventMonitor<ChunkEvent.Load> createChunkLoadMonitor(ChunkPos pos) {
+        return new ChunkEventMonitor<>(this, pos, ChunkEvent.Load.class, false);
+    }
+
+    /// Monitors unload events for an absolute chunk position until this test ends.
+    ///
+    /// @param pos The chunk position to create a monitor for.
+    public ChunkEventMonitor<ChunkEvent.Unload> createChunkUnloadMonitor(ChunkPos pos) {
+        return new ChunkEventMonitor<>(this, pos, ChunkEvent.Unload.class, true);
+    }
+
+    /// Creates an [EntityItemDropHarness] for a mob of `type` spawned at `pos` with free will disabled, removes the dropped entities from the world, before an [ItemEntity] can spawn.
+    /// The drops it produces are captured and, by default, removed from the world.
+    ///
+    /// @param <E>  The java class type of the [Mob] for which an item equipment drop harness is created.
+    /// @param type The entity type of the entity to spawn
+    /// @param pos  The position to spawn the entity at
+    ///             [@see #createEntityItemDropHarness(EntityType, BlockPos, boolean)]
+    public <E extends Mob> EntityItemDropHarness createEntityItemDropHarness(EntityType<E> type, BlockPos pos) {
+        return createEntityItemDropHarness(type, pos, true);
+    }
+
+    /// Creates an [EntityItemDropHarness] for a mob of `type` spawned at `pos` with free will disabled.
+    /// When `removeFromWorld` is false the dropped items are also left spawned in the world, so they stay
+    /// visible to world-scan assertions such as [net.minecraft.gametest.framework.GameTestHelper#assertItemEntityPresent].
+    ///
+    /// @param <E>             The java class type of the [Mob] for which an item equipment drop harness is created.
+    /// @param type            The entity type of the entity to spawn
+    /// @param pos             The position to spawn the entity at
+    /// @param removeFromWorld Whether dropped items should be removed from the world before spawning them.
+    public <E extends Mob> EntityItemDropHarness createEntityItemDropHarness(EntityType<E> type, BlockPos pos, boolean removeFromWorld) {
+        return new EntityItemDropHarness(this, spawnWithNoFreeWill(type, pos), removeFromWorld);
     }
 
     public <T> ParametrizedGameTestSequence<T> startSequence(Supplier<T> value) {

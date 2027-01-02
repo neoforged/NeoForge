@@ -7,10 +7,7 @@ package net.neoforged.neoforge.debug.entity.living;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -22,7 +19,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -31,11 +27,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.animal.allay.Allay;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.monster.zombie.ZombieVillager;
@@ -55,11 +49,9 @@ import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.GetEquipmentDropChanceEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -70,6 +62,7 @@ import net.neoforged.testframework.DynamicTest;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.EntityItemDropHarness;
 import net.neoforged.testframework.gametest.GameTest;
 import net.neoforged.testframework.gametest.GameTestPlayer;
 import net.neoforged.testframework.registration.RegistrationHelper;
@@ -404,84 +397,45 @@ public class LivingEntityEventTests {
     @EmptyTemplate(floor = true)
     @TestHolder(description = "Test equipment drop chance event can change the drop rate of mob equipment")
     static void equipmentDropChanceEvent(final DynamicTest test) {
-        // collected drops between event calls
-        List<ItemStack> drops = new ArrayList<>();
-        test.eventListeners().forge().addListener((GetEquipmentDropChanceEvent event) -> {
-            // allow dropping without a player kill if the monster is holding a bucket - won't drop in the test due to drop chance
-            if (event.getEntity().getOffhandItem().is(Items.BUCKET)) {
-                event.setCanDrop(true);
-            }
-            // make the equipment drop chance 0% when holding an anvil in the offhand
-            if (event.getKillingBlow().getEntity() instanceof LivingEntity living && living.getOffhandItem().is(Items.ANVIL)) {
-                event.setChance(0);
-            }
-        });
-        test.eventListeners().forge().addListener((LivingDropsEvent event) -> {
-            // store drops to validate in the test helper
-            for (Iterator<ItemEntity> iterator = event.getDrops().iterator(); iterator.hasNext();) {
-                ItemEntity entity = iterator.next();
-                ItemStack stack = entity.getItem();
-                if (stack.is(Items.TURTLE_HELMET)) {
-                    drops.add(stack);
-                    iterator.remove();
-                }
-            }
-        });
         test.onGameTest(helper -> {
-            ServerLevel level = helper.getLevel();
             Player player = helper.makeMockPlayer();
-            DamageSource damageSource = level.damageSources().playerAttack(player);
+            DamageSource nonPlayerKill = helper.getLevel().damageSources().cactus();
 
-            Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 1, 1, 1);
+            // guaranteed preserved drop, player kill, no event condition matches - drops normally
+            EntityItemDropHarness guaranteed = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
             // non-standard helmet so we know we added it
-            zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
-            // always drops, but not preserved
-            zombie.setDropChance(EquipmentSlot.HEAD, 1.0f);
-
-            // kill the zombie without anything in hand - expect item to drop per normal behavior
+            guaranteed.equip(EquipmentSlot.HEAD, Items.TURTLE_HELMET);
+            guaranteed.dropChance(EquipmentSlot.HEAD, 1f);
+            guaranteed.drop(EquipmentSlot.HEAD);
+            guaranteed.preserve(EquipmentSlot.HEAD); //No damage applied.
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-            // mark the monster as having been attacked by a player so equipment drops
-            zombie.setLastHurtByPlayer(player, 100);
-            zombie.die(damageSource);
-            zombie.remove(RemovalReason.KILLED);
-            helper.assertFalse(drops.isEmpty(), "Failed to find guaranteed drop when event condition did not match.");
-            helper.assertTrue(drops.get(0).is(Items.TURTLE_HELMET), "Expected drop to be " + Items.TURTLE_HELMET + ", was " + drops.get(0));
-            drops.clear();
+            guaranteed.killByPlayer(player);
+            guaranteed.assertDropped(Items.TURTLE_HELMET);
 
-            // zombie - same setup as before
-            zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 2, 1, 1);
-            zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
-            zombie.setDropChance(EquipmentSlot.HEAD, 1.0f);
-
-            // holding an anvil in the offhand makes the event listener reduce drop chance to 0
+            // guaranteed drop, but the player holds an anvil - the event reduces the drop chance to 0
+            EntityItemDropHarness zeroed = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+            zeroed.equip(EquipmentSlot.HEAD, Items.IRON_HELMET);
+            zeroed.guaranteedDrop(EquipmentSlot.HEAD);
+            zeroed.eventBasedChance(EquipmentSlot.HEAD, 0f);
             player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ANVIL));
-            zombie.setLastHurtByPlayer(player, 100);
-            zombie.die(damageSource);
-            zombie.remove(RemovalReason.KILLED);
-            helper.assertTrue(drops.isEmpty(), "Received unexpected drop, attacker properties in event should have prevented it: " + drops);
-            drops.clear();
+            zeroed.killByPlayer(player);
+            zeroed.assertNotDropped(Items.IRON_HELMET);
 
-            // zombie - killing with no player means no drops
-            zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 2, 1, 1);
-            zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
-            zombie.setDropChance(EquipmentSlot.HEAD, 1.0f);
-            zombie.die(level.damageSources().cactus());
-            zombie.remove(RemovalReason.KILLED);
-            helper.assertTrue(drops.isEmpty(), "Received unexpected drop, target killed by non-player should have prevented it: " + drops);
-            drops.clear();
+            // guaranteed drop, without the player - the event increases the drop chance to 100%
+            EntityItemDropHarness oned = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+            oned.equip(EquipmentSlot.HEAD, Items.GOLDEN_HELMET);
+            oned.preserve(EquipmentSlot.HEAD);
+            oned.eventBasedChance(EquipmentSlot.HEAD, 1f);
+            oned.drop(EquipmentSlot.HEAD);
+            oned.killWithoutPlayer(nonPlayerKill);
+            oned.assertDropped(Items.GOLDEN_HELMET);
 
-            // zombie - holding a bucket causes items to drop despite no player kill
-            zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, 2, 1, 1);
-            zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
-            zombie.setDropChance(EquipmentSlot.HEAD, 1.0f);
-            zombie.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BUCKET));
-            // bucket drop chance of 0 means the event never fires for it
-            zombie.setDropChance(EquipmentSlot.OFFHAND, 0f);
-            zombie.die(level.damageSources().cactus());
-            zombie.remove(RemovalReason.KILLED);
-            helper.assertFalse(drops.isEmpty(), "Failed to find drop when event allowed non-player kill to drop.");
-            helper.assertTrue(drops.get(0).is(Items.TURTLE_HELMET), "Expected drop to be " + Items.TURTLE_HELMET + ", was " + drops.get(0));
-            drops.clear();
+            // killing with no player means no drops, despite the 100% drop chance
+            EntityItemDropHarness noPlayer = helper.createEntityItemDropHarness(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+            noPlayer.equip(EquipmentSlot.HEAD, Items.DIAMOND_HELMET);
+            noPlayer.dropChance(EquipmentSlot.HEAD, 1.0f);
+            noPlayer.killWithoutPlayer(nonPlayerKill);
+            noPlayer.assertNotDropped(Items.DIAMOND_HELMET);
 
             helper.succeed();
         });

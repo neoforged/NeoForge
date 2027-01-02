@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.InteractionHand;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.world.chunk.ForcedChunkManager;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
@@ -185,14 +187,6 @@ public class LevelEventTests {
     @EmptyTemplate
     @TestHolder(description = "Tests if the ChunkEvent.Load event tells freshly generated chunks apart from chunks loaded again")
     static void chunkLoadEvent(final DynamicTest test) {
-        AtomicReference<ChunkPos> target = new AtomicReference<>();
-        List<Boolean> loads = new ArrayList<>();
-        test.eventListeners().forge().addListener((final ChunkEvent.Load event) -> {
-            if (event.getLevel() instanceof ServerLevel && event.getChunk().getPos().equals(target.get())) {
-                loads.add(event.isNewChunk());
-            }
-        });
-
         test.onGameTest(helper -> {
             ServerLevel level = helper.getLevel();
             // A chunk that was never generated: far from the test, and shifted by the current time in milliseconds, so that a
@@ -200,22 +194,48 @@ public class LevelEventTests {
             // attempt of the test picks another chunk
             ChunkPos farChunk = farChunk(helper, CHUNK_LOAD_EVENT_OFFSET);
             ChunkPos pos = new ChunkPos(farChunk.x(), farChunk.z() + (int) (System.currentTimeMillis() % 10000));
-            target.set(pos);
-            loads.clear();
+            var loads = helper.createChunkLoadMonitor(pos);
+            var unloads = helper.createChunkUnloadMonitor(pos);
             helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "Expected the far chunk not to be loaded yet");
 
             helper.startSequence()
                     .thenExecute(() -> {
                         level.getChunk(pos.x(), pos.z());
-                        helper.assertValueEqual(loads, List.of(true), "Expected a single load event, for a new chunk; events are " + loads);
+                        loads.assertAndAwait();
+                        var events = loads.events().stream().map(ChunkEvent.Load::isNewChunk).toList();
+                        helper.assertValueEqual(events, List.of(true), "a single load event for a new chunk");
+                        // Release getChunk's temporary ticket without waiting for server ticks to expire it.
+                        level.getChunkSource().removeTicketWithRadius(TicketType.UNKNOWN, pos, 0);
                     })
-                    // The temporary ticket of getChunk expires, which lets the chunk go
-                    .thenWaitUntil(() -> helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "Expected the far chunk to be unloaded again"))
+                    .thenExecute(unloads::assertAndAwait)
+                    .thenExecute(() -> helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "Expected the far chunk to be unloaded again"))
                     .thenExecute(() -> {
                         level.getChunk(pos.x(), pos.z());
-                        helper.assertValueEqual(loads, List.of(true, false), "Expected a second load event, not for a new chunk; events are " + loads);
+                        loads.assertAndAwait(2);
+                        var events = loads.events().stream().map(ChunkEvent.Load::isNewChunk).toList();
+                        helper.assertValueEqual(events, List.of(true, false), "a second load event, not for a new chunk");
                     })
                     .thenSucceed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate
+    @TestHolder(description = "Tests monitoring an asynchronously loaded chunk")
+    static void chunkLoadMonitor(final DynamicTest test) {
+        test.onGameTest(helper -> {
+            var chunkSource = helper.getLevel().getChunkSource();
+            ChunkPos pos = farChunk(helper, new ChunkPos(400, 400));
+            var monitor = helper.createChunkLoadMonitor(pos);
+            var other = helper.createChunkLoadMonitor(new ChunkPos(pos.x() + 32, pos.z()));
+            var ticket = NeoForgeMod.GENERATE_FORCED_TICKET.value();
+            helper.addEndListener(passed -> chunkSource.removeTicketWithRadius(ticket, pos, 0));
+            chunkSource.addTicketAndLoadWithRadius(ticket, pos, 0);
+
+            monitor.assertAndAwait();
+            helper.assertValueEqual(monitor.events().size(), 1, "one load event for the monitored chunk");
+            helper.assertTrue(other.events().isEmpty(), "Expected that a different chunk's monitor not observe the load");
+            helper.succeed();
         });
     }
 
