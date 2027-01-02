@@ -13,7 +13,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.RegistryLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -23,10 +22,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.painting.PaintingVariant;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,6 +34,8 @@ import net.minecraft.world.item.BrushItem;
 import net.minecraft.world.item.FireChargeItem;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.FlintAndSteelItem;
+import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.InstrumentItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
@@ -42,14 +43,13 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ShearsItem;
-import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.SpyglassItem;
 import net.minecraft.world.item.TippedArrowItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.InstrumentComponent;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantment.EnchantmentDefinition;
@@ -531,13 +531,15 @@ public interface IItemExtension {
                 if (potionType.isPresent()) {
                     return potionType.get().identifier().getNamespace();
                 }
-            } else if (self() instanceof SpawnEggItem) {
-                EntityType<?> type = TypedEntityData.getType(itemStack);
-                if (type != null) {
-                    Optional<ResourceKey<EntityType<?>>> key = BuiltInRegistries.ENTITY_TYPE.getResourceKey(type);
-                    if (key.isPresent()) {
-                        return key.get().identifier().getNamespace();
-                    }
+            } else if (self() instanceof HangingEntityItem) {
+                Holder<PaintingVariant> paintingVariant = itemStack.get(DataComponents.PAINTING_VARIANT);
+                if (paintingVariant != null) {
+                    return paintingVariant.key().identifier().getNamespace();
+                }
+            } else if (self() instanceof InstrumentItem) {
+                InstrumentComponent instrument = itemStack.get(DataComponents.INSTRUMENT);
+                if (instrument != null) {
+                    return instrument.instrument().key().identifier().getNamespace();
                 }
             }
         }
