@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
 public record NetworkPayloadSetup(Map<ConnectionProtocol, Map<Identifier, NetworkChannel>> channels) {
     public static StreamCodec<FriendlyByteBuf, NetworkPayloadSetup> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.map(IdentityHashMap::new,
-                    ByteBufCodecs.idMapper(b -> ConnectionProtocol.values()[b], ConnectionProtocol::ordinal),
+                    ByteBufCodecs.enumCodec(ConnectionProtocol.class, ConnectionProtocol::ordinal),
                     ByteBufCodecs.map(HashMap::new, Identifier.STREAM_CODEC, NetworkChannel.STREAM_CODEC)),
             NetworkPayloadSetup::channels, NetworkPayloadSetup::new);
 

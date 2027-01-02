@@ -26,8 +26,7 @@ import org.jetbrains.annotations.ApiStatus;
 public record FrozenRegistrySyncStartPayload(List<Identifier> toAccess) implements CustomPacketPayload {
     public static final Type<FrozenRegistrySyncStartPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(NeoForgeMod.MOD_ID, "frozen_registry_sync_start"));
     public static final StreamCodec<FriendlyByteBuf, FrozenRegistrySyncStartPayload> STREAM_CODEC = StreamCodec.composite(
-            Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()),
-            FrozenRegistrySyncStartPayload::toAccess,
+            Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), FrozenRegistrySyncStartPayload::toAccess,
             FrozenRegistrySyncStartPayload::new);
 
     @Override

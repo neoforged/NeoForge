@@ -17,7 +17,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FluidIds;
 import org.jspecify.annotations.Nullable;
 
 /// {@link Fluid} variant of {@link ItemStackTemplate}.
@@ -40,7 +40,7 @@ public record FluidStackTemplate(Holder<Fluid> fluid, int amount, DataComponentP
             FluidStackTemplate::new);
 
     public FluidStackTemplate {
-        if (fluid.is(Fluids.EMPTY.builtInRegistryHolder()) || amount <= 0) {
+        if (fluid.is(FluidIds.EMPTY) || amount <= 0) {
             throw new IllegalStateException("Fluid must be non-empty");
         }
     }
@@ -78,7 +78,7 @@ public record FluidStackTemplate(Holder<Fluid> fluid, int amount, DataComponentP
     }
 
     public FluidStack apply(int amount, DataComponentPatch additionalPatch) {
-        var stack = new FluidStack(fluid, amount, additionalPatch);
+        FluidStack stack = new FluidStack(fluid, amount, additionalPatch);
         stack.applyComponents(components);
         return stack;
     }
@@ -91,18 +91,5 @@ public record FluidStackTemplate(Holder<Fluid> fluid, int amount, DataComponentP
     @Override
     public @Nullable <T> T get(DataComponentType<? extends T> type) {
         return components.get(fluid.components(), type);
-    }
-
-    public static Codec<FluidStackTemplate> fixedAmountCodec(int amount) {
-        return Codec.lazyInitialized(() -> RecordCodecBuilder.create(i -> i.group(
-                FLUID_HOLDER_CODEC.fieldOf(FIELD_ID).forGetter(FluidStackTemplate::fluid),
-                DataComponentPatch.CODEC.optionalFieldOf(FIELD_COMPONENTS, DataComponentPatch.EMPTY).forGetter(FluidStackTemplate::components)).apply(i, (holder, patch) -> new FluidStackTemplate(holder, amount, patch))));
-    }
-
-    public static StreamCodec<RegistryFriendlyByteBuf, FluidStackTemplate> fixedAmountStreamCodec(int amount) {
-        return StreamCodec.composite(
-                FLUID_HOLDER_STREAM_CODEC, FluidStackTemplate::fluid,
-                DataComponentPatch.STREAM_CODEC, FluidStackTemplate::components,
-                (holder, patch) -> new FluidStackTemplate(holder, amount, patch));
     }
 }

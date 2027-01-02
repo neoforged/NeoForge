@@ -22,8 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
 public record ExtensibleEnumDataPayload(Map<String, CheckExtensibleEnums.EnumEntry> enumEntries) implements CustomPacketPayload {
     public static final Type<ExtensibleEnumDataPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("neoforge", "extensible_enum_data"));
     public static final StreamCodec<ByteBuf, ExtensibleEnumDataPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.collection(ArrayList::new, CheckExtensibleEnums.EnumEntry.STREAM_CODEC),
-            ExtensibleEnumDataPayload::entries,
+            ByteBufCodecs.collection(ArrayList::new, CheckExtensibleEnums.EnumEntry.STREAM_CODEC), ExtensibleEnumDataPayload::entries,
             ExtensibleEnumDataPayload::new);
 
     private ExtensibleEnumDataPayload(Collection<CheckExtensibleEnums.EnumEntry> entries) {

@@ -22,9 +22,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 public record ModdedNetworkComponent(Identifier id, Optional<String> version) {
     public static final StreamCodec<FriendlyByteBuf, ModdedNetworkComponent> STREAM_CODEC = StreamCodec.composite(
-            Identifier.STREAM_CODEC,
-            ModdedNetworkComponent::id,
-            ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8),
-            ModdedNetworkComponent::version,
+            Identifier.STREAM_CODEC, ModdedNetworkComponent::id,
+            ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), ModdedNetworkComponent::version,
             ModdedNetworkComponent::new);
 }

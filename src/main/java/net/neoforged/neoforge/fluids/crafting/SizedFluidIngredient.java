@@ -60,10 +60,8 @@ public final class SizedFluidIngredient {
             .apply(instance, SizedFluidIngredient::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, SizedFluidIngredient> STREAM_CODEC = StreamCodec.composite(
-            FluidIngredient.STREAM_CODEC,
-            SizedFluidIngredient::ingredient,
-            ByteBufCodecs.VAR_INT,
-            SizedFluidIngredient::amount,
+            FluidIngredient.STREAM_CODEC, SizedFluidIngredient::ingredient,
+            ByteBufCodecs.VAR_INT, SizedFluidIngredient::amount,
             SizedFluidIngredient::new);
 
     public static SizedFluidIngredient of(Fluid fluid, int amount) {
