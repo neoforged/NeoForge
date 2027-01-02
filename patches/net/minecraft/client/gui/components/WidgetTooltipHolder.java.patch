@@ -1,11 +1,27 @@
 --- a/net/minecraft/client/gui/components/WidgetTooltipHolder.java
 +++ b/net/minecraft/client/gui/components/WidgetTooltipHolder.java
-@@ -54,6 +_,8 @@
+@@ -50,6 +_,24 @@
+             }
+ 
+             if (shouldDisplay && Util.getMillis() - this.displayStartTime >= this.delay.toMillis()) {
++                // Neo: gather the components of item tooltips through RenderTooltipEvent.GatherComponents
++                if (!this.tooltip.getTooltipItem().isEmpty()) {
++                    graphics.setTooltipForNextFrame(
++                        minecraft.font,
++                        this.tooltip.getLines(),
++                        this.tooltip.component(),
++                        this.tooltip.getTooltipItem(),
++                        this.tooltip.getMaxWidth(),
++                        this.createTooltipPositioner(screenRectangle, isHovered, isFocused, this.tooltip.besideCursor()),
++                        mouseX,
++                        mouseY,
++                        isFocused,
++                        this.tooltip.style(),
++                        this.tooltip.linesBeforeExtraSpace(minecraft)
++                    );
++                    return;
++                }
++
+                 graphics.setTooltipForNextFrame(
                      minecraft.font,
                      this.tooltip.toCharSequence(minecraft),
-                     this.tooltip.component(),
-+                    // Neo: include relevant stack in the tooltip context
-+                    this.tooltip.getTooltipItem(),
-                     this.createTooltipPositioner(screenRectangle, isHovered, isFocused, this.tooltip.besideCursor()),
-                     mouseX,
-                     mouseY,
