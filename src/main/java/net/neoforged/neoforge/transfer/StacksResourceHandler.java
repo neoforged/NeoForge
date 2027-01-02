@@ -112,6 +112,7 @@ public abstract class StacksResourceHandler<S, T extends Resource> implements Re
             if (l.size() >= stacks.size()) {
                 stacks = l;
             } else {
+                // Saved data must not shrink the handler
                 var loaded = NonNullList.withSize(stacks.size(), emptyStack);
                 for (int i = 0; i < l.size(); i++) {
                     loaded.set(i, l.get(i));
