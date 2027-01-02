@@ -14,12 +14,14 @@
              );
          }
  
-@@ -231,7 +_,7 @@
+@@ -231,7 +_,9 @@
          poseStack.translate(-0.5F, -0.5F, 0.0F);
          poseStack.scale(0.0078125F, 0.0078125F, 0.0078125F);
          MapId id = itemStack.get(DataComponents.MAP_ID);
 -        MapItemSavedData data = MapItem.getSavedData(id, this.minecraft.level);
-+        MapItemSavedData data = MapItem.getSavedData(itemStack, this.minecraft.level);
++        // Neo: allow mods to provide alternative map data for their own maps
++        // The ternary ensures a null map id cannot pass to MapItemSavedData#getUpdatePacket
++        MapItemSavedData data = id == null ? null : MapItem.getSavedData(itemStack, this.minecraft.level);
          RenderType renderType = data == null ? MAP_BACKGROUND : MAP_BACKGROUND_CHECKERBOARD;
          submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, buffer) -> {
              buffer.addVertex(pose, -7.0F, 135.0F, 0.0F).setColor(-1).setUv(0.0F, 1.0F).setLight(lightCoords);
