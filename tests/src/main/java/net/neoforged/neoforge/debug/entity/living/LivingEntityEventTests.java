@@ -62,6 +62,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
@@ -202,6 +203,38 @@ public class LivingEntityEventTests {
                     .thenIdle(10) // Increase the zombie tick count
                     .thenExecute(zombie::setLastHurtByMob)
                     .thenWaitUntil(player -> helper.assertTrue(zombie.getTarget() != null && zombie.getTarget() == player, "Zombie wasn't targeting player"))
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest
+    @EmptyTemplate(floor = true)
+    @TestHolder(description = "Tests if the LivingHealEvent is fired for natural healing and can modify or cancel it")
+    static void naturalHealEvent(final DynamicTest test, final RegistrationHelper reg) {
+        final var healMultiplier = reg.attachments().registerSimpleAttachment("heal_multiplier", () -> 1F);
+        test.eventListeners().forge().addListener((final LivingHealEvent event) -> {
+            final float multiplier = event.getEntity().getData(healMultiplier);
+            if (multiplier == 0F) {
+                event.setCanceled(true);
+            } else {
+                event.setAmount(event.getAmount() * multiplier);
+            }
+        });
+
+        test.onGameTest(helper -> {
+            final var golem = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, 1, 2, 1);
+            golem.setData(healMultiplier, 2F);
+            golem.setHealth(50F);
+
+            helper.startSequence(() -> helper.makeTickingMockServerPlayerInCorner(GameType.SURVIVAL))
+                    .thenExecute(player -> player.setData(healMultiplier, 0F))
+                    .thenExecute(player -> player.setHealth(10F))
+
+                    .thenExecute(() -> golem.healNaturally(10F))
+                    .thenExecute(() -> helper.assertTrue(golem.getHealth() == 70F, "Natural healing was not modified, health: " + golem.getHealth()))
+
+                    .thenIdle(40)
+                    .thenExecute(player -> helper.assertTrue(player.getHealth() == 10F, "Food regeneration was not cancelled, health: " + player.getHealth()))
                     .thenSucceed();
         });
     }

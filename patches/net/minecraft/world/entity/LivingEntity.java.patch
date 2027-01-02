@@ -193,6 +193,17 @@
          float health = this.getHealth();
          if (health > 0.0F) {
              this.setHealth(health + heal);
+@@ -1161,6 +_,10 @@
+ 
+     public void healNaturally(float heal) {
+         if (heal > 0.0F && this.canHealNaturally()) {
++            heal = net.neoforged.neoforge.event.EventHooks.onLivingHeal(this, heal);
++            if (heal <= 0 || !this.canHealNaturally()) {
++                return;
++            }
+             this.setHealth(Math.min(this.getHealth() + heal, this.getMaxHealth()));
+         }
+     }
 @@ -1198,12 +_,22 @@
          if (source.is(DamageTypeTags.IS_FIRE) && this.hasEffect(MobEffects.FIRE_RESISTANCE)) {
              return false;
