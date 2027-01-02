@@ -97,6 +97,22 @@ neoDev {
             type = "gameTestServer"
             systemProperty("eventbus.checkTypesOnDispatch", "true")
         }
+        gameTestClient {
+            client()
+            systemProperty("neoforge.enableGameTest", "true")
+            systemProperty("neoforge.clientGametest", "true")
+            systemProperty("eventbus.checkTypesOnDispatch", "true")
+            // renderpearl rejects CPU Vulkan devices by default and the CI runners have no GPU,
+            // so the software stack (lavapipe) is only selectable with this property.
+            systemProperty("renderpearl.vulkan.allowcpudevice", "true")
+            // CI picks the graphics backend per run: -PgraphicsBackend=VULKAN|OPENGL becomes the
+            // vanilla --graphicsBackend launch argument, which overrides the in-game setting.
+            // options.txt is not usable here: a file without a version line is reset to the
+            // option defaults by the options datafixer before the client reads it.
+            if (project.hasProperty("graphicsBackend")) {
+                programArguments.addAll "--graphicsBackend", project.property("graphicsBackend") as String
+            }
+        }
         data {
             clientData()
 

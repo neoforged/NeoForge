@@ -739,6 +739,7 @@ public class NeoDevPlugin implements Plugin<Project> {
             task.getInstallationDir().set(installClient.flatMap(InstallProductionClient::getInstallationDir));
             task.getOriginalClientJar().set(originalClientJar);
             task.getJavaRuntimeVersion().set(project.getProviders().gradleProperty("java_version").map(Integer::parseInt));
+            task.getGraphicsBackend().set(project.getProviders().gradleProperty("graphicsBackend"));
         };
         project.getTasks().register("runProductionClient", RunProductionClient.class, task -> {
             task.setGroup(GROUP);

@@ -77,13 +77,13 @@ abstract class CreateUserDevConfig extends DefaultTask {
         for (var runType : RunType.values()) {
             List<String> args = new ArrayList<>();
 
-            if (runType == RunType.CLIENT || runType == RunType.JUNIT) {
+            if (runType == RunType.CLIENT || runType == RunType.JUNIT || runType == RunType.GAME_TEST_CLIENT) {
                 // TODO: this is copied from NG but shouldn't it be the MC version?
                 Collections.addAll(args,
                         "--version", getNeoForgeVersion().get());
             }
 
-            if (runType == RunType.CLIENT || runType == RunType.CLIENT_DATA || runType == RunType.JUNIT) {
+            if (runType == RunType.CLIENT || runType == RunType.CLIENT_DATA || runType == RunType.JUNIT || runType == RunType.GAME_TEST_CLIENT) {
                 Collections.addAll(args,
                         "--assetIndex", "{asset_index}",
                         "--assetsDir", "{assets_root}");
@@ -92,7 +92,7 @@ abstract class CreateUserDevConfig extends DefaultTask {
             Map<String, String> systemProperties = new LinkedHashMap<>();
             systemProperties.put("java.net.preferIPv6Addresses", "system");
 
-            if (runType == RunType.CLIENT || runType == RunType.GAME_TEST_SERVER) {
+            if (runType == RunType.CLIENT || runType == RunType.GAME_TEST_SERVER || runType == RunType.GAME_TEST_CLIENT) {
                 systemProperties.put("neoforge.enableGameTest", "true");
             }
 
@@ -101,7 +101,7 @@ abstract class CreateUserDevConfig extends DefaultTask {
                     "--enable-native-access=ALL-UNNAMED",
                     "--add-opens", "java.base/java.lang.invoke=ALL-UNNAMED",
                     "--add-exports", "jdk.naming.dns/com.sun.jndi.dns=java.naming"));
-            if (runType == RunType.CLIENT) {
+            if (runType == RunType.CLIENT || runType == RunType.GAME_TEST_CLIENT) {
                 jvmArgs.add("-XX:StackShadowPages=32");
             }
 
@@ -111,10 +111,10 @@ abstract class CreateUserDevConfig extends DefaultTask {
                     Objects.requireNonNullElse(runType.mainClass, "NONE"),
                     args,
                     jvmArgs,
-                    runType == RunType.CLIENT || runType == RunType.JUNIT || runType == RunType.CLIENT_DATA,
+                    runType == RunType.CLIENT || runType == RunType.JUNIT || runType == RunType.CLIENT_DATA || runType == RunType.GAME_TEST_CLIENT,
                     runType == RunType.GAME_TEST_SERVER || runType == RunType.SERVER || runType == RunType.SERVER_DATA,
                     runType == RunType.CLIENT_DATA || runType == RunType.SERVER_DATA,
-                    runType == RunType.CLIENT || runType == RunType.GAME_TEST_SERVER,
+                    runType == RunType.CLIENT || runType == RunType.GAME_TEST_SERVER || runType == RunType.GAME_TEST_CLIENT,
                     runType == RunType.JUNIT,
                     Map.of(
                             "MOD_CLASSES", "{source_roots}"),
@@ -132,6 +132,7 @@ abstract class CreateUserDevConfig extends DefaultTask {
         CLIENT_DATA("clientData", "net.neoforged.fml.startup.DataClient"),
         SERVER_DATA("serverData", "net.neoforged.fml.startup.DataServer"),
         GAME_TEST_SERVER("gameTestServer", "net.neoforged.fml.startup.GameTestServer"),
+        GAME_TEST_CLIENT("gameTestClient", "net.neoforged.fml.startup.Client"),
         SERVER("server", "net.neoforged.fml.startup.Server"),
         JUNIT("junit", null);
 

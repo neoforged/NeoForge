@@ -487,7 +487,13 @@ public class TestFrameworkImpl implements MutableTestFramework {
 
         @Override
         public Stream<Test> enabled() {
-            return enabled.stream().flatMap(it -> byId(it).stream());
+            // Snapshot under the set's lock: tests get enabled and disabled from the server
+            // thread while tests run, and the stream is consumed on the render thread.
+            final List<String> ids;
+            synchronized (enabled) {
+                ids = List.copyOf(enabled);
+            }
+            return ids.stream().flatMap(it -> byId(it).stream());
         }
 
         @Override

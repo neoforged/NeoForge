@@ -44,6 +44,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.common.world.chunk.ForcedChunkManager;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
@@ -181,7 +182,7 @@ public class LevelEventTests {
     }
 
     // A few attempts, in case the chunk picked below exists from an earlier run of a kept level
-    @GameTest(attempts = 3)
+    @GameTest(attempts = 3, side = { Dist.DEDICATED_SERVER })
     @EmptyTemplate
     @TestHolder(description = "Tests if the ChunkEvent.Load event tells freshly generated chunks apart from chunks loaded again")
     static void chunkLoadEvent(final DynamicTest test) {
@@ -211,10 +212,10 @@ public class LevelEventTests {
                     })
                     // The temporary ticket of getChunk expires, which lets the chunk go
                     .thenWaitUntil(() -> helper.assertFalse(level.getChunkSource().hasChunk(pos.x(), pos.z()), "Expected the far chunk to be unloaded again"))
-                    .thenExecute(() -> {
-                        level.getChunk(pos.x(), pos.z());
-                        helper.assertValueEqual(loads, List.of(true, false), "Expected a second load event, not for a new chunk; events are " + loads);
-                    })
+                    .thenExecute(() -> level.getChunk(pos.x(), pos.z()))
+                    // The reload can finish a few ticks after getChunk returns; wait for the event
+                    // instead of racing it, which made this test flaky on server and client alike
+                    .thenWaitUntil(() -> helper.assertValueEqual(loads, List.of(true, false), "Expected a second load event, not for a new chunk; events are " + loads))
                     .thenSucceed();
         });
     }

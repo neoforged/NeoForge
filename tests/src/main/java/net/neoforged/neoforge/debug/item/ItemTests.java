@@ -73,7 +73,7 @@ import net.neoforged.testframework.registration.RegistrationHelper;
 public class ItemTests {
     public static final String GROUP = "level.item";
 
-    @GameTest(batch = GROUP + ".boat_dispenser") // Isolate this test because it counts every entity added while the dispenser activates
+    @GameTest(batch = GROUP + ".boat_dispenser") // Counts boats joining while the dispenser activates; other tests' entities cannot interfere
     @TestHolder(description = "Tests that dispensing a boat spawns one boat entity in the expected location")
     static void boatDispenserDoesNotSpawnDuplicate(final DynamicTest test) {
         test.registerGameTestTemplate(StructureTemplateBuilder.withSize(3, 4, 3)
@@ -82,7 +82,11 @@ public class ItemTests {
         final var captureDispensedEntities = new AtomicBoolean();
         final var dispensedEntities = new ArrayList<Entity>();
         test.eventListeners().forge().addListener((EntityJoinLevelEvent event) -> {
-            if (captureDispensedEntities.get()) {
+            // Only boats are interesting: a global capture would count entities other tests
+            // spawn concurrently in a shared test world
+            // A boat may rejoin the level when its chunk reloads; count each boat only once
+            if (captureDispensedEntities.get() && event.getEntity().getType() == EntityTypes.OAK_BOAT
+                    && !dispensedEntities.contains(event.getEntity())) {
                 dispensedEntities.add(event.getEntity());
             }
         });

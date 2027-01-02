@@ -15,6 +15,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # The runners have no GPU.
+      LIBGL_ALWAYS_SOFTWARE: 1
     steps:
       - name: Checkout repository
         uses: neoforged/actions/checkout@main
@@ -36,14 +39,55 @@ jobs:
       - name: Run game tests with Gradle
         run: ./gradlew :tests:runGameTestServer
 
+      - name: Install software rendering
+        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri libegl1 libgles2
+
+      # The backend is forced per run through the vanilla --graphicsBackend launch argument
+      # (-PgraphicsBackend), not through options.txt: a file without a version line is reset to
+      # the option defaults by the options datafixer before the client reads it. Both software
+      # backends are exercised: lavapipe for Vulkan, Mesa's llvmpipe for OpenGL. Each step
+      # asserts the selected backend in the log, because a failing backend falls through to the
+      # next one silently. The timeouts bound a failing backend's idle hang.
+      - name: Run client game tests with Vulkan
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          xvfb-run ./gradlew :tests:runGameTestClient -PgraphicsBackend=VULKAN | tee client-vulkan.log
+          grep -q 'Using graphics backend Vulkan' client-vulkan.log
+
+      - name: Run client game tests with OpenGL
+        timeout-minutes: 25
+        env:
+          SDL_VIDEO_DRIVER: offscreen
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          set -o pipefail
+          CI=false ./gradlew --no-daemon :tests:runGameTestClient -PgraphicsBackend=OPENGL | tee client-opengl.log
+          grep -q 'Using graphics backend OpenGL' client-opengl.log
+          grep -q 'Using graphics device: llvmpipe' client-opengl.log
+
       - name: Run JUnit tests with Gradle
         run: ./gradlew :tests:runUnitTests
 
-      - name: Install software Vulkan rendering
-        run: sudo apt-get update && sudo apt-get install xvfb mesa-vulkan-drivers
+      # The self-test runs once per software backend: on the GPU-less runners the default
+      # backend selection silently falls back to Vulkan, so forcing and asserting the
+      # backend per run keeps both legs meaningful.
+      - name: Run production client self-test with Vulkan
+        run: |
+          set -o pipefail
+          xvfb-run ./gradlew :neoforge:testProductionClient -PgraphicsBackend=VULKAN | tee client-prod-vulkan.log
+          grep -q 'Using graphics backend Vulkan' client-prod-vulkan.log
 
-      - name: Run production client self-test
-        run: xvfb-run ./gradlew :neoforge:testProductionClient
+      - name: Run production client self-test with OpenGL
+        timeout-minutes: 15
+        env:
+          SDL_VIDEO_DRIVER: offscreen
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          set -o pipefail
+          CI=false ./gradlew --no-daemon :neoforge:testProductionClient -PgraphicsBackend=OPENGL | tee client-prod-opengl.log
+          grep -q 'Using graphics backend OpenGL' client-prod-opengl.log
+          grep -q 'Using graphics device: llvmpipe' client-prod-opengl.log
 
       - name: Run production server self-test
         run: ./gradlew :neoforge:testProductionServer
@@ -56,3 +100,4 @@ jobs:
           path: |
             **/build/reports/
             **/build/test-results/
+            tests/runs/gameTestClient/

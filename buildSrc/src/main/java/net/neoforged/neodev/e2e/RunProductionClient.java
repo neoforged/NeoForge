@@ -32,6 +32,7 @@ import org.gradle.api.tasks.InputDirectory;
 import org.gradle.api.tasks.InputFile;
 import org.gradle.api.tasks.JavaExec;
 import org.gradle.api.tasks.Nested;
+import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
 import org.gradle.process.ExecOperations;
@@ -90,6 +91,13 @@ public abstract class RunProductionClient extends JavaExec {
 
     @Input
     public abstract Property<Integer> getJavaRuntimeVersion();
+
+    /// The graphics backend to force through the vanilla {@code --graphicsBackend} launch argument,
+    /// e.g. so CI can run the self-test once per software backend. Empty leaves vanilla's default
+    /// backend selection in place.
+    @Input
+    @Optional
+    public abstract Property<String> getGraphicsBackend();
 
     @Inject
     public RunProductionClient(ExecOperations execOperations) {
@@ -152,6 +160,9 @@ public abstract class RunProductionClient extends JavaExec {
             spec.environment(getEnvironment());
             spec.systemProperties(getSystemProperties());
             applyVersionManifest(installDir, versionId, placeholders, librariesDir, spec);
+            if (getGraphicsBackend().isPresent()) {
+                spec.args("--graphicsBackend", getGraphicsBackend().get());
+            }
             spec.args("--offlineDeveloperMode"); // Suppress complaints about the invalid access token
         });
     }
@@ -181,10 +192,18 @@ public abstract class RunProductionClient extends JavaExec {
 
         // Index all available libraries
         var availableLibraries = new HashMap<MavenIdentifier, Path>();
+        // The same libraries keyed by coordinates without the version. The Gradle classpath and the
+        // version manifest can disagree on the version of a library (e.g. when a dependency mirror
+        // pins a different build than the manifest ships), in which case we fall back to the version
+        // Gradle resolved for the same coordinates.
+        var availableCoordinates = new HashMap<MavenIdentifier, MavenIdentifier>();
         for (var identifiedFile : getLibraryFiles().get()) {
-            availableLibraries.put(
-                    identifiedFile.getIdentifier().get(),
-                    identifiedFile.getFile().get().getAsFile().toPath());
+            var identifier = identifiedFile.getIdentifier().get();
+            var path = identifiedFile.getFile().get().getAsFile().toPath();
+            availableLibraries.put(identifier, path);
+            availableCoordinates.putIfAbsent(
+                    new MavenIdentifier(identifier.group(), identifier.artifact(), "", identifier.classifier(), identifier.extension()),
+                    identifier);
         }
 
         // The libraries are built in reverse, and libraries already added are not added again from parent manifests
@@ -220,7 +239,12 @@ public abstract class RunProductionClient extends JavaExec {
                 // Try finding the library in the classpath we got from Gradle
                 var availableLibrary = availableLibraries.get(id);
                 if (availableLibrary == null) {
-                    throw new GradleException("Version manifest asks for " + id + " but this library is not available through Gradle.");
+                    var substituted = availableCoordinates.get(idWithoutVersion);
+                    if (substituted == null) {
+                        throw new GradleException("Version manifest asks for " + id + " but this library is not available through Gradle.");
+                    }
+                    getLogger().info("Version manifest asks for {} but the Gradle classpath provides {}; using the Gradle-resolved library.", id, substituted);
+                    availableLibrary = availableLibraries.get(substituted);
                 }
 
                 // Copy over the library to the libraries directory, since our loader only deduplicates class-path
