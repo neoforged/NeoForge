@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/renderer/RenderPassLayouts.java
++++ b/net/minecraft/client/renderer/RenderPassLayouts.java
+@@ -9,8 +_,8 @@
+ @OnlyIn(Dist.CLIENT)
+ public class RenderPassLayouts {
+     public static final RenderPassLayout COLOR_ONLY = RenderPassLayout.simple("Color Only", GpuFormat.RGBA8_UNORM);
+-    public static final RenderPassLayout DEPTH_ONLY = RenderPassLayout.simple("Depth Only", GpuFormat.D32_FLOAT);
+-    public static final RenderPassLayout COLOR_DEPTH = RenderPassLayout.simple("Color + Depth", GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
++    public static final RenderPassLayout DEPTH_ONLY = RenderPassLayout.simple("Depth Only", net.neoforged.neoforge.client.ClientHooks.getMainDepthFormat()); // Neo: match the main target's depth format, which may include a stencil
++    public static final RenderPassLayout COLOR_DEPTH = RenderPassLayout.simple("Color + Depth", GpuFormat.RGBA8_UNORM, net.neoforged.neoforge.client.ClientHooks.getMainDepthFormat());
+     public static final RenderPassLayout WATER_MASK = RenderPassLayout.simple("Water Mask", GpuFormat.R32_FLOAT);
+     public static final RenderPassLayout OIT;
+     public static final RenderPassLayout.Subpass OIT_DEPTH_BOUNDS_SUBPASS;
+@@ -22,7 +_,7 @@
+     static {
+         RenderPassLayout.Builder oitRenderPassBuilder = new RenderPassLayout.Builder("OIT");
+         RenderPassLayout.Builder.Attachment mainColorAttachment = oitRenderPassBuilder.withAttachment(GpuFormat.RGBA8_UNORM);
+-        RenderPassLayout.Builder.Attachment mainDepthAttachment = oitRenderPassBuilder.withAttachment(GpuFormat.D32_FLOAT);
++        RenderPassLayout.Builder.Attachment mainDepthAttachment = oitRenderPassBuilder.withAttachment(net.neoforged.neoforge.client.ClientHooks.getMainDepthFormat());
+         RenderPassLayout.Builder.Attachment depthBoundsAttachment = oitRenderPassBuilder.withAttachment(GpuFormat.RGBA32_FLOAT);
+         RenderPassLayout.Builder.Subpass depthBoundsSubpass = oitRenderPassBuilder.withSubpass("Depth Bounds");
+         depthBoundsSubpass.withColorAttachment(depthBoundsAttachment);
